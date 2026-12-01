@@ -277,6 +277,7 @@ a { color: var(--primary); text-decoration: underline; text-underline-offset: 2p
   border-radius: var(--radius-md);
   background: var(--surface-alt);
 }
+.check-row .btn { flex-shrink: 0; white-space: nowrap; }
 .check-row.done { opacity: 0.62; }
 .check-row.done .row-title { text-decoration: line-through; }
 .row-title { font-weight: 600; font-size: 14px; }
@@ -451,11 +452,16 @@ a { color: var(--primary); text-decoration: underline; text-underline-offset: 2p
   z-index: 60;
   background: var(--ink);
   color: var(--bg);
-  padding: 10px 16px;
+  padding: 9px 15px;
   border-radius: 999px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   box-shadow: var(--shadow-md);
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 @media (min-width: 720px) {

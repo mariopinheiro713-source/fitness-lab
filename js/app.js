@@ -1227,7 +1227,7 @@ async function init() {
     : { ...DEFAULT_STATE, pantryIds: defaultPantry };
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    btn.onclick = () => { APP.tab = btn.dataset.tab; render(); };
+    btn.onclick = () => { APP.tab = btn.dataset.tab; window.scrollTo(0, 0); render(); };
   });
   document.getElementById('btn-sync').onclick = () => doFullSync();
   document.getElementById('btn-rest-add').onclick = () => { APP.restSecondsLeft += 15; };
