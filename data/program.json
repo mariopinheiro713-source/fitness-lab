@@ -1,0 +1,477 @@
+{
+  "version": "1.0-neon",
+  "gym": "Amazing Gym Matosinhos",
+  "queue_order": ["UPPER_A", "LOWER_A", "UPPER_B", "LOWER_B"],
+  "scar_dates": {
+    "excision_date": "2026-11-18",
+    "suture_removal_date": "2026-12-01",
+    "phase2_start": "2026-12-02",
+    "phase3_start": "2026-12-16",
+    "phase4_start": "2026-12-30",
+    "tape_until": "2027-02-10",
+    "spf_until": "2027-12-01"
+  },
+  "scar_phases": {
+    "1": {
+      "label": "Fase 1 — Remoção de Pontos (Descanso)",
+      "dates": "Até 1 Dez 2026",
+      "summary": "Hoje tiras os pontos (resistência da pele ~10–15%). Descanso total de ginásio — apenas caminhada leve. Pergunta ao médico hoje à noite sobre fita Micropore/Steri-Strips perpendicular durante 12 semanas.",
+      "care_tip": "Sem ginásio hoje. Confirmar fecho completo e uso de fita Micropore com o médico."
+    },
+    "2": {
+      "label": "Fase 2 — Proteção Ativa da Cicatriz",
+      "dates": "2 Dez – 15 Dez 2026",
+      "summary": "Resistência ainda em ~15–30%. Pernas (Lower A/B) 100% normais em máquinas! Parte superior adaptada automaticamente: ZERO peito, ZERO almofada apoiada no peito, ZERO overhead ou alongamento máximo. Regra: 0/10 repuxo local.",
+      "care_tip": "Usar fita Micropore/Steri-Strips perpendicular à cicatriz 24/7. Duche logo após treino; remover fita AO LONGO da cicatriz."
+    },
+    "3": {
+      "label": "Fase 3 — Regresso Controlado",
+      "dates": "16 Dez – 29 Dez 2026",
+      "summary": "Pernas 100% normais. Reintroduzimos Supino Máquina leve (50–60% carga, RIR 3–4, sem descer os cotovelos atrás do tronco) e puxadas controladas. Ainda SEM aberturas/flyes, dips, pullovers nem pressão direta da almofada no peito.",
+      "care_tip": "Manter fita Micropore nos treinos. Parar imediatamente qualquer exercício se sentires repuxo na cicatriz."
+    },
+    "4": {
+      "label": "Fase 4 — Programa Pleno Progressivo",
+      "dates": "A partir de 30 Dez 2026",
+      "summary": "Regresso gradual ao programa completo em 2–3 semanas (aberturas/Pec Deck entram por último nas semanas 7–8 com carga leve). Continuar fita de papel nos treinos até ~10 Fev 2027 e SPF ≥30 durante 1 ano.",
+      "care_tip": "Continuar fita Micropore/silicone até completar 12 semanas pós-op e aplicar SPF ≥30 sempre que exposto ao sol."
+    }
+  },
+  "exercises": {
+    "chest_press_machine": {
+      "name_pt": "Supino em Máquina Convergente",
+      "name_en": "Converging Chest Press Machine",
+      "muscle": "Peito",
+      "media_id": "Leverage_Chest_Press",
+      "anchor": true,
+      "steps_pt": [
+        "Ajusta o banco para que as pegas fiquem alinhadas com o meio do peito.",
+        "Encosta bem as omoplatas ao banco e empurra de forma controlada sem trancar os cotovelos com impacto.",
+        "Desce em 2 segundos controlados até sentir alongamento confortável."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "omit", "reason": "Fase 2: evitar tensão horizontal no peito enquanto a cicatriz tem <30% de resistência." },
+        "3": { "action": "modify", "note": "FASE 3: 50–60% da carga habitual, RIR 3–4, parar 3–4 cm antes do alongamento profundo (cotovelos não passam atrás do tronco). 0/10 repuxo." },
+        "4": { "action": "allow", "note": "Recuperar carga e amplitude completa ao longo de 2 semanas." }
+      }
+    },
+    "lat_pulldown_neutral": {
+      "name_pt": "Puxada Vertical Pegada Neutra",
+      "name_en": "Neutral-Grip Lat Pulldown",
+      "muscle": "Costas",
+      "media_id": "Close-Grip_Front_Lat_Pulldown",
+      "anchor": true,
+      "steps_pt": [
+        "Prende bem as coxas sob a almofada e usa pega neutra à largura dos ombros (ou ligeiramente mais estreita).",
+        "Puxa os cotovelos para baixo em direção às costelas mantendo o peito alto.",
+        "Controla a subida em 2 segundos sem balançar o tronco."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "replace", "replace_with": "seated_cable_row", "note": "Fase 2: substituído por Remada Sentada em Cabo (evita esticar o peito com braços acima da cabeça)." },
+        "3": { "action": "modify", "note": "FASE 3: amplitude controlada — parar ligeiramente antes de «pendurar» totalmente os ombros no topo." },
+        "4": { "action": "allow" }
+      }
+    },
+    "incline_chest_machine": {
+      "name_pt": "Press Inclinado em Máquina",
+      "name_en": "Incline Machine Chest Press",
+      "muscle": "Peito Superior",
+      "media_id": "Leverage_Incline_Chest_Press",
+      "block2_alt": { "name_pt": "Supino Inclinado com Halteres 30°", "name_en": "Incline Dumbbell Press", "media_id": "Incline_Dumbbell_Press" },
+      "steps_pt": [
+        "Ajusta o banco para empurrar na linha do peito superior (clavícula).",
+        "Mantém cotovelos a ~45° do tronco (não totalmente abertos a 90°).",
+        "Controla a descida 2 segundos e empurra com ritmo estável."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "omit", "reason": "Fase 2: peito bloqueado até 15 Dez." },
+        "3": { "action": "omit", "reason": "Fase 3: manter apenas Supino Máquina leve em Upper A; Inclinado regressa na Fase 4." },
+        "4": { "action": "allow" }
+      }
+    },
+    "seated_cable_row": {
+      "name_pt": "Remada Sentada em Cabo (Sem Apoio no Peito)",
+      "name_en": "Seated Cable Row (Neutral)",
+      "muscle": "Costas",
+      "media_id": "Seated_Cable_Rows",
+      "steps_pt": [
+        "Senta-te com os pés firmes, tronco direito e sem almofada a comprimir o peito.",
+        "Puxa a pega em direção ao umbigo/estômago juntando as omoplatas no final.",
+        "Estende os braços controladamente à frente sem deixar o ombro esquerdo repuxar a cicatriz."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "allow", "note": "Seguro na Fase 2: sem almofada no peito e sem braços acima da cabeça. Controlar amplitude à frente." },
+        "3": { "action": "allow" },
+        "4": { "action": "allow" }
+      }
+    },
+    "cable_lateral_raise": {
+      "name_pt": "Elevação Lateral em Cabo (1 braço)",
+      "name_en": "Single-Arm Cable Lateral Raise",
+      "muscle": "Ombro Lateral",
+      "media_id": "Cable_Seated_Lateral_Raise",
+      "block2_alt": { "name_pt": "Elevação Lateral com Halteres", "name_en": "Side Lateral Raise", "media_id": "Side_Lateral_Raise" },
+      "steps_pt": [
+        "Coloca a polia à altura do punho/coxa (tensão forte logo no início do movimento).",
+        "Eleva o braço lateralmente ligeiramente à frente do plano do tronco até à altura do ombro (~85–90°).",
+        "Desce em 2 segundos sem deixar o peso cair."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "modify", "note": "FASE 2: parar aos 80–90° (altura do ombro), sem abrir o braço para trás nem arquear o peito." },
+        "3": { "action": "allow" },
+        "4": { "action": "allow" }
+      }
+    },
+    "overhead_cable_triceps": {
+      "name_pt": "Tríceps Acima da Cabeça em Cabo (Corda)",
+      "name_en": "Overhead Cable Triceps Extension",
+      "muscle": "Tríceps",
+      "media_id": "Cable_Rope_Overhead_Triceps_Extension",
+      "steps_pt": [
+        "De costas para a polia, inclina ligeiramente o tronco e mantém os cotovelos apontados para a frente/cima.",
+        "Estende completamente os cotovelos e controla a volta até alongar bem atrás da cabeça (Maeo 2023: +40–50% hipertrofia)."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "replace", "replace_with": "triceps_pushdown", "note": "Fase 2: substituído por Pushdown neutro leve (braços colados ao corpo, parar se >0/10 repuxo)." },
+        "3": { "action": "replace", "replace_with": "triceps_pushdown", "note": "Fase 3: manter Pushdown; testar Overhead leve apenas na última semana de dezembro se 0/10 repuxo." },
+        "4": { "action": "allow" }
+      }
+    },
+    "triceps_pushdown": {
+      "name_pt": "Tríceps na Polia Alta (Corda / Barra V)",
+      "name_en": "Cable Triceps Pushdown",
+      "muscle": "Tríceps",
+      "media_id": "Triceps_Pushdown_-_Rope_Attachment",
+      "block2_alt": { "name_pt": "Tríceps Polia Barra V", "name_en": "Triceps Pushdown V-Bar", "media_id": "Triceps_Pushdown_-_V-Bar_Attachment" },
+      "steps_pt": [
+        "Mantém os cotovelos colados às costelas durante todo o movimento.",
+        "Empurra para baixo até estender totalmente o braço sem inclinar o peito sobre a corda.",
+        "Controla a subida até ~90° de flexão do cotovelo."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "modify", "note": "FASE 2: carga leve/moderada, cotovelos colados ao tronco. Como já sentiste desconforto antes, PÁRA imediatamente se sentires qualquer repuxo!" },
+        "3": { "action": "allow" },
+        "4": { "action": "allow" }
+      }
+    },
+    "seated_leg_curl": {
+      "name_pt": "Flexora Sentada (Isquiotibiais)",
+      "name_en": "Seated Leg Curl",
+      "muscle": "Isquiotibiais",
+      "media_id": "Seated_Leg_Curl",
+      "anchor": true,
+      "steps_pt": [
+        "Ajusta a almofada sobre as coxas bem firme (não deixes a anca levantar).",
+        "Puxa os calcanhares para baixo com força e controla 2–3 segundos na subida até estender quase tudo (Maeo 2021: +55% ganho vs deitada)."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "allow" }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    },
+    "leg_press": {
+      "name_pt": "Prensa de Pernas 45° / Horizontal",
+      "name_en": "Leg Press",
+      "muscle": "Quadríceps / Glúteo",
+      "media_id": "Leg_Press",
+      "anchor": true,
+      "block2_alt": { "name_pt": "Prensa Pés Mais Baixos/Estreitos", "name_en": "Narrow Stance Leg Press", "media_id": "Narrow_Stance_Leg_Press" },
+      "steps_pt": [
+        "Coloca os pés a largura confortável na metade média/baixa da plataforma.",
+        "Desce controladamente o máximo que conseguires SEM levantar a lombar do encosto.",
+        "Empurra de forma explosiva e pára logo antes de trancar completamente os joelhos."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "allow", "note": "Seguro na Fase 2: respira normalmente sem prender em excesso (evita manobra de Valsalva extrema)." }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    },
+    "leg_extension": {
+      "name_pt": "Cadeira Extensora (Quadríceps)",
+      "name_en": "Seated Leg Extension",
+      "muscle": "Quadríceps (Reto Femoral)",
+      "media_id": "Leg_Extensions",
+      "steps_pt": [
+        "Encosto recuado e almofada logo acima dos tornozelos; segura firme nas pegas laterais.",
+        "Estende os joelhos até cima com pausa de meio segundo e desce 2 s até alongamento total (Kinoshita 2026: essencial para o reto femoral)."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "allow" }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    },
+    "back_extension_45": {
+      "name_pt": "Extensão de Anca 45° (Foco Glúteo/Posterior)",
+      "name_en": "45° Back Extension (Glute/Ham)",
+      "muscle": "Glúteo / Isquiotibiais",
+      "media_id": "Hyperextensions_Back_Extensions",
+      "block2_alt": { "name_pt": "Hip Thrust em Máquina/Barra", "name_en": "Barbell Hip Thrust", "media_id": "Barbell_Hip_Thrust" },
+      "steps_pt": [
+        "Almofada logo abaixo dos ossos da anca; queixo ligeiramente recolhido.",
+        "Desce dobrando na anca até sentir alongar os isquiotibiais e sobe contraindo os glúteos até alinhar o corpo (sem hiperextender a lombar)."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "allow", "note": "Fase 2: fazer só com peso corporal ou halter leve junto à anca (não abraçar disco contra o peito!)." }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    },
+    "calf_raise_extended": {
+      "name_pt": "Gémeos na Prensa ou em Pé (Joelho Estendido)",
+      "name_en": "Leg Press / Standing Calf Raise",
+      "muscle": "Gémeos",
+      "media_id": "Calf_Press_On_The_Leg_Press_Machine",
+      "block2_alt": { "name_pt": "Gémeos em Pé na Máquina", "name_en": "Standing Calf Raises", "media_id": "Standing_Calf_Raises" },
+      "steps_pt": [
+        "Joelho sempre estendido (Kinoshita 2023: muito superior à versão sentada para o gastrocnémio).",
+        "Desce o calcanhar até ao alongamento MÁXIMO, faz pausa real de 1 segundo em baixo e sobe em bicos de pé."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "allow", "note": "Fase 2: fazer na PRENSA (sem almofadas de ombros a carregar perto do peito)." }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    },
+    "cable_crunch": {
+      "name_pt": "Abdominal em Máquina / Polia Alta",
+      "name_en": "Machine / Cable Abdominal Crunch",
+      "muscle": "Abdominais",
+      "media_id": "Ab_Crunch_Machine",
+      "steps_pt": [
+        "Enrola as costelas em direção à bacia (flexão da coluna, não apenas dobrar a anca).",
+        "Expira ao contrair em baixo e controla a volta."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "modify", "note": "FASE 2: usar máquina sem almofada sobre o peito esquerdo; parar se houver qualquer repuxo." }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    },
+    "chest_supported_row": {
+      "name_pt": "Remada em Máquina com Apoio Peitoral",
+      "name_en": "Chest-Supported Machine Row",
+      "muscle": "Costas",
+      "media_id": "Leverage_Iso_Row",
+      "anchor": true,
+      "steps_pt": [
+        "Apoia o peito na almofada e puxa os cotovelos para trás juntando as omoplatas.",
+        "Controla a extensão completa à frente sem descolar o tronco."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "replace", "replace_with": "seated_cable_row", "note": "Fase 2: substituído por Remada Sentada em Cabo (evita pressão direta da almofada sobre a cicatriz!)." },
+        "3": { "action": "replace", "replace_with": "seated_cable_row", "note": "Fase 3: manter Remada em Cabo para evitar cisalhamento da almofada sobre o peito." },
+        "4": { "action": "allow", "note": "OK na Fase 4 com fita Micropore, desde que 0/10 desconforto." }
+      }
+    },
+    "shoulder_press_machine": {
+      "name_pt": "Press de Ombros em Máquina",
+      "name_en": "Machine Shoulder Press",
+      "muscle": "Ombros",
+      "media_id": "Leverage_Shoulder_Press",
+      "anchor": true,
+      "steps_pt": [
+        "Banco ajustado para iniciar com as pegas à altura das orelhas/queixo.",
+        "Empurra verticalmente com controlo sem arquear demasiado a lombar."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "replace", "replace_with": "cable_lateral_raise", "note": "Fase 2: substituído por Elevação Lateral ≤90° (braços acima da cabeça esticam a pele do peito)." },
+        "3": { "action": "modify", "note": "FASE 3: carga leve/moderada, pega neutra, descer só até à linha das orelhas (0/10 repuxo)." },
+        "4": { "action": "allow" }
+      }
+    },
+    "machine_chest_fly": {
+      "name_pt": "Aberturas em Máquina (Pec Deck)",
+      "name_en": "Machine Chest Fly (Butterfly)",
+      "muscle": "Peito",
+      "media_id": "Butterfly",
+      "block2_alt": { "name_pt": "Cruzamento de Cabos", "name_en": "Cable Crossover", "media_id": "Cable_Crossover" },
+      "steps_pt": [
+        "Cotovelos ligeiramente fletidos e fixos; fecha as mãos à frente espremendo o peito.",
+        "Abre controladamente até alinhar os braços com o tronco sem forçar o ombro."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "omit", "reason": "PROIBIDO na Fase 2: estiramento horizontal máximo sobre a cicatriz." },
+        "3": { "action": "omit", "reason": "PROIBIDO na Fase 3: último exercício a reintroduzir." },
+        "4": { "action": "modify", "note": "FASE 4: reintroduzir apenas a partir das semanas 7–8 pós-op (~6 Jan), começando leve (RIR 3)." }
+      }
+    },
+    "single_arm_lat_pulldown": {
+      "name_pt": "Puxada Unilateral em Cabo",
+      "name_en": "Single-Arm Cable Lat Pulldown",
+      "muscle": "Costas (Dorsal)",
+      "media_id": "One_Arm_Lat_Pulldown",
+      "block2_alt": { "name_pt": "Puxada Aberta Pronada", "name_en": "Wide-Grip Lat Pulldown", "media_id": "Wide-Grip_Lat_Pulldown" },
+      "steps_pt": [
+        "Usa pega individual na polia alta; puxa o cotovelo em direção à anca mantendo o ombro baixo.",
+        "Controla a subida para sentir o dorsal trabalhar sem balanço."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "replace", "replace_with": "face_pull", "note": "Fase 2: substituído por Face Pull leve (evita elevação máxima do braço acima da cabeça)." },
+        "3": { "action": "modify", "note": "FASE 3: parar o braço ligeiramente antes do alongamento total no topo." },
+        "4": { "action": "allow" }
+      }
+    },
+    "reverse_pec_deck": {
+      "name_pt": "Crucifixo Inverso em Máquina (Ombro Posterior)",
+      "name_en": "Reverse Machine Flyes",
+      "muscle": "Ombro Posterior",
+      "media_id": "Reverse_Machine_Flyes",
+      "block2_alt": { "name_pt": "Face Pull em Cabo (Corda)", "name_en": "Cable Face Pull", "media_id": "Face_Pull" },
+      "steps_pt": [
+        "Peito apoiado, braços quase estendidos à frente; abre para trás focando a parte posterior do ombro.",
+        "Mantém os ombros baixos (longe das orelhas) e controla o retorno."
+      ],
+      "scar_rules": {
+        "1": { "action": "rest" },
+        "2": { "action": "replace", "replace_with": "face_pull", "note": "Fase 2: substituído por Face Pull em pé em cabo (sem almofada pressionada contra a cicatriz!)." },
+        "3": { "action": "replace", "replace_with": "face_pull", "note": "Fase 3: manter Face Pull em cabo para evitar pressão da almofada." },
+        "4": { "action": "allow" }
+      }
+    },
+    "face_pull": {
+      "name_pt": "Face Pull em Cabo (Corda)",
+      "name_en": "Cable Face Pull",
+      "muscle": "Ombro Posterior / Escápula",
+      "media_id": "Face_Pull",
+      "steps_pt": [
+        "Polia à altura do rosto/peito superior com corda.",
+        "Puxa a corda em direção à testa/orelhas abrindo os cotovelos e rodando os punhos para trás.",
+        "Excelente para postura de trabalho ao computador."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "allow", "note": "Seguro na Fase 2 (leve/moderado, sem almofada no peito)." }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    },
+    "bayesian_cable_curl": {
+      "name_pt": "Curl de Bíceps em Cabo (ou Banco Inclinado)",
+      "name_en": "Cable / Incline Biceps Curl",
+      "muscle": "Bíceps",
+      "media_id": "Standing_Biceps_Cable_Curl",
+      "block2_alt": { "name_pt": "Curl em Máquina Scott (Preacher)", "name_en": "Machine Preacher Curl", "media_id": "Machine_Preacher_Curls" },
+      "steps_pt": [
+        "Cotovelos estáveis junto ao tronco (ou ligeiramente atrás na polia baixa para maior alongamento).",
+        "Flete o braço sem balançar as costas e desce em 2 segundos."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "modify", "note": "FASE 2: fazer de frente para o cabo com cotovelos junto ao tronco (evita puxar o ombro para trás e esticar o peito)." }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    },
+    "hammer_curl_cable": {
+      "name_pt": "Curl Martelo em Cabo (Corda)",
+      "name_en": "Rope Cable Hammer Curl",
+      "muscle": "Bíceps / Braquial",
+      "media_id": "Cable_Hammer_Curls_-_Rope_Attachment",
+      "steps_pt": [
+        "Pega neutra (polegares para cima) na corda da polia baixa.",
+        "Mantém cotovelos fixos ao lado do corpo, sobe com controlo e desce devagar."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "allow" }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    },
+    "hack_squat": {
+      "name_pt": "Agachamento Hack / Máquina",
+      "name_en": "Hack Squat Machine",
+      "muscle": "Quadríceps",
+      "media_id": "Hack_Squat",
+      "anchor": true,
+      "steps_pt": [
+        "Costas e lombar totalmente coladas ao encosto; pés na zona média/baixa da plataforma.",
+        "Desce em 2–3 s até máxima flexão confortável dos joelhos e sobe firme."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "replace", "replace_with": "leg_press", "note": "Fase 2: substituído por Prensa de Pernas (evita apoio pesado das almofadas de ombro perto do peito)." }, "3": { "action": "allow", "note": "Fase 3: OK se as almofadas apoiarem só nos trapézios sem tocar na cicatriz." }, "4": { "action": "allow" } }
+    },
+    "rdl_dumbbell": {
+      "name_pt": "Peso Morto Romeno com Halteres / Smith",
+      "name_en": "Dumbbell / Smith RDL",
+      "muscle": "Isquiotibiais / Glúteos",
+      "media_id": "Stiff-Legged_Dumbbell_Deadlift",
+      "anchor": true,
+      "block2_alt": { "name_pt": "Flexora Deitada", "name_en": "Lying Leg Curl", "media_id": "Lying_Leg_Curls" },
+      "steps_pt": [
+        "Joelhos ligeiramente destrancados e fixos; empurra a anca para trás mantendo a coluna direita.",
+        "Desce os halteres rente às pernas até meio da canela (sentir alongamento forte atrás da coxa) e sobe contraindo glúteos."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "replace", "replace_with": "back_extension_45", "note": "Fase 2: substituído por Extensão 45° (sem peso pesado pendurado nos braços a tracionar ombros/peito)." }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    },
+    "hip_abduction": {
+      "name_pt": "Cadeira Abdutora / Adutora",
+      "name_en": "Hip Abduction / Adduction Machine",
+      "muscle": "Glúteo Médio / Adutores",
+      "media_id": "Thigh_Abductor",
+      "block2_alt": { "name_pt": "Cadeira Adutora", "name_en": "Thigh Adductor", "media_id": "Thigh_Adductor" },
+      "steps_pt": [
+        "Costas apoiadas, movimento controlado com pausa de 1 segundo na contração máxima.",
+        "Baixo cansaço sistémico e ótimo suporte para estabilidade da anca."
+      ],
+      "scar_rules": { "1": { "action": "rest" }, "2": { "action": "allow" }, "3": { "action": "allow" }, "4": { "action": "allow" } }
+    }
+  },
+  "sessions": {
+    "UPPER_A": {
+      "title": "Upper A — Torso (Empurrar + Puxar + Ombro/Tríceps)",
+      "duration_normal_min": 56,
+      "duration_express_min": 32,
+      "normal": [
+        { "ex": "chest_press_machine", "sets": 3, "rep_min": 6, "rep_max": 10, "rir": "1–2", "rest_s": 120 },
+        { "ex": "lat_pulldown_neutral", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120 },
+        { "ex": "incline_chest_machine", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 90 },
+        { "ex": "seated_cable_row", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 90 },
+        { "ex": "cable_lateral_raise", "sets": 3, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60 },
+        { "ex": "overhead_cable_triceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 75 }
+      ],
+      "express": [
+        { "ex": "chest_press_machine", "sets": 2, "rep_min": 8, "rep_max": 10, "rir": "1", "rest_s": 60, "superset": "A1" },
+        { "ex": "lat_pulldown_neutral", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 75, "superset": "A2" },
+        { "ex": "seated_cable_row", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 60, "superset": "B1" },
+        { "ex": "cable_lateral_raise", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60, "superset": "B2" },
+        { "ex": "overhead_cable_triceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "C1" }
+      ]
+    },
+    "LOWER_A": {
+      "title": "Lower A — Pernas (Isquiotibiais + Prensa + Quadríceps)",
+      "duration_normal_min": 54,
+      "duration_express_min": 32,
+      "normal": [
+        { "ex": "seated_leg_curl", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "0–1", "rest_s": 90 },
+        { "ex": "leg_press", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120 },
+        { "ex": "leg_extension", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90 },
+        { "ex": "back_extension_45", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1–2", "rest_s": 90 },
+        { "ex": "calf_raise_extended", "sets": 3, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 75 },
+        { "ex": "cable_crunch", "sets": 2, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 60 }
+      ],
+      "express": [
+        { "ex": "seated_leg_curl", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 75, "superset": "A1" },
+        { "ex": "leg_press", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 90, "superset": "A2" },
+        { "ex": "leg_extension", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "B1" },
+        { "ex": "calf_raise_extended", "sets": 2, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 60, "superset": "B2" },
+        { "ex": "back_extension_45", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1", "rest_s": 60, "superset": "C1" }
+      ]
+    },
+    "UPPER_B": {
+      "title": "Upper B — Torso (Costas + Ombros + Braços)",
+      "duration_normal_min": 56,
+      "duration_express_min": 32,
+      "normal": [
+        { "ex": "chest_supported_row", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120 },
+        { "ex": "shoulder_press_machine", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120 },
+        { "ex": "machine_chest_fly", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90 },
+        { "ex": "single_arm_lat_pulldown", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "1–2", "rest_s": 75 },
+        { "ex": "reverse_pec_deck", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60 },
+        { "ex": "bayesian_cable_curl", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "S1" },
+        { "ex": "triceps_pushdown", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "S2" }
+      ],
+      "express": [
+        { "ex": "chest_supported_row", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 60, "superset": "A1" },
+        { "ex": "shoulder_press_machine", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 75, "superset": "A2" },
+        { "ex": "reverse_pec_deck", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60, "superset": "B1" },
+        { "ex": "bayesian_cable_curl", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 45, "superset": "C1" },
+        { "ex": "triceps_pushdown", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "C2" }
+      ]
+    },
+    "LOWER_B": {
+      "title": "Lower B — Pernas (Hack + Cadeia Posterior + Gémeos)",
+      "duration_normal_min": 54,
+      "duration_express_min": 32,
+      "normal": [
+        { "ex": "hack_squat", "sets": 3, "rep_min": 6, "rep_max": 10, "rir": "1–2", "rest_s": 120 },
+        { "ex": "rdl_dumbbell", "sets": 3, "rep_min": 8, "rep_max": 10, "rir": "1–2", "rest_s": 120 },
+        { "ex": "leg_extension", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90 },
+        { "ex": "seated_leg_curl", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90 },
+        { "ex": "hip_abduction", "sets": 2, "rep_min": 12, "rep_max": 15, "rir": "0–1", "rest_s": 60 },
+        { "ex": "calf_raise_extended", "sets": 3, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 75 }
+      ],
+      "express": [
+        { "ex": "hack_squat", "sets": 2, "rep_min": 6, "rep_max": 10, "rir": "1–2", "rest_s": 75, "superset": "A1" },
+        { "ex": "seated_leg_curl", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90, "superset": "A2" },
+        { "ex": "rdl_dumbbell", "sets": 2, "rep_min": 8, "rep_max": 10, "rir": "1–2", "rest_s": 75, "superset": "B1" },
+        { "ex": "leg_extension", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 75, "superset": "B2" },
+        { "ex": "calf_raise_extended", "sets": 2, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 60, "superset": "C1" }
+      ]
+    }
+  }
+}

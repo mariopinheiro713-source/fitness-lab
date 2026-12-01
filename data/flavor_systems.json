@@ -1,0 +1,199 @@
+{
+  "flavor_systems": [
+    {
+      "id": "FLV_VINHA_ALHOS",
+      "name": "Vinha d'Alhos Expresso",
+      "profile": "Clássico PT, aromático",
+      "kcal_per_serving": 18, "p": 0.3, "c": 1.2, "f": 1.2,
+      "moisture_shield": true,
+      "compatible_proteins": ["ING_PEITO_FRANGO", "ING_COELHO", "ING_FRANGO_ASSADO", "ING_BURGER_FRANGO"],
+      "ingredients_pt": "Alho em pó, colorau (pimentão doce), 1 folha de louro, 2 c. sopa de vinho branco ou vinagre, 2 sprays de azeite, sal e pimenta."
+    },
+    {
+      "id": "FLV_PIRIPIRI_FRIGIDEIRA",
+      "name": "Piri-Piri, Limão & Mostarda",
+      "profile": "Picante suave, churrasco",
+      "kcal_per_serving": 22, "p": 0.5, "c": 1.5, "f": 1.4,
+      "moisture_shield": true,
+      "compatible_proteins": ["ING_PEITO_FRANGO", "ING_FRANGO_ASSADO", "ING_FRANGO_DESFIADO", "ING_TIRAS_FRANGO_MERCADONA", "ING_BURGER_FRANGO", "ING_PICADA_BOVINO_MAGRA", "ING_LINGUADO"],
+      "ingredients_pt": "Sumo de ½ limão, 1 c. chá de mostarda Dijon, piri-piri q.b., alho em pó e 3 c. sopa de água quente."
+    },
+    {
+      "id": "FLV_TOMATADA_OREGAOS",
+      "name": "Tomatada Cremosa de Orégãos",
+      "profile": "Italiano / caseiro reconfortante",
+      "kcal_per_serving": 32, "p": 1.2, "c": 5.5, "f": 0.4,
+      "moisture_shield": true,
+      "compatible_proteins": ["ING_PICADA_BOVINO_MAGRA", "ING_PEITO_FRANGO", "ING_FRANGO_DESFIADO", "ING_TIRAS_FRANGO_MERCADONA", "ING_ATUM_NATURAL", "ING_OVOS_CLARAS"],
+      "ingredients_pt": "70 g polpa de tomate natural s/ açúcar, alho em pó, orégãos, manjericão e pitada de pimentão fumado."
+    },
+    {
+      "id": "FLV_CREME_ALHO_LIMAO",
+      "name": "Creme Proteico de Alho, Limão & Ervas (frio)",
+      "profile": "Cremoso tipo kebab / tzatziki, zero leite líquido",
+      "kcal_per_serving": 35, "p": 5.0, "c": 2.4, "f": 0.5,
+      "moisture_shield": true,
+      "add_after_reheat": true,
+      "compatible_proteins": ["ING_FRANGO_DESFIADO", "ING_TIRAS_FRANGO_MERCADONA", "ING_FRANGO_ASSADO", "ING_ATUM_NATURAL", "ING_BURGER_FRANGO", "ING_FIAMBRE_FRANGO", "ING_PEITO_FRANGO"],
+      "ingredients_pt": "60 g Queijo Fresco Batido 0% ou Skyr Natural, sumo de limão, alho em pó, salsa/cebolinho seco, sal e pimenta. Juntar FRIO depois de aquecer!"
+    },
+    {
+      "id": "FLV_CARIL_FIT",
+      "name": "Caril Cremoso de Iogurte Grego Ligeiro",
+      "profile": "Exótico suave, super cremoso",
+      "kcal_per_serving": 45, "p": 2.5, "c": 3.5, "f": 2.0,
+      "moisture_shield": true,
+      "compatible_proteins": ["ING_PEITO_FRANGO", "ING_FRANGO_DESFIADO", "ING_TIRAS_FRANGO_MERCADONA", "ING_PESCADA_LOMBOS"],
+      "ingredients_pt": "1 c. chá de caril em pó, ½ c. chá de curcuma, 40 ml de água/caldo (reduzir 2 min na frigideira) + 40 g Iogurte Grego Ligeiro envolvido fora do lume."
+    },
+    {
+      "id": "FLV_TERIYAKI_TUGA",
+      "name": "Glaze Teriyaki-Alho Tuga",
+      "profile": "Salgado-doce caramelizado de wok",
+      "kcal_per_serving": 26, "p": 1.2, "c": 4.8, "f": 0.2,
+      "moisture_shield": true,
+      "compatible_proteins": ["ING_PEITO_FRANGO", "ING_TIRAS_FRANGO_MERCADONA", "ING_PICADA_BOVINO_MAGRA", "ING_SALMAO", "ING_FRANGO_DESFIADO"],
+      "ingredients_pt": "1 c. sopa molho de soja reduzido em sal, 1 c. chá vinagre de sidra, alho e gengibre em pó, 1 c. sopa Ketchup/Teriyaki Zero Prozis e 2 c. sopa de água."
+    },
+    {
+      "id": "FLV_MOSTARDA_MEL_ZERO",
+      "name": "Mostarda, Ketchup Zero & Limão",
+      "profile": "Agridoce estilo hamburgueria",
+      "kcal_per_serving": 20, "p": 0.4, "c": 2.8, "f": 0.6,
+      "moisture_shield": true,
+      "compatible_proteins": ["ING_BURGER_FRANGO", "ING_PICADA_BOVINO_MAGRA", "ING_LINGUADO", "ING_PESCADA_LOMBOS", "ING_SARDINHA", "ING_SALMAO"],
+      "ingredients_pt": "15 g mostarda Dijon/clássica, 15 g Ketchup Zero Prozis/Guloso, sumo de limão e pimenta preta moída."
+    }
+  ],
+  "appetizing_templates": [
+    {
+      "id": "TPL_WRAP_TOSTADO",
+      "title_pattern": "Wrap Tostado de {protein_short} com {flavor_name}",
+      "tagline": "Estaladiço por fora, cremoso por dentro — pronto em 6 min",
+      "prep_min": 6,
+      "method": "pan",
+      "batch_2x_safe": true,
+      "requires_carbs": ["ING_WRAP_PROTEICO"],
+      "allowed_proteins": ["ING_FRANGO_DESFIADO", "ING_TIRAS_FRANGO_MERCADONA", "ING_FRANGO_ASSADO", "ING_ATUM_NATURAL", "ING_PICADA_BOVINO_MAGRA", "ING_FIAMBRE_FRANGO"],
+      "steps_pt": [
+        "Aquece a proteína 2 min na frigideira com um toque de tempero (ou usa fria se for atum/frango desfiado).",
+        "Barra o wrap com o molho escolhido, coloca a proteína no centro e dobra tipo burrito bem apertado.",
+        "Tosta 90 segundos de cada lado na frigideira seca (ou sanduicheira) até ficar bem dourado e crocante.",
+        "Para a marmita de amanhã: leva o wrap enrolado em papel alumínio e junta o molho frio só na hora."
+      ]
+    },
+    {
+      "id": "TPL_SMASH_BURGER_AIRFRYER",
+      "title_pattern": "Hambúrguer Smash de {protein_short} + {carb_short} Crocante",
+      "tagline": "Sabe a hamburgueria de sexta à noite, metade das calorias",
+      "prep_min": 14,
+      "method": "airfryer",
+      "batch_2x_safe": true,
+      "requires_carbs": ["ING_BATATA_AIRFRYER", "ING_PAO_HAMBURGUER", "ING_ARROZ_VAPORIZADO"],
+      "allowed_proteins": ["ING_PICADA_BOVINO_MAGRA", "ING_BURGER_FRANGO"],
+      "steps_pt": [
+        "Corta a batata em cubos/palitos, borrifa 2 sprays de azeite + pimentão fumado e coloca na Air Fryer a 200 °C por 12–14 min.",
+        "Forma discos finos bem temperados com sal e pimenta; esmaga-os na frigideira bem quente (2–3 min por lado) para criar crosta dourada.",
+        "Finaliza com o molho de hamburgueria (mostarda + Ketchup Zero) — fica suculento sem queijo calórico.",
+        "Marmita de amanhã: guarda o molho à parte e aquece no micro-ondas a 60–70% com 1 c. sopa de água no canto."
+      ]
+    },
+    {
+      "id": "TPL_MASSA_CREMOSA",
+      "title_pattern": "Massa Solta com {protein_short} à {flavor_name}",
+      "tagline": "Prato de conforto pronto em 12 min — fica ainda melhor no dia seguinte",
+      "prep_min": 12,
+      "method": "pan_braise",
+      "batch_2x_safe": true,
+      "requires_carbs": ["ING_MASSA"],
+      "allowed_proteins": ["ING_PICADA_BOVINO_MAGRA", "ING_PEITO_FRANGO", "ING_FRANGO_DESFIADO", "ING_TIRAS_FRANGO_MERCADONA", "ING_ATUM_NATURAL"],
+      "steps_pt": [
+        "Coze a massa al dente em água com sal (guarda 3 colheres de sopa da água de cozedura!).",
+        "Salteia a proteína em cubos/picada numa frigideira larga com 2 sprays de azeite durante 5–6 min.",
+        "Junta o sistema de sabor escolhido + a água da massa, envolve a massa cozida e tapa 1 min para ficar tudo brilhante e suculento.",
+        "Divide em 2 doses iguais pelo peso cozinhado: jantar hoje + marmita de amanhã (aquece a 65% no micro-ondas com tampa entreaberta)."
+      ]
+    },
+    {
+      "id": "TPL_PAPELOTE_AIRFRYER",
+      "title_pattern": "{protein_short} em Papelote ({flavor_name}) + {carb_short}",
+      "tagline": "Truque do papelote na Air Fryer: zero frango seco no dia seguinte!",
+      "prep_min": 14,
+      "method": "papelote",
+      "batch_2x_safe": true,
+      "requires_carbs": ["ING_ARROZ_VAPORIZADO", "ING_ARROZ_PRIMAVERA", "ING_BATATA_AIRFRYER"],
+      "allowed_proteins": ["ING_PEITO_FRANGO", "ING_LINGUADO", "ING_PESCADA_LOMBOS", "ING_SALMAO", "ING_COELHO"],
+      "steps_pt": [
+        "Corta a proteína em tiras/lombos e coloca sobre uma folha de papel vegetal com o tempero/molho e 2 sprays de azeite.",
+        "Fecha bem como um envelope (papelote) e leva à Air Fryer a 180 °C durante 11–13 min — cozinha no próprio vapor e cria molho natural!",
+        "Enquanto faz, aquece o Arroz Primavera Iglo (4 min micro-ondas) ou coze arroz vaporizado.",
+        "Para a marmita de amanhã: rega o arroz com o suco que ficou dentro do papelote — mantém-se super tenro no micro-ondas."
+      ]
+    },
+    {
+      "id": "TPL_WOK_SALTEADO",
+      "title_pattern": "Salteado Rápido de {protein_short} ({flavor_name}) com {carb_short}",
+      "tagline": "Sabor intenso de restaurante asiático/tuga em 10 minutos",
+      "prep_min": 10,
+      "method": "pan_braise",
+      "batch_2x_safe": true,
+      "requires_carbs": ["ING_ARROZ_VAPORIZADO", "ING_ARROZ_PRIMAVERA"],
+      "allowed_proteins": ["ING_PEITO_FRANGO", "ING_TIRAS_FRANGO_MERCADONA", "ING_FRANGO_DESFIADO", "ING_PICADA_BOVINO_MAGRA", "ING_SALMAO"],
+      "steps_pt": [
+        "Se usares peito de frango cru: corta em cubos e envolve 5 min com ¼ c. chá de bicarbonato ou amido + 1 c. sopa de molho de soja (velveting expresso).",
+        "Salteia em lume forte 4–5 min com 2 sprays de azeite até dourar bem por fora.",
+        "Baixa o lume, junta o molho + o arroz já cozido/aquecido e envolve 2 min com a frigideira tapada.",
+        "Divide metade para o prato e metade para o tupperware (amanhã aquece com 1 c. sopa de água no canto a 65% de potência)."
+      ]
+    },
+    {
+      "id": "TPL_PRATO_PEIXE_EXPRESS",
+      "title_pattern": "{protein_short} Dourado ({flavor_name}) + {carb_short}",
+      "tagline": "Leve, crocante por fora e pronto em menos de 12 minutos",
+      "prep_min": 11,
+      "method": "pan",
+      "batch_2x_safe": true,
+      "requires_carbs": ["ING_ARROZ_PRIMAVERA", "ING_ARROZ_VAPORIZADO", "ING_BATATA_AIRFRYER", "ING_PAO_HAMBURGUER"],
+      "allowed_proteins": ["ING_LINGUADO", "ING_PESCADA_LOMBOS", "ING_SARDINHA", "ING_SALMAO", "ING_ATUM_NATURAL"],
+      "steps_pt": [
+        "Seca bem o peixe com papel de cozinha, tempera com alho, limão, sal e pimenta.",
+        "Grelha numa frigideira antiaderente quente com 2 sprays de azeite (3 min por lado para linguado/pescada; se forem sardinhas/atum de lata, escorre bem e aquece 1 min ou serve frio).",
+        "Acompanha com Arroz Primavera Iglo (4 min), batata na Air Fryer ou arroz vaporizado solto, regado com o molho escolhido."
+      ]
+    }
+  ],
+  "zero_effort_emergency": [
+    {
+      "id": "EMG_CLEAR_WHEY",
+      "name": "Batido Fresco Proteico (Zero Leite) + Banana",
+      "prep_min": 2,
+      "kcal": 255, "p": 33, "c": 26, "f": 2,
+      "ingredients_pt": "40 g Whey (ou Clear Whey sabor fruta) em 300 ml água bem fria + gelo + 1 banana média.",
+      "why": "Textura leve de sumo/batido frio, sem sensação de leite — protege o piso proteico em 2 minutos."
+    },
+    {
+      "id": "EMG_ATUM_PRIMAVERA",
+      "name": "Taça Express de Atum, Limão & Arroz Primavera",
+      "prep_min": 4,
+      "kcal": 365, "p": 35, "c": 42, "f": 5,
+      "ingredients_pt": "1,5 lata de atum ao natural bem escorrido (125 g) + 200 g Arroz Primavera Iglo (4 min micro-ondas) + sumo de limão + 2 sprays azeite + mostarda.",
+      "why": "Zero panelas, pronto em 4 minutos no micro-ondas."
+    },
+    {
+      "id": "EMG_WRAP_DESFIADO",
+      "name": "Wrap Frio/Tostado de Frango Desfiado & Creme de Alho",
+      "prep_min": 3,
+      "kcal": 395, "p": 46, "c": 31, "f": 9,
+      "ingredients_pt": "130 g Frango Assado Desfiado Auchan + 1 wrap proteico + 50 g Queijo Fresco Batido 0% com alho em pó e limão.",
+      "why": "Sabe a wrap de café/restaurante, ~46 g de proteína sem ligar o fogão."
+    },
+    {
+      "id": "EMG_BOWL_ACAI_PROT",
+      "name": "Bowl Gelado Proteico de Açaí, Fruta & Muesli",
+      "prep_min": 3,
+      "kcal": 370, "p": 32, "c": 42, "f": 7,
+      "ingredients_pt": "180 g Skyr / Queijo Fresco Batido 0% + 15 g Whey misturado (textura mousse) + 100 g Açaí s/ açúcar + ½ banana + 25 g muesli crocante.",
+      "why": "Sabe a sobremesa gelada, corta o desejo de doces e entrega >30 g de proteína."
+    }
+  ]
+}
