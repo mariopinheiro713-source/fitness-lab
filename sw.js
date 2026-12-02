@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitness-lab-v2';
+const CACHE_NAME = 'fitness-lab-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -19,8 +19,9 @@ const APP_SHELL = [
   './assets/recipes/wok.jpg',
   './assets/recipes/bowl.jpg',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-192.png?v=3',
+  './icons/icon-512.png?v=3',
+  './icons/icon-maskable-512.png?v=3'
 ];
 
 self.addEventListener('install', (event) => {
@@ -48,8 +49,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML/JS/CSS/JSON so v2 updates propagate fast, fallback to cache offline
-  const isCodeOrData = /\.(html|js|css|json)$/i.test(url.pathname) || url.pathname.endsWith('/');
+  const isCodeOrData = /\.(html|js|css|json|webmanifest)$/i.test(url.pathname) || url.pathname.endsWith('/');
   if (isCodeOrData) {
     event.respondWith(
       fetch(req)
@@ -65,7 +65,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for offline exercise & recipe images
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

@@ -1,11 +1,32 @@
 /**
- * Google Apps Script Bridge (POST text/plain + redirect: follow + 25s timeout, zero CORS preflight)
+ * Google Apps Script Bridge (POST text/plain + redirect: follow + 25s timeout + strict URL validation)
+ * + Direct optional Gemini Free Tier in-app caller (using user's own local API key if desired)
  * + Open Food Facts EAN lookup (product endpoint only)
  */
 import { kvGet, getOutbox, removeOutboxIds } from './db.js';
 
 export async function getSyncConfig() {
-  return (await kvGet('sync_config', { webAppUrl: '', appToken: '' })) || { webAppUrl: '', appToken: '' };
+  return (await kvGet('sync_config', { webAppUrl: '', appToken: '', localGeminiKey: '' })) || { webAppUrl: '', appToken: '', localGeminiKey: '' };
+}
+
+export function validateGasUrl(url) {
+  const u = String(url || '').trim();
+  if (!u) return { ok: false, code: 'EMPTY', msg: 'Cola o URL da Aplicação Web (/exec).' };
+  if (u.includes('/home/projects/') || u.includes('/edit')) {
+    return {
+      ok: false,
+      code: 'EDITOR_URL',
+      msg: 'Esse é o link do Editor do Apps Script! Precisas do link da Aplicação Web (Implementar → Nova implementação → Aplicação Web → começa por https://script.google.com/macros/s/... e termina em /exec).'
+    };
+  }
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(\?.*)?$/.test(u)) {
+    return {
+      ok: false,
+      code: 'BAD_FORMAT',
+      msg: 'O URL deve começar por https://script.google.com/macros/s/... e terminar em /exec.'
+    };
+  }
+  return { ok: true, url: u };
 }
 
 export async function postGas(action, extra = {}, timeoutMs = 25000) {
@@ -13,10 +34,15 @@ export async function postGas(action, extra = {}, timeoutMs = 25000) {
   if (!cfg.webAppUrl || !cfg.appToken) {
     return { ok: false, error: 'NOT_CONFIGURED' };
   }
+  const check = validateGasUrl(cfg.webAppUrl);
+  if (!check.ok) {
+    return { ok: false, error: check.code, detail: check.msg };
+  }
+
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(cfg.webAppUrl, {
+    const res = await fetch(check.url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       redirect: 'follow',
@@ -28,7 +54,7 @@ export async function postGas(action, extra = {}, timeoutMs = 25000) {
     try {
       return JSON.parse(text);
     } catch {
-      return { ok: false, error: 'RESPOSTA_INVALIDA_APPS_SCRIPT' };
+      return { ok: false, error: 'RESPOSTA_HTML_OU_PERMISSAO', detail: 'O Apps Script devolveu HTML em vez de JSON — confirma que "Quem tem acesso" está definido como "Qualquer pessoa" na implementação.' };
     }
   } catch (err) {
     if (err && err.name === 'AbortError') {
@@ -38,6 +64,75 @@ export async function postGas(action, extra = {}, timeoutMs = 25000) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * In-app direct Gemini recipe generation (runs inside Fitness Lab without leaving the app!)
+ * Uses lightweight Gemini Free Tier models with structured JSON output.
+ */
+export async function generateRecipeWithGeminiDirect(apiKey, ingredientNames, targets) {
+  const key = String(apiKey || '').trim();
+  if (!key) return { ok: false, error: 'NO_LOCAL_KEY' };
+
+  const schema = {
+    type: 'object',
+    properties: {
+      title: { type: 'string' },
+      tagline: { type: 'string' },
+      prep_min: { type: 'integer' },
+      portions_summary: { type: 'string' },
+      kcal: { type: 'integer' },
+      p: { type: 'integer' },
+      c: { type: 'integer' },
+      f: { type: 'integer' },
+      ingredients_list_pt: { type: 'array', items: { type: 'string' } },
+      sauce_name: { type: 'string' },
+      sauce_ingredients_pt: { type: 'string' },
+      sauce_steps_pt: { type: 'array', items: { type: 'string' } },
+      steps_pt: { type: 'array', items: { type: 'string' } },
+      reheat_tip: { type: 'string' }
+    },
+    required: ['title', 'tagline', 'prep_min', 'portions_summary', 'kcal', 'p', 'c', 'f', 'ingredients_list_pt', 'steps_pt']
+  };
+
+  const prompt = [
+    `Cria 1 receita apetitosa e detalhada em Português de Portugal (estilo influencer fitness / comida real, que NÃO pareça dieta!) usando alguns destes ingredientes: ${ingredientNames.join(', ')}.`,
+    `Regras obrigatórias: ZERO leite líquido (podes usar queijo creme light, mozzarella light, Skyr ou iogurte grego ligeiro); pesos COZINHADOS no resumo; cerca de ${targets.targetKcal || 540} kcal e ≥${targets.targetProt || 40} g de proteína por dose; inclui 5-6 passos detalhados e como fazer o molho passo a passo.`
+  ].join(' ');
+
+  const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  for (const modelId of models) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 22000);
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(key)}`;
+      const body = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseJsonSchema: schema
+        }
+      };
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify(body)
+      });
+      clearTimeout(timer);
+      if (resp.ok) {
+        const parsed = await resp.json();
+        const txt = parsed?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+        if (txt) {
+          const data = JSON.parse(txt);
+          return { ok: true, model: modelId, data };
+        }
+      }
+    } catch {
+      clearTimeout(timer);
+    }
+  }
+  return { ok: false, error: 'GEMINI_DIRECT_FAILED' };
 }
 
 export async function flushOutbox() {
@@ -51,7 +146,7 @@ export async function flushOutbox() {
       await removeOutboxIds(items.map((i) => i.client_uuid));
       return { ok: true, flushed: items.length, remaining: 0 };
     }
-    return { ok: false, error: resp?.error || 'SYNC_FAILED', remaining: items.length };
+    return { ok: false, error: resp?.error || 'SYNC_FAILED', detail: resp?.detail, remaining: items.length };
   } catch (err) {
     return { ok: false, error: String(err), remaining: items.length };
   }
@@ -62,9 +157,7 @@ export async function requestBackgroundSync() {
     try {
       const reg = await navigator.serviceWorker.ready;
       await reg.sync.register('flush-queue');
-    } catch {
-      // Fallback handled by online + visibilitychange listeners
-    }
+    } catch {}
   }
 }
 

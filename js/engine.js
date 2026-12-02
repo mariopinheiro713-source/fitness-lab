@@ -366,6 +366,9 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
           name: f.name,
           profile: f.profile,
           kcal_per_serving: f.kcal_per_serving,
+          p: f.p || 0,
+          c: f.c || 0,
+          f: f.f || 0,
           ingredients_pt: f.ingredients_pt,
           prep_steps_pt: f.prep_steps_pt || [],
           add_after_reheat: !!f.add_after_reheat
@@ -414,6 +417,9 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
               name: fl.name,
               profile: fl.profile,
               kcal_per_serving: fl.kcal_per_serving,
+              p: fl.p || 0,
+              c: fl.c || 0,
+              f: fl.f || 0,
               ingredients_pt: fl.ingredients_pt,
               prep_steps_pt: fl.prep_steps_pt || [],
               add_after_reheat: !!fl.add_after_reheat
@@ -469,16 +475,28 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
 }
 
 /**
- * 4b. Curated Viral & Portuguese Recipe Library Search (handles both elaborate & quick recipes,
- * category filter, ingredient picker matching, and selectable sauces with exact prep steps)
+ * 4b. Curated Viral & Portuguese Recipe Library Search + Live Sauce Macro Recalculation
  */
+export function computeRecipeMacrosWithFlavor(recipe, selectedFlavor) {
+  const base = recipe?.macros || { kcal: 0, p: 0, c: 0, f: 0 };
+  const defFlv = recipe?.flavor || { kcal_per_serving: 0, p: 0, c: 0, f: 0 };
+  const curFlv = selectedFlavor || { kcal_per_serving: 0, p: 0, c: 0, f: 0 };
+
+  return {
+    kcal: Math.max(0, Math.round(base.kcal - (defFlv.kcal_per_serving || 0) + (curFlv.kcal_per_serving || 0))),
+    p: Math.max(0, Math.round(base.p - (defFlv.p || 0) + (curFlv.p || 0))),
+    c: Math.max(0, Math.round(base.c - (defFlv.c || 0) + (curFlv.c || 0))),
+    f: Math.max(0, Math.round(base.f - (defFlv.f || 0) + (curFlv.f || 0)))
+  };
+}
+
 export function searchCuratedRecipes(recipesLib, pantryIds, flavorData, opts = {}) {
   const {
     selectedIds = [],
     category = 'todas',
     quickOnly = false,
     query = '',
-    limit = 22
+    limit = 65
   } = opts;
 
   const list = Array.isArray(recipesLib?.recipes) ? recipesLib.recipes : [];
@@ -516,6 +534,9 @@ export function searchCuratedRecipes(recipesLib, pantryIds, flavorData, opts = {
         name: f.name,
         profile: f.profile,
         kcal_per_serving: f.kcal_per_serving,
+        p: f.p || 0,
+        c: f.c || 0,
+        f: f.f || 0,
         ingredients_pt: f.ingredients_pt,
         prep_steps_pt: f.prep_steps_pt || [],
         add_after_reheat: !!f.add_after_reheat
@@ -735,9 +756,24 @@ export function computeDoubleProgression(lastSets, rule) {
   };
 }
 
+export const LEGACY_EXERCISE_ALIASES = {
+  seated_cable_row: 'seated_cable_row_narrow',
+  triceps_pushdown: 'unilateral_triceps_pushdown'
+};
+
+export function normalizeExerciseHistory(exerciseHistory) {
+  const merged = {};
+  for (const [rawId, sets] of Object.entries(exerciseHistory || {})) {
+    const id = LEGACY_EXERCISE_ALIASES[rawId] || rawId;
+    if (!merged[id]) merged[id] = [];
+    merged[id].push(...(sets || []));
+  }
+  return merged;
+}
+
 export function analyzeExerciseEvolution(exerciseHistory, programData) {
   const results = [];
-  const hist = exerciseHistory || {};
+  const hist = normalizeExerciseHistory(exerciseHistory);
 
   for (const [exId, rawSets] of Object.entries(hist)) {
     const valid = (rawSets || []).filter(s => Number(s.reps) > 0 && Number(s.kg) >= 0);
@@ -772,25 +808,30 @@ export function analyzeExerciseEvolution(exerciseHistory, programData) {
     });
 
     const prE1rm = Math.max(...sessions.map(s => s.bestE1rm));
+    const first = sessions[0];
     const latest = sessions[sessions.length - 1];
     const prev = sessions.length >= 2 ? sessions[sessions.length - 2] : null;
     const isPrToday = prev ? latest.bestE1rm > prev.bestE1rm && latest.bestE1rm >= prE1rm : latest.bestE1rm > 0;
 
     let deltaPct = 0;
+    let totalGainPct = 0;
     let trend = 'baseline';
-    let advice_pt = 'Regista mais 1 sessão para comparar a tua evolução real.';
+    let advice_pt = '1.ª sessão registada (base). Na próxima sessão, tenta +1 rep na 1.ª série ou igualar o topo das reps em todas as séries para subir a carga.';
 
+    if (first && first.bestE1rm > 0 && sessions.length >= 2) {
+      totalGainPct = Number((((latest.bestE1rm - first.bestE1rm) / first.bestE1rm) * 100).toFixed(1));
+    }
     if (prev && prev.bestE1rm > 0) {
       deltaPct = Number((((latest.bestE1rm - prev.bestE1rm) / prev.bestE1rm) * 100).toFixed(1));
       if (deltaPct >= 1.5) {
         trend = 'improving';
-        advice_pt = `A evoluir (+${deltaPct}% e1RM)! Mantém a cadência controlada e procura fechar todas as séries no topo das reps antes de subir carga.`;
+        advice_pt = `A evoluir (+${deltaPct}% vs sessão anterior)! Continua com técnica limpa; quando todas as séries baterem o topo das reps, sobe +2,5 kg (ou +1,25 kg em isolamentos).`;
       } else if (deltaPct <= -3.0) {
         trend = 'fatigue';
-        advice_pt = `Ligeira quebra (${deltaPct}%). Verifica sono (<7 h) e proteína do dia; se repetir 2 treinos seguidos, faz 1 sessão mais leve (deload).`;
+        advice_pt = `Ligeira quebra (${deltaPct}%). Confirma sono (≥7 h) e proteína do dia; se repetir 2 treinos seguidos, faz 1 sessão leve de descarga (deload).`;
       } else {
         trend = 'stable';
-        advice_pt = 'Estável — no próximo treino tenta +1 repetição na 1.ª série ou 15 s extras de descanso para quebrar o patamar.';
+        advice_pt = 'Estável — no próximo treino tenta +1 repetição na 1.ª série ou dá +15 s de descanso para desbloquear progressão.';
       }
     }
 
@@ -806,13 +847,64 @@ export function analyzeExerciseEvolution(exerciseHistory, programData) {
       prev,
       isPrToday,
       deltaPct,
+      totalGainPct,
       trend,
       advice_pt,
-      sessions: sessions.slice(-6)
+      sessions: sessions.slice(-8)
     });
   }
 
   return results.sort((a, b) => (b.anchor - a.anchor) || (b.latest.date.localeCompare(a.latest.date)));
+}
+
+export function computeWorkoutOverview(exerciseHistory, programData) {
+  const hist = normalizeExerciseHistory(exerciseHistory);
+  const byDate = {};
+  let totalSets = 0;
+  let totalTonnageKg = 0;
+
+  for (const [exId, sets] of Object.entries(hist)) {
+    for (const s of (sets || [])) {
+      const kg = Number(s.kg) || 0;
+      const reps = Number(s.reps) || 0;
+      if (reps <= 0) continue;
+      const d = s.date || 'sem-data';
+      if (!byDate[d]) byDate[d] = { date: d, tonnage: 0, setsCount: 0, exercises: new Set() };
+      const t = kg * reps;
+      byDate[d].tonnage += t;
+      byDate[d].setsCount += 1;
+      byDate[d].exercises.add(exId);
+      totalSets += 1;
+      totalTonnageKg += t;
+    }
+  }
+
+  const sessionsTimeline = Object.values(byDate)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-12)
+    .map(s => ({
+      date: s.date,
+      tonnage: Math.round(s.tonnage),
+      setsCount: s.setsCount,
+      exercisesCount: s.exercises.size
+    }));
+
+  const evo = analyzeExerciseEvolution(hist, programData);
+  const multi = evo.filter(e => e.sessionsCount >= 2);
+  const avgStrengthGainPct = multi.length
+    ? Number((multi.reduce((acc, e) => acc + e.totalGainPct, 0) / multi.length).toFixed(1))
+    : 0;
+
+  return {
+    sessionsTimeline,
+    totalLoggedDays: Object.keys(byDate).length,
+    totalSets,
+    totalTonnageKg: Math.round(totalTonnageKg),
+    avgStrengthGainPct,
+    improvingCount: evo.filter(e => e.trend === 'improving').length,
+    prsCount: evo.filter(e => e.isPrToday).length,
+    exercises: evo
+  };
 }
 
 export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
@@ -846,6 +938,7 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
     };
   }
 
+  const normHist = normalizeExerciseHistory(exerciseHistory);
   const rawList = tiredMode ? sessionDef.express : sessionDef.normal;
   const resolved = [];
   const omitted = Array.isArray(sessionDef.omitted) ? [...sessionDef.omitted] : [];
@@ -863,9 +956,9 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
     const mediaId = useBlock2 ? exDef.block2_alt.media_id : exDef.media_id;
 
     const progRule = { ...item, isIsolation: !!exDef.isIsolation };
-    const prog = computeDoubleProgression(exerciseHistory[exId], progRule);
+    const prog = computeDoubleProgression(normHist[exId], progRule);
 
-    const hist = exerciseHistory[exId] || [];
+    const hist = normHist[exId] || [];
     const bestE1rm = hist.length ? Math.max(...hist.map(s => computeEpleyE1rm(s.kg, s.reps))) : 0;
 
     resolved.push({

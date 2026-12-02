@@ -3,15 +3,25 @@ import {
   computeGapAwareEWMA,
   generateAppetizingRecipes,
   searchCuratedRecipes,
+  computeRecipeMacrosWithFlavor,
   validateAiRecipe,
   suggestWeeklyShopping,
   getNextWorkoutSession,
   computeEpleyE1rm,
-  analyzeExerciseEvolution,
+  computeWorkoutOverview,
+  normalizeExerciseHistory,
   parseRenphoCsv
 } from './engine.js';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
-import { getSyncConfig, postGas, flushOutbox, requestBackgroundSync, lookupOpenFoodFactsEan } from './api.js';
+import {
+  getSyncConfig,
+  validateGasUrl,
+  postGas,
+  generateRecipeWithGeminiDirect,
+  flushOutbox,
+  requestBackgroundSync,
+  lookupOpenFoodFactsEan
+} from './api.js';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -45,6 +55,16 @@ const DEFAULT_IF_THEN = [
   { id: 'it_3', text: 'Se derem 23h15, baixo a luz e ponho o telemóvel a carregar fora da cama.', doneDates: [] }
 ];
 
+const SUGGESTED_IF_THEN = [
+  'Se me apetecer doce à noite, faço o Bolo de Caneca Proteico (90 s) ou a Mousse de Skyr em vez de atacar bolachas.',
+  'Se chegar tarde a casa sem paciência para cozinhar, faço o Wrap Kebab ou a Tosta Mista Proteica em 6 minutos.',
+  'Se tiver uma chamada/reunião longa no trabalho, levanto-me e caminho pela sala para somar +800 passos sem esforço.',
+  'Se me pesar de manhã e o número subir 0,8 kg, olho só para a linha verde da Tendência Real e sigo o plano normalmente.',
+  'Se fizer jantar hoje, cozinho logo o dobro das gramas e deixo a marmita de amanhã pronta antes de me sentar no sofá.',
+  'Se beber água ao acordar, encho logo a garrafa Stanley de 1,5 L para garantir a hidratação do dia.',
+  'Se falhar 1 treino ou 1 refeição, aplico a regra de ouro: nunca falhar dois dias seguidos.'
+];
+
 function buildDailyStaples(afternoonMode = 'pao') {
   const afternoon = afternoonMode === 'iogurte'
     ? { id: 'stp_tarde', slot: 'Lanche da tarde', title: 'Fruta + Skyr / Iogurte Grego Ligeiro', sub: '1 fruta da época + 150 g Skyr ou Grego Ligeiro', kcal: 175, p: 13, c: 24, f: 2, swappable: true }
@@ -72,16 +92,16 @@ const DEFAULT_STATE = {
   scarOverride: '',
   previewPhase2: false,
   tiredMode: false,
-  afternoonSnack: 'pao', // 'pao' | 'iogurte'
+  afternoonSnack: 'pao',
   todayAutoSteps: null,
-  coachNote: 'Bem-vindo à v2 do Fitness Lab! Tens agora 22 receitas completas passo a passo com molhos à escolha, treinos completos de 6 exercícios (16 séries) adaptados à cicatriz e acompanhamento de evolução & recordes.',
+  coachNote: 'Bem-vindo à v3 do Fitness Lab! Tens agora 60 receitas detalhadas com cálculo ao vivo das calorias do molho, gerador de receitas IA dentro da app, gráficos de evolução geral dos treinos e novo ícone vibrante.',
   pantryIds: [],
   customIngredients: [],
   mealsByDate: {},
   mealHistory: [],
   weights: [{ date: '2026-12-01', day: Math.floor(Date.parse('2026-12-01') / 86400000), kg: 69.0, bfPct: null, waistCm: null }],
   exerciseHistory: {},
-  extraSetsByDate: {}, // { 'YYYY-MM-DD:exId': extraCount }
+  extraSetsByDate: {},
   workoutSessionsCompleted: 0,
   checkins: [],
   ifThenCards: DEFAULT_IF_THEN
@@ -89,16 +109,18 @@ const DEFAULT_STATE = {
 
 const APP = {
   tab: 'hoje',
-  kitchenSub: 'receitas', // 'receitas' | 'despensa' | 'compras'
-  workoutSub: 'sessao',   // 'sessao' | 'evolucao'
-  recipeMode: 'sugerir',  // 'sugerir' | 'escolher'
-  recipeCategory: 'todas', // 'todas' | 'jantar_almoco' | 'lanche_pre_treino' | 'pequeno_almoco' | 'dinamicas'
+  kitchenSub: 'receitas',
+  workoutSub: 'sessao',
+  recipeMode: 'sugerir',
+  recipeCategory: 'todas',
   quickOnly: false,
   recipeSearch: '',
   pantrySearch: '',
   selectedIngs: [],
   recipeOffset: 0,
+  smartChefOffset: 0,
   quoteIndex: new Date().getDate() % QUOTES.length,
+  ifThenSuggestIdx: 0,
   catalog: null,
   flavorData: null,
   recipesLib: null,
@@ -119,7 +141,7 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.add('hidden'), 3000);
+  el._t = setTimeout(() => el.classList.add('hidden'), 3200);
 }
 
 function applyTheme(theme) {
@@ -177,7 +199,7 @@ async function queueAndTrySync(type, payload) {
   await updateSyncBadge();
   requestBackgroundSync();
   const cfg = await getSyncConfig();
-  if (cfg.webAppUrl && cfg.appToken && navigator.onLine) {
+  if (cfg.webAppUrl && cfg.appToken && validateGasUrl(cfg.webAppUrl).ok && navigator.onLine) {
     const res = await flushOutbox();
     await updateSyncBadge();
     return res;
@@ -194,6 +216,11 @@ async function updateSyncBadge() {
 
   if (!cfg.webAppUrl || !cfg.appToken) {
     label.textContent = pending ? `Local (${pending})` : 'Modo local';
+    return;
+  }
+  if (!validateGasUrl(cfg.webAppUrl).ok) {
+    dot.classList.add('pending');
+    label.textContent = 'URL inválido';
     return;
   }
   if (!navigator.onLine) {
@@ -255,36 +282,104 @@ function closeModal() {
   document.getElementById('modal-backdrop').classList.add('hidden');
 }
 
-/* ---------------- Gemini Web Deep Link Helper ---------------- */
-async function openGeminiWebWithPrompt(selectedIds = []) {
+/* ---------------- IN-APP AI / SMART RECIPE GENERATOR (NEVER LEAVES APP!) ---------------- */
+async function generateRecipeInsideApp(btnEl) {
   const catalog = getMergedCatalog();
   const byId = Object.fromEntries(catalog.ingredients.map((i) => [i.id, i]));
-  const poolIds = selectedIds.length ? selectedIds : APP.state.pantryIds.slice(0, 14);
-  const names = poolIds.map((id) => byId[id]?.name?.split('(')[0]?.trim()).filter(Boolean);
-  const mainT = getMainMealTarget();
+  const selectedIds = APP.recipeMode === 'escolher' && APP.selectedIngs.length ? APP.selectedIngs : [];
+  const poolIds = selectedIds.length ? selectedIds : APP.state.pantryIds;
+  const poolNames = poolIds.slice(0, 14).map((id) => byId[id]?.name?.split('(')[0]?.trim()).filter(Boolean);
+  const mainTarget = getMainMealTarget();
+  const cfg = await getSyncConfig();
 
-  const prompt = [
-    `Cria 2 receitas apetitosas em Português de Portugal (que NÃO pareçam comida de dieta — têm de dar vontade de comer!) usando estes ingredientes que tenho em casa: ${names.join(', ')}.`,
-    `Requisitos obrigatórios:`,
-    `- Aproximadamente ${mainT.targetKcal} kcal e ≥${mainT.targetProt} g de proteína por dose`,
-    `- Sem leite líquido (posso usar queijo creme light, mozzarella light, iogurte grego ligeiro ou skyr)`,
-    `- Indica pesos COZINHADOS e os passos detalhados (incluindo como fazer o molho passo a passo)`,
-    `- Boa para fazer 2 doses (jantar hoje + marmita suculenta amanhã no micro-ondas).`
-  ].join('\n');
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = '✨ A criar receita na app...';
+  }
 
-  let copied = false;
   try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(prompt);
-      copied = true;
+    // Path 1: Apps Script Web App (/exec) with Gemini API Key on server
+    if (cfg.webAppUrl && cfg.appToken && validateGasUrl(cfg.webAppUrl).ok && navigator.onLine) {
+      const resp = await postGas('generateAiRecipe', { pantryIds: poolIds, targets: mainTarget }, 22000);
+      if (resp && resp.ok && resp.aiDraft) {
+        const validated = validateAiRecipe(resp.aiDraft, APP.state.pantryIds, catalog, APP.flavorData, mainTarget);
+        if (validated.ok) {
+          toast(`✨ Receita gerada via Gemini (${resp.model || 'Apps Script'})!`);
+          openRecipeModal(validated.recipe);
+          return;
+        }
+      }
     }
-  } catch {}
 
-  toast(copied
-    ? 'Prompt copiado! Cola no Gemini Web que acabou de abrir.'
-    : 'A abrir Gemini Web — pede a receita com os teus ingredientes!'
-  );
-  window.open('https://gemini.google.com/app', '_blank', 'noopener');
+    // Path 2: Direct Gemini API inside app using user's optional free local key
+    if (cfg.localGeminiKey && navigator.onLine) {
+      const direct = await generateRecipeWithGeminiDirect(cfg.localGeminiKey, poolNames, mainTarget);
+      if (direct && direct.ok && direct.data) {
+        const d = direct.data;
+        const built = {
+          id: `AI_DIR_${Date.now()}`,
+          source: 'gemini_direct',
+          image: 'assets/recipes/wok.jpg',
+          style_tag: `Gemini IA (${direct.model})`,
+          title: d.title,
+          tagline: d.tagline,
+          prep_min: Number(d.prep_min) || 15,
+          portions_summary: d.portions_summary,
+          batch_2x_safe: true,
+          macros: { kcal: Number(d.kcal) || 520, p: Number(d.p) || 42, c: Number(d.c) || 52, f: Number(d.f) || 14 },
+          ingredients_list_pt: d.ingredients_list_pt || [],
+          flavor: d.sauce_name ? {
+            id: 'AI_SAUCE',
+            name: d.sauce_name,
+            kcal_per_serving: 25, p: 1, c: 3, f: 1,
+            ingredients_pt: d.sauce_ingredients_pt || '',
+            prep_steps_pt: d.sauce_steps_pt || []
+          } : null,
+          compatibleFlavors: [
+            ...(d.sauce_name ? [{
+              id: 'AI_SAUCE', name: d.sauce_name, kcal_per_serving: 25, p: 1, c: 3, f: 1,
+              ingredients_pt: d.sauce_ingredients_pt || '', prep_steps_pt: d.sauce_steps_pt || []
+            }] : []),
+            ...APP.flavorData.flavor_systems.slice(0, 4).map((f) => ({
+              id: f.id, name: f.name, profile: f.profile, kcal_per_serving: f.kcal_per_serving,
+              p: f.p || 0, c: f.c || 0, f: f.f || 0, ingredients_pt: f.ingredients_pt, prep_steps_pt: f.prep_steps_pt || []
+            }))
+          ],
+          steps_pt: d.steps_pt || [],
+          reheat_tip: d.reheat_tip || 'Marmita de amanhã: aquece a 65% de potência com 1 c. sopa de água.'
+        };
+        toast('✨ Receita criada pela Gemini dentro da app!');
+        openRecipeModal(built);
+        return;
+      }
+    }
+
+    // Path 3: Instant In-App Smart Chef Combinator (100% offline-capable, zero errors, always generates a fresh custom recipe!)
+    const gen = generateAppetizingRecipes(APP.state.pantryIds, catalog, APP.flavorData, {
+      selectedIds,
+      history: APP.state.mealHistory,
+      targets: mainTarget,
+      batch2x: true,
+      quickOnly: APP.quickOnly,
+      limit: 16
+    });
+    if (gen.recipes.length) {
+      const pick = gen.recipes[APP.smartChefOffset % gen.recipes.length];
+      APP.smartChefOffset++;
+      const hint = !cfg.localGeminiKey && !validateGasUrl(cfg.webAppUrl).ok
+        ? 'Criada pelo Chef Inteligente offline (para IA Gemini, liga o URL /exec ou chave API em Rotina).'
+        : 'Receita personalizada pronta!';
+      toast(hint);
+      openRecipeModal(pick);
+    } else {
+      toast('Seleciona pelo menos 1 proteína e 1 hidrato na Despensa para gerar combinações.');
+    }
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = '✨ Gerar Receita Personalizada (IA)';
+    }
+  }
 }
 
 /* ---------------- VIEW 1: HOJE ---------------- */
@@ -296,7 +391,7 @@ function renderHoje() {
   const loggedIds = new Set(todayMeals.map((x) => x.refId));
   const staples = buildDailyStaples(st.afternoonSnack);
 
-  const curatedMains = searchCuratedRecipes(APP.recipesLib, st.pantryIds, APP.flavorData, { category: 'jantar_almoco', limit: 12 });
+  const curatedMains = searchCuratedRecipes(APP.recipesLib, st.pantryIds, APP.flavorData, { category: 'jantar_almoco', limit: 25 });
   const featured = curatedMains.length ? curatedMains[APP.recipeOffset % curatedMains.length] : null;
   APP._featuredHoje = featured;
 
@@ -447,15 +542,20 @@ function renderRecipeCardHtml(r, idx) {
 
   return `
     <article class="recipe-card">
-      <div class="recipe-hero">
-        <img src="./${r.image || 'assets/recipes/wok.jpg'}" alt="${esc(r.title)}" loading="lazy" />
-        <div class="recipe-badges">
-          <span class="pill-glass accent">${esc(r.style_tag || 'Receita Fit')}</span>
-          <span class="pill-glass">⏱ ${r.prep_min} min</span>
+      ${r.image ? `
+        <div class="recipe-hero">
+          <img src="./${r.image}" alt="${esc(r.title)}" loading="lazy" />
+          <div class="recipe-badges">
+            <span class="pill-glass accent">${esc(r.style_tag || 'Receita Fit')}</span>
+            <span class="pill-glass">⏱ ${r.prep_min} min</span>
+          </div>
         </div>
-      </div>
+      ` : ''}
       <div class="recipe-body">
-        <h3 style="font-size:16px">${esc(r.title)}</h3>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <h3 style="font-size:16px">${esc(r.title)}</h3>
+          ${!r.image ? `<span class="tag">${r.prep_min} min</span>` : ''}
+        </div>
         <p class="muted">${esc(r.tagline)}</p>
         <div class="portion-line tabular">${portionHtml}</div>
         <div class="recipe-meta">
@@ -465,7 +565,7 @@ function renderRecipeCardHtml(r, idx) {
           ${matchPill}
         </div>
         <div class="btn-row" style="margin-top:4px">
-          <button class="btn btn-primary btn-sm" data-view-recipe="${idx}" type="button">📖 Passos &amp; Molho</button>
+          <button class="btn btn-primary btn-sm" data-view-recipe="${idx}" type="button">📖 Passos &amp; Molhos</button>
           <button class="btn btn-secondary btn-sm" data-log-recipe="${idx}" type="button">✓ Comi esta</button>
         </div>
       </div>
@@ -491,7 +591,7 @@ function renderCozinha() {
         targets: mainTarget,
         batch2x: true,
         quickOnly: APP.quickOnly,
-        limit: 10
+        limit: 12
       });
       list = gen.recipes;
       unlockSuggestions = gen.unlockSuggestions;
@@ -501,9 +601,8 @@ function renderCozinha() {
         category: APP.recipeCategory,
         quickOnly: APP.quickOnly,
         query: APP.recipeSearch,
-        limit: 22
+        limit: 65
       });
-      // When choosing ingredients, also append exact dynamic combinations matching those ingredients!
       if (APP.recipeMode === 'escolher' && APP.selectedIngs.length > 0) {
         const dyn = generateAppetizingRecipes(st.pantryIds, catalog, APP.flavorData, {
           selectedIds: APP.selectedIngs,
@@ -511,7 +610,7 @@ function renderCozinha() {
           targets: mainTarget,
           batch2x: true,
           quickOnly: APP.quickOnly,
-          limit: 4
+          limit: 6
         });
         list = [...curated, ...dyn.recipes];
       } else {
@@ -526,12 +625,12 @@ function renderCozinha() {
     body = `
       <div class="card">
         <div class="subtabs" style="margin-bottom:12px">
-          <button class="subtab-btn ${APP.recipeMode === 'sugerir' ? 'active' : ''}" data-rmode="sugerir" type="button">Explorar Receitas</button>
+          <button class="subtab-btn ${APP.recipeMode === 'sugerir' ? 'active' : ''}" data-rmode="sugerir" type="button">Explorar (${APP.recipesLib.recipes.length} receitas)</button>
           <button class="subtab-btn ${APP.recipeMode === 'escolher' ? 'active' : ''}" data-rmode="escolher" type="button">Escolher ingredientes</button>
         </div>
 
         ${APP.recipeMode === 'escolher' ? `
-          <p class="muted" style="margin-bottom:8px">Toca nos ingredientes que te apetecem hoje — filtramos logo receitas completas e combinações à tua medida:</p>
+          <p class="muted" style="margin-bottom:8px">Toca nos ingredientes que te apetecem hoje — filtramos logo receitas detalhadas e combinações à tua medida:</p>
           <div class="chip-wrap">
             ${pantryPickable.map((ing) => `
               <button class="chip ${APP.selectedIngs.includes(ing.id) ? 'selected' : ''}" data-pick-ing="${ing.id}" type="button">${esc(ing.name.split('(')[0].trim())}</button>
@@ -539,7 +638,7 @@ function renderCozinha() {
           </div>
           ${APP.selectedIngs.length ? `<div class="btn-row"><button class="btn btn-outline btn-xs" id="btn-clear-picks" type="button">Limpar seleção (${APP.selectedIngs.length})</button></div>` : ''}
         ` : `
-          <input id="recipe-search" class="input" type="search" placeholder="Procurar: frango, massa, burger, bacalhau, wrap, açaí..." value="${esc(APP.recipeSearch)}" style="margin-bottom:10px" />
+          <input id="recipe-search" class="input" type="search" placeholder="Procurar: frango, carbonara, tacos, bacalhau, bolo caneca, cheesecake..." value="${esc(APP.recipeSearch)}" style="margin-bottom:10px" />
         `}
 
         <div class="chip-wrap" style="margin-top:8px">
@@ -547,15 +646,17 @@ function renderCozinha() {
           <button class="chip ${APP.recipeCategory === 'jantar_almoco' ? 'selected' : ''}" data-rcat="jantar_almoco" type="button">Almoço &amp; Jantar</button>
           <button class="chip ${APP.recipeCategory === 'lanche_pre_treino' ? 'selected' : ''}" data-rcat="lanche_pre_treino" type="button">Lanches</button>
           <button class="chip ${APP.recipeCategory === 'pequeno_almoco' ? 'selected' : ''}" data-rcat="pequeno_almoco" type="button">Peq-almoço</button>
+          <button class="chip ${APP.recipeCategory === 'sobremesa_fit' ? 'selected' : ''}" data-rcat="sobremesa_fit" type="button">Sobremesas Fit</button>
           <button class="chip ${APP.recipeCategory === 'dinamicas' ? 'selected' : ''}" data-rcat="dinamicas" type="button">À tua medida (gramas)</button>
           <button class="chip ${APP.quickOnly ? 'accent-on' : ''}" id="btn-toggle-quick" type="button">⚡ Só rápidas (≤15 min)</button>
         </div>
 
         <div class="btn-row" style="margin-top:11px;padding-top:11px;border-top:1px solid var(--border)">
-          <button class="btn btn-sky btn-sm" id="btn-gemini-web" type="button">🌐 Gerar receita no Gemini Web</button>
-          <button class="btn btn-secondary btn-sm" id="btn-ai-recipe" type="button">✨ Ideia extra (Apps Script)</button>
+          <button class="btn btn-sky btn-sm btn-full" id="btn-ai-recipe" type="button">✨ Gerar Receita Personalizada (IA)</button>
         </div>
       </div>
+
+      <div class="muted" style="padding:0 4px">A mostrar <strong>${list.length}</strong> receitas detalhadas (toca numa para escolher molhos e recalcular calorias ao vivo).</div>
 
       <div class="recipe-grid">
         ${list.length ? list.map((r, idx) => renderRecipeCardHtml(r, idx)).join('') : `
@@ -666,7 +767,7 @@ function renderCozinha() {
 
   return `
     <div class="subtabs">
-      <button class="subtab-btn ${APP.kitchenSub === 'receitas' ? 'active' : ''}" data-ksub="receitas" type="button">Receitas</button>
+      <button class="subtab-btn ${APP.kitchenSub === 'receitas' ? 'active' : ''}" data-ksub="receitas" type="button">Receitas (${APP.recipesLib.recipes.length})</button>
       <button class="subtab-btn ${APP.kitchenSub === 'despensa' ? 'active' : ''}" data-ksub="despensa" type="button">Despensa (${catalog.ingredients.length})</button>
       <button class="subtab-btn ${APP.kitchenSub === 'compras' ? 'active' : ''}" data-ksub="compras" type="button">Compras</button>
     </div>
@@ -675,15 +776,67 @@ function renderCozinha() {
 }
 
 /* ---------------- VIEW 3: TREINO ---------------- */
+function buildTonnageChartSvg(timeline) {
+  if (!timeline || !timeline.length) return '';
+  const W = 540, H = 150, padL = 44, padR = 14, padT = 16, padB = 26;
+  const maxT = Math.max(500, ...timeline.map((s) => s.tonnage));
+  const bw = Math.min(36, Math.max(12, Math.floor((W - padL - padR) / Math.max(1, timeline.length)) - 8));
+  const step = (W - padL - padR) / Math.max(1, timeline.length);
+
+  const bars = timeline.map((s, i) => {
+    const h = Math.max(6, Math.round((s.tonnage / maxT) * (H - padT - padB)));
+    const x = padL + i * step + (step - bw) / 2;
+    const y = H - padB - h;
+    return `
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h}" rx="5" fill="var(--primary)" opacity="0.88" />
+      <text x="${(x + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--ink-muted)">${esc(s.date.slice(5))}</text>
+    `;
+  }).join('');
+
+  return `
+    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Volume total levantado por treino">
+      <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="var(--border)" />
+      <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--border)" />
+      <text x="4" y="${padT + 4}" font-size="10" fill="var(--ink-muted)">${maxT} kg</text>
+      <text x="4" y="${H - padB}" font-size="10" fill="var(--ink-muted)">0 kg</text>
+      ${bars}
+    </svg>
+  `;
+}
+
+function buildSparklineSvg(sessions) {
+  if (!sessions || sessions.length < 2) return '';
+  const W = 240, H = 48, pad = 6;
+  const vals = sessions.map((s) => s.bestE1rm);
+  const minV = Math.min(...vals) * 0.96;
+  const maxV = Math.max(...vals) * 1.04;
+  const span = Math.max(1, maxV - minV);
+  const pts = sessions.map((s, i) => {
+    const x = pad + (i / (sessions.length - 1)) * (W - pad * 2);
+    const y = pad + ((maxV - s.bestE1rm) / span) * (H - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  return `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:48px;display:block;margin:6px 0">
+      <polyline fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(' ')}" />
+      ${pts.map((pt) => {
+        const [cx, cy] = pt.split(',');
+        return `<circle cx="${cx}" cy="${cy}" r="3.2" fill="var(--accent)" />`;
+      }).join('')}
+    </svg>
+  `;
+}
+
 function renderTreino() {
   const st = APP.state;
   const effectiveDate = st.previewPhase2 ? '2026-12-02' : TODAY_ISO();
+  const normHist = normalizeExerciseHistory(st.exerciseHistory);
   const session = getNextWorkoutSession(st.queueIndex, APP.program, {
     dateStr: effectiveDate,
     scarOverride: st.scarOverride || null,
     tiredMode: st.tiredMode,
     block: st.trainingBlock,
-    exerciseHistory: st.exerciseHistory
+    exerciseHistory: normHist
   });
   APP._currentSession = session;
 
@@ -695,32 +848,50 @@ function renderTreino() {
   `;
 
   if (APP.workoutSub === 'evolucao') {
-    const evo = analyzeExerciseEvolution(st.exerciseHistory, APP.program);
-    const totalSets = Object.values(st.exerciseHistory || {}).reduce((acc, arr) => acc + (arr?.length || 0), 0);
-    const improvingCount = evo.filter((e) => e.trend === 'improving').length;
+    const overview = computeWorkoutOverview(st.exerciseHistory, APP.program);
+    const evo = overview.exercises;
 
     return `
       ${subBar}
       <section class="card">
         <div class="section-head">
-          <h2>Progresso &amp; Força (e1RM)</h2>
-          <span class="tag">Fórmula Epley</span>
+          <h2>Evolução Geral dos Treinos</h2>
+          <span class="tag">${overview.avgStrengthGainPct >= 0 ? '+' : ''}${overview.avgStrengthGainPct}% força média</span>
         </div>
-        <div class="kpi-grid">
+        <div class="kpi-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
           <div class="kpi-box">
-            <div class="kpi-val tabular">${st.workoutSessionsCompleted || 0}</div>
-            <div class="kpi-lbl">Treinos fechados</div>
+            <div class="kpi-val tabular">${Math.max(st.workoutSessionsCompleted || 0, overview.totalLoggedDays)}</div>
+            <div class="kpi-lbl">Dias treinados</div>
           </div>
           <div class="kpi-box">
-            <div class="kpi-val tabular">${totalSets}</div>
+            <div class="kpi-val tabular">${overview.totalSets}</div>
             <div class="kpi-lbl">Séries registadas</div>
           </div>
           <div class="kpi-box">
-            <div class="kpi-val tabular">${improvingCount}</div>
-            <div class="kpi-lbl">A evoluir ↑</div>
+            <div class="kpi-val tabular">${overview.totalTonnageKg.toLocaleString('pt-PT')} kg</div>
+            <div class="kpi-lbl">Volume total levantado</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val tabular">${overview.improvingCount} / ${evo.length}</div>
+            <div class="kpi-lbl">Exercícios a subir ↑</div>
           </div>
         </div>
-        <p class="muted" style="margin-top:10px">O <strong>e1RM (1RM estimado)</strong> converte qualquer carga × repetições num número comparável para saberes se estás a ganhar força mesmo quando mudas as reps.</p>
+
+        ${overview.sessionsTimeline.length ? `
+          <div style="margin-top:12px">
+            <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:6px">Volume levantado por sessão (kg × reps):</div>
+            <div class="chart-box">${buildTonnageChartSvg(overview.sessionsTimeline)}</div>
+          </div>
+        ` : ''}
+
+        <div class="card-info" style="margin-top:12px">
+          <strong>💡 Como funciona a evolução automática de cada exercício?</strong>
+          <ol class="steps-list" style="margin-top:5px">
+            <li><strong>Dupla Progressão:</strong> começas numa carga confortável (ex.: 3 × 8–12 reps). Treino após treino tentas somar <strong>+1 rep</strong> até fechares <strong>todas as séries no topo</strong> (ex.: 3×12).</li>
+            <li><strong>Subida automática de carga:</strong> assim que todas as séries baterem o topo das reps com boa técnica, a app sugere subir <strong>+2,5 kg</strong> (ou +1,25 kg em isolamentos / +5 kg em pernas pesadas) no treino seguinte!</li>
+            <li><strong>Progresso global (e1RM + Volume):</strong> mesmo antes de mudares a carga, o gráfico de <strong>e1RM (1RM estimado Epley)</strong> e o <strong>Volume Total</strong> provam se estás mais forte e a gerar mais estímulo muscular.</li>
+          </ol>
+        </div>
       </section>
 
       ${evo.length ? evo.map((ev) => {
@@ -730,7 +901,7 @@ function renderTreino() {
             ? `<span class="tag tag-accent">↓ ${ev.deltaPct}% Fadiga</span>`
             : ev.trend === 'stable'
               ? `<span class="tag tag-sky">→ Estável</span>`
-              : `<span class="tag tag-sky">1.ª sessão</span>`;
+              : `<span class="tag tag-sky">Base inicial</span>`;
         return `
           <section class="card">
             <div class="section-head" style="margin-bottom:6px">
@@ -740,17 +911,19 @@ function renderTreino() {
               </div>
               ${badge}
             </div>
-            <div class="recipe-meta" style="margin-bottom:8px">
+            <div class="recipe-meta" style="margin-bottom:6px">
               <span class="tag tabular">PR e1RM: ${ev.prE1rm} kg</span>
               <span>Última: <strong class="tabular">${ev.latest.topKg} kg × ${ev.latest.topReps}</strong></span>
               <span>· Volume: <strong class="tabular">${ev.latest.tonnage} kg</strong></span>
+              ${ev.sessionsCount >= 2 ? `<span>· Global: <strong class="tabular">${ev.totalGainPct >= 0 ? '+' : ''}${ev.totalGainPct}%</strong></span>` : ''}
             </div>
+            ${buildSparklineSvg(ev.sessions)}
             <div class="card-subtle" style="font-size:13px">
-              <strong>Como melhorar:</strong> ${esc(ev.advice_pt)}
+              <strong>Como melhorar na próxima sessão:</strong> ${esc(ev.advice_pt)}
             </div>
             ${ev.sessions.length > 1 ? `
               <div class="chip-wrap" style="margin-top:8px">
-                ${ev.sessions.map((s) => `<span class="chip tabular" style="min-height:28px;font-size:11.5px;padding:3px 9px">${esc(s.date.slice(5))}: ${s.topKg}×${s.topReps} (${s.bestE1rm})</span>`).join('')}
+                ${ev.sessions.map((s) => `<span class="chip tabular" style="min-height:26px;font-size:11.5px;padding:3px 8px">${esc(s.date.slice(5))}: ${s.topKg}×${s.topReps} (${s.bestE1rm})</span>`).join('')}
               </div>
             ` : ''}
           </section>
@@ -758,7 +931,7 @@ function renderTreino() {
       }).join('') : `
         <section class="card">
           <h3 style="margin-bottom:6px">Ainda sem séries registadas</h3>
-          <p class="muted">Assim que registares as tuas primeiras séries no separador <strong>Treino de Hoje</strong>, aparece aqui automaticamente o teu recorde (PR 🏆), tonelagem, tendência de evolução e dicas de como subir de nível em cada exercício.</p>
+          <p class="muted">Assim que registares as tuas primeiras séries no separador <strong>Treino de Hoje</strong>, aparece aqui automaticamente o gráfico de volume, o teu recorde (PR 🏆) em cada exercício e o próximo passo de progressão.</p>
         </section>
       `}
     `;
@@ -811,7 +984,7 @@ function renderTreino() {
     ${!session.isRestDay ? `
       <div class="recipe-grid">
         ${session.exercises.map((ex, idx) => {
-          const allHist = st.exerciseHistory[ex.id] || [];
+          const allHist = normHist[ex.id] || [];
           const todayLogged = allHist.filter((s) => s.date === todayStr);
           const prevHist = allHist.filter((s) => s.date !== todayStr);
           const extraCount = (st.extraSetsByDate || {})[`${todayStr}:${ex.id}`] || 0;
@@ -897,6 +1070,17 @@ function renderTreino() {
         <button class="btn btn-primary btn-full" id="btn-finish-workout" type="button">✓ Concluir Treino e Avançar Fila</button>
       </section>
     ` : ''}
+
+    <details class="card card-subtle">
+      <summary>🔬 Base Científica &amp; Metodologia de Musculação deste Programa</summary>
+      <ul class="steps-list" style="margin-top:8px">
+        <li><strong>Divisão Upper/Lower 4× (frequência 2×/semana por músculo):</strong> considerada o padrão-ouro para naturais em défice calórico por <em>Dr. Brad Schoenfeld</em>, <em>Eric Helms (3DMJ)</em>, <em>Jeff Nippard</em> e <em>Dr. Mike Israetel (RP)</em> — maximiza síntese proteica e recuperação articular.</li>
+        <li><strong>Volume ótimo em défice (10–14 séries/músculo/sem):</strong> meta-regressão <em>Pelland et al. (2026)</em> mostra o melhor equilíbrio hipertrofia/fadiga sem sobrecarregar o sistema nervoso.</li>
+        <li><strong>Hipertrofia em comprimento alongado:</strong> Flexora Sentada (+55% vs deitada — <em>Maeo 2021</em>), Extensora + Prensa para reto femoral (<em>Kinoshita 2026</em>), Gémeos joelho estendido (<em>Kinoshita 2023</em>) e Tríceps Overhead na Fase 4 (+40% — <em>Maeo 2023</em>).</li>
+        <li><strong>Intensidade &amp; Descanso:</strong> RIR 1–2 compostos / 0–1 isolamentos (<em>Robinson 2024</em>) com 90–120 s em compostos (<em>Singer 2024</em>) + <strong>deload reativo</strong> apenas se houver fadiga real (<em>Coleman 2024</em>).</li>
+        <li><strong>Biomecânica da Fase 2 (cicatriz):</strong> substitui presses/flyes/cabos cruzados por remadas sem almofada, elevação lateral sentado 0°–80° no plano escapular e tríceps unilateral com tronco vertical — mantendo 100% do volume de costas, ombros, braços e pernas!</li>
+      </ul>
+    </details>
   `;
 }
 
@@ -993,7 +1177,8 @@ function renderRotina() {
   const st = APP.state;
   const today = TODAY_ISO();
   const lastCheckin = st.checkins.length ? st.checkins[st.checkins.length - 1] : null;
-  const syncCfg = APP._syncCfg || { webAppUrl: '', appToken: '' };
+  const syncCfg = APP._syncCfg || { webAppUrl: '', appToken: '', localGeminiKey: '' };
+  const urlCheck = syncCfg.webAppUrl ? validateGasUrl(syncCfg.webAppUrl) : { ok: true };
   const quote = QUOTES[APP.quoteIndex % QUOTES.length];
   const cards = normalizeIfThenCards(st.ifThenCards);
   const autoSteps = st.todayAutoSteps;
@@ -1032,9 +1217,13 @@ function renderRotina() {
           </select>
         </div>
       </div>
-      <p class="muted" style="font-size:12px;margin-top:8px">
-        ${autoSteps ? `✓ Pré-preenchido com ${autoSteps} passos sincronizados do Android Health Connect (podes corrigir manualmente).` : 'Dica passos automáticos: quando ligares o Health Data Export (aba Activity no Google Sheet), os passos do telemóvel entram aqui automaticamente e continuam editáveis.'}
-      </p>
+
+      <details class="card-subtle" style="margin-top:10px">
+        <summary>ℹ️ Porquê 6.500 → 8.500 passos? &amp; Como preencher passos automaticamente</summary>
+        <p class="muted" style="margin-top:6px"><strong>Ciência dos passos:</strong> Meta-análises na <em>Lancet Public Health</em> (Paluch 2022, n = 47.471; Ding 2025) e <em>Eur J Prev Cardiol</em> (Banach 2023, n = 226.889) mostram que os maiores ganhos de saúde e queima de gordura (NEAT) acontecem entre <strong>7.000 e 8.500 passos/dia</strong> — o número «10.000» nasceu de um anúncio de pedómetro japonês em 1965! Subir gradualmente de ~5.000 → 6.500 → 8.500 soma ~140 kcal/dia de gasto extra sem prejudicar a recuperação das pernas.</p>
+        <p class="muted" style="margin-top:6px"><strong>Passos automáticos no Android:</strong> O Chrome/PWA não tem permissão do Android para ler o Samsung Health diretamente. Para preencher automaticamente: 1) Liga <em>Samsung Health → Health Connect</em>; 2) Instala a app grátis <strong>Health Data Export</strong> na Play Store e seleciona <em>Steps + Weight</em> para o teu Google Sheet <em>Fitness Committee — Dados</em> (abas <code>Activity</code> e <code>Body Measurements</code>); 3) Com o Apps Script <code>/exec</code> ligado abaixo, os passos aparecem logo aqui preenchidos e editáveis!</p>
+      </details>
+
       <label style="display:flex;align-items:center;gap:9px;margin-top:11px;font-size:14px;font-weight:500">
         <input type="checkbox" id="ck-caffeine" style="width:18px;height:18px;accent-color:var(--primary)" ${lastCheckin?.caffeineCutoffOk !== false ? 'checked' : ''} />
         Último café antes das 15h00
@@ -1054,13 +1243,17 @@ function renderRotina() {
     </section>
 
     <section class="card">
-      <div class="section-head">
+      <div class="section-head" style="margin-bottom:6px">
         <div>
           <h3>Cartões «Se–Então»</h3>
-          <span class="muted">Regras automáticas para dias corridos — marca quando cumprires!</span>
+          <span class="muted">Piloto automático para hábitos (Gollwitzer)</span>
         </div>
-        <button id="btn-add-ifthen" class="btn btn-secondary btn-xs" type="button">+ Novo</button>
+        <div style="display:flex;gap:6px">
+          <button id="btn-suggest-ifthen" class="btn btn-outline btn-xs" type="button">💡 Sugerir</button>
+          <button id="btn-add-ifthen" class="btn btn-secondary btn-xs" type="button">+ Novo</button>
+        </div>
       </div>
+      <p class="muted" style="margin-bottom:10px;font-size:12.5px"><strong>O que são?</strong> Regras decididas à partida («Se acontecer X, faço Y») que duplicam a consistência em dias cansativos. Podes marcar quando cumprires, editar, apagar ou pedir novas sugestões quando um hábito já for automático!</p>
       <div class="check-list">
         ${cards.map((c) => {
           const doneToday = c.doneDates.includes(today);
@@ -1083,14 +1276,23 @@ function renderRotina() {
     </section>
 
     <section class="card">
-      <h3 style="margin-bottom:8px">Ligação ao Google Sheet &amp; Cicatriz</h3>
+      <h3 style="margin-bottom:8px">Ligação ao Google Sheet, IA &amp; Cicatriz</h3>
       <div class="field" style="margin-bottom:10px">
-        <label for="cfg-url">URL da Aplicação Web (Apps Script /exec)</label>
+        <label for="cfg-url">URL da Aplicação Web (tem de terminar em <code>/exec</code>)</label>
         <input id="cfg-url" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(syncCfg.webAppUrl)}" />
       </div>
+      ${syncCfg.webAppUrl && !urlCheck.ok ? `
+        <div class="card-warn" style="margin-bottom:10px;font-size:12.5px">
+          ⚠️ <strong>URL incorreto detetado!</strong> ${esc(urlCheck.msg)}
+        </div>
+      ` : ''}
       <div class="field" style="margin-bottom:10px">
         <label for="cfg-token">APP_TOKEN (guardado apenas neste telemóvel)</label>
         <input id="cfg-token" class="input" type="password" placeholder="A senha que criaste nas Propriedades do Script" value="${esc(syncCfg.appToken)}" />
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label for="cfg-gemini-key">Chave API Gemini direta (opcional — gera receitas IA aqui dentro)</label>
+        <input id="cfg-gemini-key" class="input" type="password" placeholder="AIza... (grátis em aistudio.google.com/apikey)" value="${esc(syncCfg.localGeminiKey || '')}" />
       </div>
       <div class="field" style="margin-bottom:10px">
         <label for="cfg-scar-override">Fase da cicatriz (automática por data, ou indicação médica)</label>
@@ -1107,12 +1309,13 @@ function renderRotina() {
         <button id="btn-pull-sheet" class="btn btn-secondary" type="button">Sincronizar agora</button>
         <button id="btn-run-nightly" class="btn btn-outline btn-sm" type="button">⚡ Testar Motor</button>
       </div>
-      <details style="margin-top:12px" class="card-subtle">
-        <summary>▸ Como ligar em 3 passos (se ainda estiver em Modo local)</summary>
+      <details style="margin-top:12px" class="card-subtle" ${syncCfg.webAppUrl && !urlCheck.ok ? 'open' : ''}>
+        <summary>▸ Como obter o URL <code>/exec</code> correto em 30 segundos</summary>
         <ol class="steps-list" style="margin-top:8px">
-          <li>No Apps Script, clica em <strong>Implementar → Nova implementação → Aplicação Web</strong> (Executar como: <em>Eu</em> · Quem tem acesso: <em>Qualquer pessoa</em>) e copia o URL terminado em <code>/exec</code>.</li>
-          <li>Cola esse URL e o teu <code>APP_TOKEN</code> (de <em>Definições do projeto → Propriedades do script</em>) nos campos acima e toca em <strong>Guardar ligação</strong>.</li>
-          <li>Toca em <strong>⚡ Testar Motor</strong> — vai gerar logo a primeira Nota do Coach no teu Google Sheet (aba <em>Relatorios</em>) e aparecer aqui na app!</li>
+          <li>Abre o teu projeto no <strong>Apps Script</strong> (não copies o link da barra de endereços do navegador!).</li>
+          <li>Clica no botão azul <strong>Implementar</strong> (canto superior direito) → <strong>Nova implementação</strong> → clica na roda dentada → <strong>Aplicação Web</strong>.</li>
+          <li>Em <em>Executar como</em> escolhe <strong>Eu</strong>, em <em>Quem tem acesso</em> escolhe <strong>Qualquer pessoa</strong> e clica em <strong>Implementar</strong>.</li>
+          <li>Copia o <strong>URL da aplicação web</strong> (começa por <code>https://script.google.com/macros/s/AKfy...</code> e termina em <code>/exec</code>), cola acima, guarda e toca em <strong>⚡ Testar Motor</strong>!</li>
         </ol>
       </details>
     </section>
@@ -1125,11 +1328,21 @@ function openRecipeModal(recipe) {
     ? recipe.compatibleFlavors
     : (recipe.flavor ? [recipe.flavor] : []);
   let activeFlavor = recipe.flavor || compat[0] || null;
+  let liveMacros = computeRecipeMacrosWithFlavor(recipe, activeFlavor);
+
+  const renderMacrosHtml = (m, fl) => `
+    <span class="tag tabular">${m.kcal} kcal</span>
+    <span class="tag tag-accent tabular">${m.p} g Proteína</span>
+    <span class="tabular">${m.c} g HC · ${m.f} g Gordura</span>
+    ${fl ? `<span class="tag tag-sky tabular">Molho: +${fl.kcal_per_serving || 0} kcal</span>` : `<span class="tag tag-sky">Sem molho (+0 kcal)</span>`}
+  `;
 
   const renderSauceBox = (fl) => {
-    if (!fl) return '';
+    if (!fl) {
+      return `<p class="muted" style="margin-top:6px">Tempero simples (sal, pimenta, ervas secas, sumo de limão) — <strong>0 kcal adicionais</strong>. As calorias acima já foram atualizadas!</p>`;
+    }
     return `
-      <p style="font-size:13px;margin-top:6px"><strong>Ingredientes do molho:</strong> ${esc(fl.ingredients_pt)}</p>
+      <p style="font-size:13px;margin-top:6px"><strong>Ingredientes do molho (+${fl.kcal_per_serving || 0} kcal · ${fl.p || 0}g P · ${fl.c || 0}g HC · ${fl.f || 0}g G):</strong> ${esc(fl.ingredients_pt)}</p>
       ${Array.isArray(fl.prep_steps_pt) && fl.prep_steps_pt.length ? `
         <div style="margin-top:7px">
           <strong style="font-size:13px">Como fazer este molho:</strong>
@@ -1153,28 +1366,23 @@ function openRecipeModal(recipe) {
     </div>
     ${recipe.image ? `<img class="modal-photo" src="./${recipe.image}" alt="${esc(recipe.title)}" />` : ''}
     <p class="muted">${esc(recipe.tagline)} · ⏱ ${recipe.prep_min} min ${recipe.batch_2x_safe !== false ? '· Boa para fazer 2 doses (jantar + marmita)' : ''}</p>
-    <div class="recipe-meta">
-      <span class="tag">${recipe.macros.kcal} kcal</span>
-      <span class="tag tag-accent">${recipe.macros.p} g Proteína</span>
-      <span>${recipe.macros.c} g HC · ${recipe.macros.f} g Gordura</span>
-    </div>
+    <div class="recipe-meta" id="modal-macros">${renderMacrosHtml(liveMacros, activeFlavor)}</div>
 
     <div>
       <strong>Ingredientes (por dose):</strong>
       ${ingListHtml}
     </div>
 
-    ${activeFlavor ? `
+    ${compat.length ? `
       <div class="card-subtle">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <strong>🥣 Molho &amp; Tempero</strong>
-          ${compat.length > 1 ? `<span class="tag tag-sky">${compat.length} opções</span>` : ''}
+          <strong>🥣 Molho &amp; Tempero (atualiza calorias!)</strong>
+          <span class="tag tag-sky">${compat.length + 1} opções</span>
         </div>
-        ${compat.length > 1 ? `
-          <select id="modal-flavor-sel" class="input" style="margin-top:8px">
-            ${compat.map((fl) => `<option value="${esc(fl.id)}" ${fl.id === activeFlavor.id ? 'selected' : ''}>${esc(fl.name)} (+${fl.kcal_per_serving || 25} kcal)</option>`).join('')}
-          </select>
-        ` : `<div style="font-weight:700;margin-top:4px">${esc(activeFlavor.name)}</div>`}
+        <select id="modal-flavor-sel" class="input" style="margin-top:8px">
+          ${compat.map((fl) => `<option value="${esc(fl.id)}" ${activeFlavor && fl.id === activeFlavor.id ? 'selected' : ''}>${esc(fl.name)} (+${fl.kcal_per_serving || 0} kcal)</option>`).join('')}
+          <option value="__NONE__">Sem molho / Tempero simples (+0 kcal)</option>
+        </select>
         <div id="modal-sauce-details">${renderSauceBox(activeFlavor)}</div>
       </div>
     ` : ''}
@@ -1186,29 +1394,34 @@ function openRecipeModal(recipe) {
 
     ${recipe.reheat_tip ? `<div class="card-warn">♨️ ${esc(recipe.reheat_tip)}</div>` : ''}
     <div class="btn-row" style="margin-top:4px">
-      <button class="btn btn-primary btn-full" id="modal-eat-recipe" type="button">✓ Registar como comido</button>
+      <button class="btn btn-primary btn-full" id="modal-eat-recipe" type="button">✓ Registar (${liveMacros.kcal} kcal · ${liveMacros.p}g P)</button>
     </div>
   `, (el) => {
     el.querySelector('#modal-close').onclick = closeModal;
     const sel = el.querySelector('#modal-flavor-sel');
+    const eatBtn = el.querySelector('#modal-eat-recipe');
     if (sel) {
       sel.onchange = () => {
-        activeFlavor = compat.find((f) => f.id === sel.value) || activeFlavor;
+        activeFlavor = sel.value === '__NONE__' ? null : (compat.find((f) => f.id === sel.value) || null);
+        liveMacros = computeRecipeMacrosWithFlavor(recipe, activeFlavor);
+        el.querySelector('#modal-macros').innerHTML = renderMacrosHtml(liveMacros, activeFlavor);
         el.querySelector('#modal-sauce-details').innerHTML = renderSauceBox(activeFlavor);
+        eatBtn.textContent = `✓ Registar (${liveMacros.kcal} kcal · ${liveMacros.p}g P)`;
       };
     }
-    el.querySelector('#modal-eat-recipe').onclick = async () => {
+    eatBtn.onclick = async () => {
+      const sauceTag = activeFlavor ? ` (${activeFlavor.name})` : (compat.length ? ' (s/ molho)' : '');
       await logMeal({
         refId: recipe.id,
-        slot: recipe.category === 'pequeno_almoco' ? 'Pequeno-almoço' : recipe.category === 'lanche_pre_treino' ? 'Lanche' : 'Jantar',
-        title: recipe.title,
-        kcal: recipe.macros.kcal,
-        p: recipe.macros.p,
-        c: recipe.macros.c,
-        f: recipe.macros.f,
+        slot: recipe.category === 'pequeno_almoco' ? 'Pequeno-almoço' : (recipe.category === 'lanche_pre_treino' || recipe.category === 'sobremesa_fit') ? 'Lanche' : 'Jantar',
+        title: `${recipe.title}${sauceTag}`,
+        kcal: liveMacros.kcal,
+        p: liveMacros.p,
+        c: liveMacros.c,
+        f: liveMacros.f,
         proteinId: recipe.protein?.id || recipe.ingredient_ids?.[0],
         carbId: recipe.carb?.id || recipe.ingredient_ids?.[1],
-        flavorId: activeFlavor?.id
+        flavorId: activeFlavor?.id || 'NONE'
       });
       closeModal();
     };
@@ -1261,7 +1474,7 @@ async function logMeal(meal) {
   }
   await saveState();
   await queueAndTrySync('meal', { date: d, slot: meal.slot, title: meal.title, kcal: meal.kcal, p: meal.p, c: meal.c, f: meal.f });
-  toast(`Registado: ${meal.title}`);
+  toast(`Registado: ${meal.title} (${meal.kcal} kcal)`);
   render();
 }
 
@@ -1279,7 +1492,6 @@ function render() {
 
 function bindViewEvents() {
   const main = document.getElementById('app-main');
-  const mainTarget = getMainMealTarget();
 
   // HOJE events
   const staples = buildDailyStaples(APP.state.afternoonSnack);
@@ -1438,38 +1650,8 @@ function bindViewEvents() {
     };
   });
 
-  const btnGeminiWeb = main.querySelector('#btn-gemini-web');
-  if (btnGeminiWeb) {
-    btnGeminiWeb.onclick = () => openGeminiWebWithPrompt(APP.recipeMode === 'escolher' ? APP.selectedIngs : []);
-  }
-
   const btnAiRec = main.querySelector('#btn-ai-recipe');
-  if (btnAiRec) {
-    btnAiRec.onclick = async () => {
-      btnAiRec.disabled = true;
-      btnAiRec.textContent = 'A gerar (máx 25s)...';
-      try {
-        const resp = await postGas('generateAiRecipe', { pantryIds: APP.state.pantryIds, targets: mainTarget }, 25000);
-        if (!resp.ok) {
-          toast(resp.error === 'NOT_CONFIGURED'
-            ? 'Apps Script não ligado — usa "Gerar no Gemini Web" ou liga na aba Rotina!'
-            : `Gemini API indisponível (${resp.error}) — usa "Gerar no Gemini Web"!`);
-          return;
-        }
-        const validated = validateAiRecipe(resp.aiDraft, APP.state.pantryIds, getMergedCatalog(), APP.flavorData, mainTarget);
-        if (!validated.ok) {
-          toast(`Receita rejeitada (${validated.error}) — tenta no Gemini Web!`);
-          return;
-        }
-        openRecipeModal(validated.recipe);
-      } catch {
-        toast('Erro de rede — usa "Gerar no Gemini Web"!');
-      } finally {
-        btnAiRec.disabled = false;
-        btnAiRec.textContent = '✨ Ideia extra (Apps Script)';
-      }
-    };
-  }
+  if (btnAiRec) btnAiRec.onclick = () => generateRecipeInsideApp(btnAiRec);
 
   main.querySelectorAll('[data-toggle-pantry],[data-quick-pantry]').forEach((b) => {
     b.onclick = async () => {
@@ -1586,11 +1768,12 @@ function bindViewEvents() {
       const reps = Number(repsEl?.value) || ex.rep_min;
       const todayStr = TODAY_ISO();
 
+      // Normalize legacy history on write so everything stays clean
+      APP.state.exerciseHistory = normalizeExerciseHistory(APP.state.exerciseHistory);
       if (!APP.state.exerciseHistory[ex.id]) APP.state.exerciseHistory[ex.id] = [];
       const prevBest = Math.max(0, ...APP.state.exerciseHistory[ex.id].map((s) => computeEpleyE1rm(s.kg, s.reps)));
       const newE1rm = computeEpleyE1rm(kg, reps);
 
-      // Update existing set index for today if re-clicked, otherwise append
       const todayIndices = [];
       APP.state.exerciseHistory[ex.id].forEach((s, i) => { if (s.date === todayStr) todayIndices.push(i); });
       if (todayIndices[sIdx] !== undefined) {
@@ -1598,7 +1781,7 @@ function bindViewEvents() {
       } else {
         APP.state.exerciseHistory[ex.id].push({ kg, reps, date: todayStr, setNum: sIdx + 1 });
       }
-      APP.state.exerciseHistory[ex.id] = APP.state.exerciseHistory[ex.id].slice(-60);
+      APP.state.exerciseHistory[ex.id] = APP.state.exerciseHistory[ex.id].slice(-80);
       await saveState();
       await queueAndTrySync('workout_set', {
         date: todayStr,
@@ -1652,7 +1835,7 @@ function bindViewEvents() {
       APP.state.blendRule = init.blendRule;
       await saveState();
       const cfg = await getSyncConfig();
-      if (cfg.webAppUrl && cfg.appToken && navigator.onLine) {
+      if (cfg.webAppUrl && cfg.appToken && validateGasUrl(cfg.webAppUrl).ok && navigator.onLine) {
         postGas('importRenphoCsv', { csvText: text }).catch(() => {});
       }
       toast(`Importadas ${rows.length} pesagens RENPHO! Meta calibrada: ${init.targetKcal} kcal.`);
@@ -1752,6 +1935,24 @@ function bindViewEvents() {
     };
   });
 
+  const btnSugIfThen = main.querySelector('#btn-suggest-ifthen');
+  if (btnSugIfThen) {
+    btnSugIfThen.onclick = async () => {
+      const cards = normalizeIfThenCards(APP.state.ifThenCards);
+      const nextText = SUGGESTED_IF_THEN[APP.ifThenSuggestIdx % SUGGESTED_IF_THEN.length];
+      APP.ifThenSuggestIdx++;
+      if (!cards.some((c) => c.text === nextText)) {
+        cards.push({ id: `it_sug_${Date.now()}`, text: nextText, doneDates: [] });
+        APP.state.ifThenCards = cards;
+        await saveState();
+        toast('Novo cartão sugerido adicionado!');
+        render();
+      } else {
+        toast('Já tens esse cartão ativo — toca novamente para outra sugestão.');
+      }
+    };
+  }
+
   const btnAddIfThen = main.querySelector('#btn-add-ifthen');
   if (btnAddIfThen) {
     btnAddIfThen.onclick = () => {
@@ -1782,14 +1983,21 @@ function bindViewEvents() {
     btnSaveSync.onclick = async () => {
       const webAppUrl = main.querySelector('#cfg-url').value.trim();
       const appToken = main.querySelector('#cfg-token').value.trim();
+      const localGeminiKey = main.querySelector('#cfg-gemini-key').value.trim();
       const scarOverride = main.querySelector('#cfg-scar-override').value;
-      APP._syncCfg = { webAppUrl, appToken };
+
+      APP._syncCfg = { webAppUrl, appToken, localGeminiKey };
       await kvSet('sync_config', APP._syncCfg);
       APP.state.scarOverride = scarOverride;
       await saveState();
-      await queueAndTrySync('scar_override', { override: scarOverride });
       await updateSyncBadge();
-      toast('Ligação guardada! Toca em "Sincronizar agora" para testar.');
+
+      if (webAppUrl && !validateGasUrl(webAppUrl).ok) {
+        toast('⚠️ Atenção: colaste o link do Editor! Precisas do URL /exec da Aplicação Web.');
+      } else {
+        await queueAndTrySync('scar_override', { override: scarOverride });
+        toast('Definições guardadas! Toca em "Sincronizar agora" para testar.');
+      }
       render();
     };
   }
@@ -1800,15 +2008,21 @@ function bindViewEvents() {
   const btnRunNightly = main.querySelector('#btn-run-nightly');
   if (btnRunNightly) {
     btnRunNightly.onclick = async () => {
+      const cfg = await getSyncConfig();
+      const check = validateGasUrl(cfg.webAppUrl);
+      if (!check.ok) {
+        toast(`⚠️ ${check.msg}`);
+        return;
+      }
       btnRunNightly.disabled = true;
       btnRunNightly.textContent = 'A correr motor...';
       try {
         const res = await postGas('runNightlyNow', {}, 30000);
         if (res && res.ok) {
-          toast('Motor executado com sucesso! A atualizar nota...');
+          toast('✓ Motor executado com sucesso! A atualizar nota...');
           await doFullSync();
         } else {
-          toast(res?.error === 'NOT_CONFIGURED' ? 'Preenche primeiro o URL /exec e o APP_TOKEN e guarda.' : `Erro no motor: ${res?.error}`);
+          toast(res?.detail || `Erro no motor: ${res?.error}`);
         }
       } finally {
         btnRunNightly.disabled = false;
@@ -1819,6 +2033,16 @@ function bindViewEvents() {
 }
 
 async function doFullSync() {
+  const cfg = await getSyncConfig();
+  if (!cfg.webAppUrl || !cfg.appToken) {
+    toast('Cola o URL /exec da Aplicação Web e o APP_TOKEN na aba Rotina.');
+    return;
+  }
+  const check = validateGasUrl(cfg.webAppUrl);
+  if (!check.ok) {
+    toast(`⚠️ ${check.msg}`);
+    return;
+  }
   const flush = await flushOutbox();
   const boot = await postGas('getBootstrap');
   if (boot && boot.ok) {
@@ -1833,10 +2057,10 @@ async function doFullSync() {
     }
     await saveState();
     await updateSyncBadge();
-    toast(`Sincronizado com o Google Sheet! (${flush.flushed || 0} enviados)`);
+    toast(`✓ Sincronizado com o Google Sheet! (${flush.flushed || 0} enviados)`);
     render();
   } else {
-    toast(boot?.error === 'NOT_CONFIGURED' ? 'Cola o URL /exec e APP_TOKEN na aba Rotina.' : `Erro de sincronização: ${boot?.error}`);
+    toast(boot?.detail || `Erro de sincronização: ${boot?.error}`);
   }
 }
 
@@ -1871,6 +2095,7 @@ async function init() {
     ? {
         ...DEFAULT_STATE,
         ...savedState,
+        exerciseHistory: normalizeExerciseHistory(savedState.exerciseHistory),
         pantryIds: savedState.pantryIds?.length ? savedState.pantryIds : defaultPantry,
         ifThenCards: normalizeIfThenCards(savedState.ifThenCards)
       }
