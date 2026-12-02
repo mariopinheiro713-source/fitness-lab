@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitness-lab-v1';
+const CACHE_NAME = 'fitness-lab-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,8 +9,15 @@ const APP_SHELL = [
   './js/app.js',
   './data/pt_products.json',
   './data/flavor_systems.json',
+  './data/recipes_library.json',
   './data/program.json',
   './data/portfir_v7_1.json',
+  './assets/recipes/pasta.jpg',
+  './assets/recipes/wrap.jpg',
+  './assets/recipes/burger.jpg',
+  './assets/recipes/peixe.jpg',
+  './assets/recipes/wok.jpg',
+  './assets/recipes/bowl.jpg',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
@@ -34,16 +41,31 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  // Network-only for all POST requests (Google Apps Script sync) & external APIs
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) {
-    // Allow Google Fonts / Open Food Facts to pass through with network-first
     return;
   }
 
-  // Cache-first for local app shell, JSON data, and offline exercise images
+  // Network-first for HTML/JS/CSS/JSON so v2 updates propagate fast, fallback to cache offline
+  const isCodeOrData = /\.(html|js|css|json)$/i.test(url.pathname) || url.pathname.endsWith('/');
+  if (isCodeOrData) {
+    event.respondWith(
+      fetch(req)
+        .then((resp) => {
+          if (resp && resp.status === 200) {
+            const clone = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          }
+          return resp;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Cache-first for offline exercise & recipe images
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

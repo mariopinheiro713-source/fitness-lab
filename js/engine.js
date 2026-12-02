@@ -326,6 +326,7 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
     history = [], // [{ daysAgo: 1..5, proteinId, flavorId, carbId }]
     targets = { targetKcal: 560, targetProt: 42, maxFat: 22 },
     batch2x = true,
+    quickOnly = false,
     limit = 6
   } = opts;
 
@@ -343,16 +344,15 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
 
   for (const tpl of flavorData.appetizing_templates) {
     if (batch2x && !tpl.batch_2x_safe) continue;
+    if (quickOnly && tpl.prep_min > 15) continue;
 
     for (const pIng of availProteins) {
       if (!tpl.allowed_proteins.includes(pIng.id)) continue;
-      // Moist reheat safeguard: never dry air-fryer chicken breast for 2-portion lunch
       if (batch2x && tpl.method === 'airfryer_dry' && (pIng.reheat_dry_score ?? 1) < 0.7) continue;
 
       for (const cIng of availCarbs) {
         if (!tpl.requires_carbs.includes(cIng.id)) continue;
 
-        // If Mode 2 (selectedIds provided), recipe must include all selected proteins/carbs (or at least match selected roles)
         if (selectedSet.size > 0) {
           const selProteins = [...selectedSet].filter(id => byId[id]?.role === 'protein');
           const selCarbs = [...selectedSet].filter(id => byId[id]?.role === 'carb');
@@ -361,12 +361,21 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
         }
 
         const compatFlavors = flavorData.flavor_systems.filter(fl => fl.compatible_proteins.includes(pIng.id));
+        const compatFlavorBriefs = compatFlavors.map(f => ({
+          id: f.id,
+          name: f.name,
+          profile: f.profile,
+          kcal_per_serving: f.kcal_per_serving,
+          ingredients_pt: f.ingredients_pt,
+          prep_steps_pt: f.prep_steps_pt || [],
+          add_after_reheat: !!f.add_after_reheat
+        }));
+
         for (const fl of compatFlavors) {
           const key = `${tpl.id}|${pIng.id}|${cIng.id}|${fl.id}`;
           if (seenKeys.has(key)) continue;
           seenKeys.add(key);
 
-          // 5-day anti-repeat penalty
           let penalty = 0;
           for (const h of history) {
             if (h.daysAgo >= 1 && h.daysAgo <= 5) {
@@ -389,7 +398,10 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
 
           candidates.push({
             id: key,
+            source: 'dynamic_solver',
             templateId: tpl.id,
+            image: tpl.image || 'assets/recipes/wok.jpg',
+            style_tag: 'À tua medida',
             title,
             tagline: tpl.tagline,
             prep_min: tpl.prep_min,
@@ -401,9 +413,12 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
               id: fl.id,
               name: fl.name,
               profile: fl.profile,
+              kcal_per_serving: fl.kcal_per_serving,
               ingredients_pt: fl.ingredients_pt,
+              prep_steps_pt: fl.prep_steps_pt || [],
               add_after_reheat: !!fl.add_after_reheat
             },
+            compatibleFlavors: compatFlavorBriefs,
             macros: solved.macros,
             steps_pt: tpl.steps_pt,
             reheat_tip: batch2x
@@ -415,7 +430,6 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
     }
   }
 
-  // Sort by score, then diversify so the top suggestions don't repeat the same protein back-to-back
   candidates.sort((a, b) => b.score - a.score);
   const picked = [];
   const usedProt = new Set();
@@ -434,7 +448,6 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
     if (!picked.includes(c)) picked.push(c);
   }
 
-  // Also compute "unlock" suggestions: 1-2 missing ingredients that unlock new appetizing templates
   const unlockSuggestions = [];
   for (const ing of allowedPool) {
     if (pantrySet.has(ing.id) || (ing.role !== 'protein' && ing.role !== 'carb')) continue;
@@ -451,8 +464,82 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
 
   return {
     recipes: picked,
-    unlockSuggestions: unlockSuggestions.slice(0, 4)
+    unlockSuggestions: unlockSuggestions.slice(0, 5)
   };
+}
+
+/**
+ * 4b. Curated Viral & Portuguese Recipe Library Search (handles both elaborate & quick recipes,
+ * category filter, ingredient picker matching, and selectable sauces with exact prep steps)
+ */
+export function searchCuratedRecipes(recipesLib, pantryIds, flavorData, opts = {}) {
+  const {
+    selectedIds = [],
+    category = 'todas',
+    quickOnly = false,
+    query = '',
+    limit = 22
+  } = opts;
+
+  const list = Array.isArray(recipesLib?.recipes) ? recipesLib.recipes : [];
+  const pantrySet = new Set(pantryIds || []);
+  const selectedArr = (selectedIds || []).filter(Boolean);
+  const q = String(query || '').trim().toLowerCase();
+  const flavorMap = Object.fromEntries((flavorData?.flavor_systems || []).map(f => [f.id, f]));
+
+  const scored = [];
+  for (const rec of list) {
+    if (category && category !== 'todas' && rec.category !== category) continue;
+    if (quickOnly && rec.prep_min > 15) continue;
+
+    const reqIds = rec.ingredient_ids || [];
+    if (selectedArr.length > 0) {
+      const hasAnySelected = selectedArr.some(id => reqIds.includes(id));
+      if (!hasAnySelected) continue;
+    }
+
+    if (q.length >= 2) {
+      const hay = `${rec.title} ${rec.tagline} ${rec.style_tag || ''} ${(rec.ingredients_list_pt || []).join(' ')}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+    }
+
+    const matchedIds = reqIds.filter(id => pantrySet.has(id));
+    const missingIds = reqIds.filter(id => !pantrySet.has(id));
+    const matchPct = reqIds.length ? Math.round((matchedIds.length / reqIds.length) * 100) : 100;
+    const selectedMatchCount = selectedArr.filter(id => reqIds.includes(id)).length;
+
+    const compatFlavors = (rec.compatible_flavor_ids || [])
+      .map(fid => flavorMap[fid])
+      .filter(Boolean)
+      .map(f => ({
+        id: f.id,
+        name: f.name,
+        profile: f.profile,
+        kcal_per_serving: f.kcal_per_serving,
+        ingredients_pt: f.ingredients_pt,
+        prep_steps_pt: f.prep_steps_pt || [],
+        add_after_reheat: !!f.add_after_reheat
+      }));
+    const defaultFlavor = compatFlavors.find(f => f.id === rec.default_flavor_id) || compatFlavors[0] || null;
+
+    scored.push({
+      ...rec,
+      source: 'curated',
+      matchPct,
+      missingIds,
+      selectedMatchCount,
+      flavor: defaultFlavor,
+      compatibleFlavors: compatFlavors
+    });
+  }
+
+  scored.sort((a, b) => {
+    if (b.selectedMatchCount !== a.selectedMatchCount) return b.selectedMatchCount - a.selectedMatchCount;
+    if (b.matchPct !== a.matchPct) return b.matchPct - a.matchPct;
+    return a.id.localeCompare(b.id);
+  });
+
+  return scored.slice(0, limit);
 }
 
 /**
@@ -478,8 +565,9 @@ export function validateAiRecipe(aiPayload, pantryIds, catalogData, flavorData, 
   const carbIng = ids.map(id => byId[id]).find(i => i.role === 'carb');
   if (!proteinIng || !carbIng) return { ok: false, error: 'MISSING_PROTEIN_OR_CARB' };
 
+  const compatFlavors = flavorData.flavor_systems.filter(f => f.compatible_proteins.includes(proteinIng.id));
   const flavor = flavorData.flavor_systems.find(f => f.id === aiPayload.flavor_id)
-    || flavorData.flavor_systems.find(f => f.compatible_proteins.includes(proteinIng.id))
+    || compatFlavors[0]
     || flavorData.flavor_systems[0];
 
   const solved = solveMealGrams(proteinIng, carbIng, flavor, targets, aiPayload.method || null);
@@ -489,15 +577,27 @@ export function validateAiRecipe(aiPayload, pantryIds, catalogData, flavorData, 
     recipe: {
       id: `AI_${Date.now()}`,
       source: 'gemini_validated',
+      image: 'assets/recipes/wok.jpg',
+      style_tag: 'Sugestão Gemini',
       title: String(aiPayload.title_pt || `${shortName(proteinIng.name)} com ${shortName(carbIng.name)}`),
       tagline: String(aiPayload.tagline_pt || 'Sugestão criativa ajustada aos teus macros'),
-      prep_min: Math.min(20, Math.max(5, Number(aiPayload.prep_min) || 12)),
+      prep_min: Math.min(30, Math.max(5, Number(aiPayload.prep_min) || 14)),
       protein: solved.protein,
       carb: solved.carb,
-      flavor: { id: flavor.id, name: flavor.name, ingredients_pt: flavor.ingredients_pt },
+      flavor: {
+        id: flavor.id,
+        name: flavor.name,
+        profile: flavor.profile,
+        ingredients_pt: flavor.ingredients_pt,
+        prep_steps_pt: flavor.prep_steps_pt || []
+      },
+      compatibleFlavors: compatFlavors.map(f => ({
+        id: f.id, name: f.name, profile: f.profile, kcal_per_serving: f.kcal_per_serving,
+        ingredients_pt: f.ingredients_pt, prep_steps_pt: f.prep_steps_pt || []
+      })),
       macros: solved.macros,
       steps_pt: Array.isArray(aiPayload.steps_pt) && aiPayload.steps_pt.length
-        ? aiPayload.steps_pt.slice(0, 5).map(String)
+        ? aiPayload.steps_pt.slice(0, 6).map(String)
         : ['Prepara os ingredientes segundo o método húmido indicado e divide em 2 doses iguais pelo peso cozinhado.']
     }
   };
@@ -541,12 +641,12 @@ export function suggestWeeklyShopping(pantryIds, catalogData) {
       store: foodChainPick.store,
       note: 'Experiência opcional da semana (1 alteração sensorial de cada vez — sem pressão!).'
     } : null,
-    snackMonotonyTip: 'Regra Raynor (2006): mantém no máximo 1 snack doce/indulgente fixo e igual em casa (ex.: 2 bolachas de aveia com iogurte) — a repetição tira-lhe o apelo compulsivo.'
+    snackMonotonyTip: 'Regra Raynor (2006): manter 1 snack fixo e previsível no dia a dia (ex.: 1 pacote de 4 bolachas de aveia ou tosta mista de pão de mistura) reduz a fadiga de decisão e evita excessos.'
   };
 }
 
 /**
- * 7. Scar Phase Resolver & Next Workout Session Builder (Queue + Express + Block 1/2 + Double Progression)
+ * 7. Scar Phase Resolver, Epley e1RM, Double Progression & Next Workout Session Builder
  */
 export function getScarPhase(dateStr, programData, manualOverride = null) {
   if (manualOverride && ['1', '2', '3', '4'].includes(String(manualOverride))) {
@@ -560,38 +660,159 @@ export function getScarPhase(dateStr, programData, manualOverride = null) {
   return '4';
 }
 
+export function computeEpleyE1rm(kg, reps) {
+  const w = Number(kg) || 0;
+  const r = Number(reps) || 0;
+  if (w <= 0 || r <= 0) return 0;
+  if (r === 1) return Number(w.toFixed(1));
+  return Number((w * (1 + Math.min(r, 30) / 30)).toFixed(1));
+}
+
+export function computeSessionDurationMin(exercises, tiredMode = false) {
+  if (!exercises || !exercises.length) return 0;
+  const warmup = tiredMode ? 3 : 5;
+  let totalSec = warmup * 60;
+  for (let i = 0; i < exercises.length; i++) {
+    const ex = exercises[i];
+    const sets = Number(ex.sets) || 3;
+    const rest = Number(ex.rest_s) || 75;
+    const setWorkSec = 45;
+    const effectiveRest = tiredMode && ex.superset ? Math.round(rest * 0.65) : rest;
+    totalSec += sets * setWorkSec + Math.max(0, sets - 1) * effectiveRest + 60; // +60s machine setup/transition
+  }
+  return Math.round(totalSec / 60);
+}
+
 export function computeDoubleProgression(lastSets, rule) {
+  if (rule?.lockLoadIncrease) {
+    return {
+      action: 'scar_lock',
+      nextKg: null,
+      suggestion: `Fase 3 (proteção cicatriz): usa 50–60% da carga habitual, amplitude controlada (RIR ${rule.rir}) — sem subir carga esta semana.`
+    };
+  }
   if (!lastSets || !lastSets.length) {
     return { action: 'baseline', suggestion: `Escolhe carga para ${rule.rep_min}–${rule.rep_max} reps (RIR ${rule.rir})` };
   }
-  const working = lastSets.filter(s => s.reps > 0);
+
+  // Evaluate only the most recent session date if dates are present
+  const dated = lastSets.filter(s => s.date);
+  let sessionSets = lastSets;
+  if (dated.length) {
+    const latestDate = dated.map(s => s.date).sort().slice(-1)[0];
+    sessionSets = lastSets.filter(s => s.date === latestDate);
+  }
+
+  const working = sessionSets.filter(s => Number(s.reps) > 0);
   if (!working.length) return { action: 'baseline', suggestion: 'Sem séries válidas anteriores' };
 
-  const lastLoad = Math.max(...working.map(s => Number(s.kg) || 0));
-  const allHitTop = working.length >= rule.sets && working.every(s => s.reps >= rule.rep_max);
-  const allBelowMin = working.every(s => s.reps < rule.rep_min);
+  const targetKg = Math.max(...working.map(s => Number(s.kg) || 0));
+  const allHitTop = working.length >= rule.sets && working.every(s => (Number(s.kg) || 0) >= targetKg && Number(s.reps) >= rule.rep_max);
+  const allBelowMin = working.every(s => Number(s.reps) < rule.rep_min);
 
-  if (allHitTop && lastLoad > 0) {
-    const inc = rule.incrementKg ?? (lastLoad >= 60 ? 5 : 2.5);
+  if (allHitTop && targetKg > 0) {
+    const inc = rule.incrementKg ?? (rule.isIsolation ? 1.25 : targetKg >= 60 ? 5 : 2.5);
+    const next = Number((targetKg + inc).toFixed(2));
     return {
       action: 'increase',
-      nextKg: Number((lastLoad + inc).toFixed(1)),
-      suggestion: `Sobe para ${(lastLoad + inc).toFixed(1)} kg (todas as séries bateram ${rule.rep_max} reps!)`
+      nextKg: next,
+      suggestion: `Sobe para ${next} kg (todas as ${rule.sets} séries bateram ${rule.rep_max} reps a ${targetKg} kg!)`
     };
   }
-  if (allBelowMin && lastLoad > 5) {
-    const dec = rule.incrementKg ?? 2.5;
+  if (allBelowMin && targetKg > 5) {
+    const dec = rule.incrementKg ?? (rule.isIsolation ? 1.25 : 2.5);
+    const next = Math.max(0, Number((targetKg - dec).toFixed(2)));
     return {
       action: 'reduce',
-      nextKg: Math.max(0, Number((lastLoad - dec).toFixed(1))),
-      suggestion: `Ajusta para ${Math.max(0, lastLoad - dec).toFixed(1)} kg para voltar a ${rule.rep_min}–${rule.rep_max} reps`
+      nextKg: next,
+      suggestion: `Ajusta para ${next} kg para voltar confortavelmente a ${rule.rep_min}–${rule.rep_max} reps`
     };
   }
   return {
     action: 'hold_push_reps',
-    nextKg: lastLoad,
-    suggestion: `Mantém ${lastLoad} kg e tenta +1 rep em pelo menos 1 série`
+    nextKg: targetKg,
+    suggestion: `Mantém ${targetKg} kg e tenta +1 rep em pelo menos 1 série (meta: ${rule.sets}×${rule.rep_max})`
   };
+}
+
+export function analyzeExerciseEvolution(exerciseHistory, programData) {
+  const results = [];
+  const hist = exerciseHistory || {};
+
+  for (const [exId, rawSets] of Object.entries(hist)) {
+    const valid = (rawSets || []).filter(s => Number(s.reps) > 0 && Number(s.kg) >= 0);
+    if (!valid.length) continue;
+
+    // Group by date
+    const byDate = {};
+    for (const s of valid) {
+      const d = s.date || 'sem-data';
+      if (!byDate[d]) byDate[d] = [];
+      byDate[d].push(s);
+    }
+
+    const sessions = Object.keys(byDate).sort().map(date => {
+      const sets = byDate[date];
+      let bestE1rm = 0;
+      let topSet = sets[0];
+      let tonnage = 0;
+      for (const s of sets) {
+        const e1 = computeEpleyE1rm(s.kg, s.reps);
+        if (e1 >= bestE1rm) { bestE1rm = e1; topSet = s; }
+        tonnage += (Number(s.kg) || 0) * (Number(s.reps) || 0);
+      }
+      return {
+        date,
+        setsCount: sets.length,
+        bestE1rm,
+        topKg: Number(topSet.kg) || 0,
+        topReps: Number(topSet.reps) || 0,
+        tonnage: Math.round(tonnage)
+      };
+    });
+
+    const prE1rm = Math.max(...sessions.map(s => s.bestE1rm));
+    const latest = sessions[sessions.length - 1];
+    const prev = sessions.length >= 2 ? sessions[sessions.length - 2] : null;
+    const isPrToday = prev ? latest.bestE1rm > prev.bestE1rm && latest.bestE1rm >= prE1rm : latest.bestE1rm > 0;
+
+    let deltaPct = 0;
+    let trend = 'baseline';
+    let advice_pt = 'Regista mais 1 sessão para comparar a tua evolução real.';
+
+    if (prev && prev.bestE1rm > 0) {
+      deltaPct = Number((((latest.bestE1rm - prev.bestE1rm) / prev.bestE1rm) * 100).toFixed(1));
+      if (deltaPct >= 1.5) {
+        trend = 'improving';
+        advice_pt = `A evoluir (+${deltaPct}% e1RM)! Mantém a cadência controlada e procura fechar todas as séries no topo das reps antes de subir carga.`;
+      } else if (deltaPct <= -3.0) {
+        trend = 'fatigue';
+        advice_pt = `Ligeira quebra (${deltaPct}%). Verifica sono (<7 h) e proteína do dia; se repetir 2 treinos seguidos, faz 1 sessão mais leve (deload).`;
+      } else {
+        trend = 'stable';
+        advice_pt = 'Estável — no próximo treino tenta +1 repetição na 1.ª série ou 15 s extras de descanso para quebrar o patamar.';
+      }
+    }
+
+    const exDef = programData?.exercises?.[exId];
+    results.push({
+      id: exId,
+      name_pt: exDef?.name_pt || exId,
+      muscle: exDef?.muscle || 'Geral',
+      anchor: !!exDef?.anchor,
+      sessionsCount: sessions.length,
+      prE1rm,
+      latest,
+      prev,
+      isPrToday,
+      deltaPct,
+      trend,
+      advice_pt,
+      sessions: sessions.slice(-6)
+    });
+  }
+
+  return results.sort((a, b) => (b.anchor - a.anchor) || (b.latest.date.localeCompare(a.latest.date)));
 }
 
 export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
@@ -600,14 +821,15 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
     scarOverride = null,
     tiredMode = false,
     block = 1,
-    exerciseHistory = {} // { exId: [{ kg, reps }, ...] }
+    exerciseHistory = {} // { exId: [{ kg, reps, date }, ...] }
   } = opts;
 
   const phase = getScarPhase(dateStr, programData, scarOverride);
   const phaseInfo = programData.scar_phases[phase];
   const order = programData.queue_order;
   const sessionKey = order[((queueIndex % order.length) + order.length) % order.length];
-  const sessionDef = programData.sessions[sessionKey];
+  const phaseSessionDef = programData.phase_sessions?.[phase]?.[sessionKey];
+  const sessionDef = phaseSessionDef || programData.sessions[sessionKey];
 
   if (phase === '1') {
     return {
@@ -617,6 +839,7 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       phaseInfo,
       isRestDay: true,
       tiredMode,
+      totalSets: 0,
       durationMin: 0,
       exercises: [],
       omitted: []
@@ -625,37 +848,25 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
 
   const rawList = tiredMode ? sessionDef.express : sessionDef.normal;
   const resolved = [];
-  const omitted = [];
+  const omitted = Array.isArray(sessionDef.omitted) ? [...sessionDef.omitted] : [];
   const seenEx = new Set();
 
   for (const item of rawList) {
-    let exId = item.ex;
-    let exDef = programData.exercises[exId];
-    if (!exDef) continue;
-
-    const rule = exDef.scar_rules?.[phase] || { action: 'allow' };
-    let scarNote = rule.note || null;
-    let wasReplaced = false;
-
-    if (rule.action === 'omit') {
-      omitted.push({ id: exId, name_pt: exDef.name_pt, reason: rule.reason || 'Bloqueado na fase atual da cicatriz.' });
-      continue;
-    }
-    if (rule.action === 'replace' && rule.replace_with && programData.exercises[rule.replace_with]) {
-      exId = rule.replace_with;
-      exDef = programData.exercises[exId];
-      wasReplaced = true;
-    }
-
-    if (seenEx.has(exId)) continue;
+    const exId = item.ex;
+    const exDef = programData.exercises[exId];
+    if (!exDef || seenEx.has(exId)) continue;
     seenEx.add(exId);
 
-    const useBlock2 = block >= 2 && !wasReplaced && exDef.block2_alt && phase === '4';
+    const useBlock2 = block >= 2 && exDef.block2_alt && phase === '4';
     const displayNamePt = useBlock2 ? exDef.block2_alt.name_pt : exDef.name_pt;
     const displayNameEn = useBlock2 ? exDef.block2_alt.name_en : exDef.name_en;
     const mediaId = useBlock2 ? exDef.block2_alt.media_id : exDef.media_id;
 
-    const prog = computeDoubleProgression(exerciseHistory[exId], item);
+    const progRule = { ...item, isIsolation: !!exDef.isIsolation };
+    const prog = computeDoubleProgression(exerciseHistory[exId], progRule);
+
+    const hist = exerciseHistory[exId] || [];
+    const bestE1rm = hist.length ? Math.max(...hist.map(s => computeEpleyE1rm(s.kg, s.reps))) : 0;
 
     resolved.push({
       id: exId,
@@ -663,20 +874,26 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       name_pt: displayNamePt,
       name_en: displayNameEn,
       muscle: exDef.muscle,
+      anchor: !!exDef.anchor,
+      isIsolation: !!exDef.isIsolation,
       media_id: mediaId,
       images: [`assets/exercises/${mediaId}/0.jpg`, `assets/exercises/${mediaId}/1.jpg`],
       sets: item.sets,
       rep_min: item.rep_min,
       rep_max: item.rep_max,
-      rir: phase === '3' && rule.action === 'modify' ? '3–4' : item.rir,
+      rir: item.rir,
       rest_s: item.rest_s,
       superset: item.superset || null,
+      lockLoadIncrease: !!item.lockLoadIncrease,
       steps_pt: exDef.steps_pt,
-      scarNote,
-      wasReplaced,
+      scarNote: item.scarNote || null,
+      bestE1rm,
       progression: prog
     });
   }
+
+  const totalSets = resolved.reduce((acc, e) => acc + (e.sets || 0), 0);
+  const durationMin = computeSessionDurationMin(resolved, tiredMode);
 
   return {
     sessionKey,
@@ -685,7 +902,8 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
     phaseInfo,
     isRestDay: false,
     tiredMode,
-    durationMin: tiredMode ? sessionDef.duration_express_min : sessionDef.duration_normal_min,
+    totalSets,
+    durationMin,
     exercises: resolved,
     omitted
   };

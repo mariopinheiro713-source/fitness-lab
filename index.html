@@ -1,18 +1,28 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-PT" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Fitness Lab — Comida Real, Treino &amp; Progresso</title>
-  <meta name="description" content="Assistente pessoal offline de alimentação dinâmica, treino Torso/Pernas com demonstração de exercícios e acompanhamento adaptativo." />
-  <meta name="theme-color" content="#274736" />
+  <meta name="description" content="Assistente pessoal offline de alimentação dinâmica, treino Upper/Lower com demonstração de exercícios e acompanhamento adaptativo." />
+  <meta name="theme-color" content="#059669" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem('fl_theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="./css/index.css" />
 </head>
 <body>
@@ -26,19 +36,23 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="btn-theme" class="icon-chip" type="button" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+          <span id="theme-icon">🌙</span>
+        </button>
         <button id="btn-sync" class="sync-chip" type="button" title="Sincronizar com Google Sheet">
           <span class="sync-dot" id="sync-dot"></span>
-          <span id="sync-label">Offline local</span>
+          <span id="sync-label">Modo local</span>
         </button>
       </div>
     </header>
 
     <div id="rest-timer-bar" class="rest-bar hidden" role="status" aria-live="polite">
-      <div>
-        <span class="rest-label">Descanso</span>
+      <div class="rest-info">
+        <span class="rest-label">⏱️ Descanso</span>
         <strong id="rest-countdown" class="tabular">01:30</strong>
       </div>
       <div class="rest-controls">
+        <button id="btn-rest-sub" class="btn-ghost-sm" type="button">-15s</button>
         <button id="btn-rest-add" class="btn-ghost-sm" type="button">+15s</button>
         <button id="btn-rest-stop" class="btn-ghost-sm" type="button">Parar</button>
       </div>
@@ -48,23 +62,23 @@
 
     <nav class="bottom-nav" aria-label="Navegação principal">
       <button class="nav-btn active" data-tab="hoje" id="nav-hoje" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
         <span>Hoje</span>
       </button>
       <button class="nav-btn" data-tab="cozinha" id="nav-cozinha" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h2v7a2 2 0 0 0 2 2h1v9H7v-7H6a4 4 0 0 1-4-4V3h2Zm9 0h2v18h-2v-7h-2V7a4 4 0 0 1 4-4h-2Zm6 0a3 3 0 0 1 3 3v15h-2v-8h-1V3Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>
         <span>Cozinha</span>
       </button>
       <button class="nav-btn" data-tab="treino" id="nav-treino" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h2V6h3v12H5v-3H3V9Zm16 0h2v6h-2v3h-3V6h3v3ZM9 11h6v2H9v-2Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h2v11h-2zM15.5 6.5h2v11h-2z"/><path d="M3 9h3.5v6H3zM17.5 9H21v6h-3.5z"/><line x1="8.5" y1="12" x2="15.5" y2="12"/></svg>
         <span>Treino</span>
       </button>
       <button class="nav-btn" data-tab="progresso" id="nav-progresso" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16v2H2V3h2v16Zm3-4 4-4 3 3 5-6 1.5 1.3-6.5 7.7-3-3-2.5 2.5L7 15Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
         <span>Progresso</span>
       </button>
       <button class="nav-btn" data-tab="rotina" id="nav-rotina" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Zm-1 16.9A7 7 0 0 1 11 5a9 9 0 0 0 8 8 7 7 0 0 1-8 6.9Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
         <span>Rotina</span>
       </button>
     </nav>

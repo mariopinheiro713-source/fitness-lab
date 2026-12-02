@@ -1,0 +1,644 @@
+{
+  "version": "2.0",
+  "citation": "Receitas curadas de alta proteína inspiradas na culinária portuguesa e criadores fitness — 100% sem leite líquido, macros calibrados por INSA PortFIR v7.1 e pesos cozinhados visíveis.",
+  "recipes": [
+    {
+      "id": "REC_01",
+      "title": "Marry Me Chicken Penne Cremoso",
+      "tagline": "O clássico viral das redes sociais: massa aveludada de tomate e queijo creme light, sem natas",
+      "category": "jantar_almoco",
+      "style_tag": "Viral Fitness",
+      "image": "assets/recipes/pasta.jpg",
+      "prep_min": 22,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_PEITO_FRANGO", "ING_MASSA", "ING_QUEIJO_CREME_LIGHT", "ING_TOMATE_TRITURADO"],
+      "default_flavor_id": "FLV_CREMOSO_TOMATE_QUEIJO",
+      "compatible_flavor_ids": ["FLV_CREMOSO_TOMATE_QUEIJO", "FLV_TOMATADA_OREGAOS", "FLV_CARIL_FIT"],
+      "portions_summary": "140 g peito de frango cozinhado (≈180 g cru) · 165 g penne cozido (≈70 g seco)",
+      "macros": { "kcal": 585, "p": 52, "c": 58, "f": 14 },
+      "ingredients_list_pt": [
+        "180 g peito de frango em cubos (fica ~140 g cozinhado)",
+        "70 g massa penne seca (fica ~165 g cozida al dente)",
+        "25 g Queijo Creme Light (tipo Philadelphia Light)",
+        "60 g polpa de tomate natural s/ açúcar (ou 2 tomates secos picados)",
+        "15 g mozzarella light ralada (para finalizar)",
+        "1 dente de alho picado, ½ c. chá pimentão fumado, ½ c. chá orégãos, sal, pimenta e 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Põe a massa penne a cozer em água a ferver bem salgada (8–9 min). Antes de escorrer, reserva ½ chávena (~80 ml) da água de cozedura — é o segredo que cria o molho cremoso!",
+        "Corta o peito de frango em cubos uniformes e tempera com sal, pimenta preta e pimentão fumado.",
+        "Aquece uma frigideira larga em lume médio-alto com 2 sprays de azeite e sela o frango 5–6 min até ficar bem dourado por fora.",
+        "Baixa para lume brando, junta o alho picado (30 s), depois a polpa de tomate e os orégãos. Deixa borbulhar 1 minuto.",
+        "Adiciona os 25 g de queijo creme light e 60 ml da água quente da massa. Mexe 1–2 minutos até formar um molho laranja aveludado e brilhante.",
+        "Envolve a massa escorrida e os 15 g de mozzarella light, tapa 1 minuto fora do lume e serve imediatamente (dobra tudo para levar marmita amanhã!)."
+      ],
+      "reheat_tip": "Marmita de amanhã: junta 2 c. sopa de água antes de aquecer a 65% no micro-ondas (2×60 s) — o molho volta a ficar super cremoso."
+    },
+    {
+      "id": "REC_02",
+      "title": "Butter Chicken Tuga com Arroz Basmati",
+      "tagline": "Frango ultra tenro em molho especiado cremoso de restaurante indiano, metade das calorias",
+      "category": "jantar_almoco",
+      "style_tag": "Conforto & Especiarias",
+      "image": "assets/recipes/wok.jpg",
+      "prep_min": 25,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_COXAS_FRANGO", "ING_ARROZ_BASMATI", "ING_GREGO_LIGEIRO", "ING_TOMATE_TRITURADO"],
+      "default_flavor_id": "FLV_CARIL_FIT",
+      "compatible_flavor_ids": ["FLV_CARIL_FIT", "FLV_TOMATADA_OREGAOS", "FLV_PIRIPIRI_FRIGIDEIRA"],
+      "portions_summary": "140 g coxas de frango cozinhadas (≈180 g cru) · 190 g arroz basmati cozido (≈70 g seco)",
+      "macros": { "kcal": 575, "p": 44, "c": 62, "f": 15 },
+      "ingredients_list_pt": [
+        "180 g coxas de frango desossadas s/ pele (ou peito de frango) em cubos",
+        "70 g arroz basmati seco (fica ~190 g cozido solto)",
+        "100 g tomate triturado / polpa natural s/ açúcar",
+        "45 g Iogurte Grego Ligeiro 2% (envolvido FORA do lume)",
+        "1 c. chá caril em pó (ou garam masala), ½ c. chá pimentão fumado, ½ c. chá alho em pó, ¼ c. chá gengibre, sal e 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Coze o arroz basmati lavado (1 medida de arroz para 1,8 de água com sal, tapado 12 min em lume brando).",
+        "Corta o frango em cubos e tempera com metade das especiarias (caril, pimentão, alho e sal).",
+        "Aquece uma frigideira funda com 2 sprays de azeite em lume forte e doura bem o frango 5–6 min.",
+        "Baixa o lume, junta o resto das especiarias, o tomate triturado e 50 ml de água. Tapa e deixa apurar 8 minutos em lume suave para o frango ficar super tenro.",
+        "DESLIGA o lume, espera 30 segundos e envolve as 45 g de Iogurte Grego Ligeiro — o molho fica espesso e suave sem talhar.",
+        "Serve sobre o arroz basmati solto com salsa ou coentros frescos por cima."
+      ],
+      "reheat_tip": "Fica ainda mais saboroso no dia seguinte! Aquece a 65% de potência com tampa entreaberta."
+    },
+    {
+      "id": "REC_03",
+      "title": "Wrap Kebab Crocante de Frango & Molho de Alho",
+      "tagline": "Estaladiço na frigideira com molho branco caseiro de alho — 48 g de proteína em 10 min",
+      "category": "jantar_almoco",
+      "style_tag": "Rápida & Viral",
+      "image": "assets/recipes/wrap.jpg",
+      "prep_min": 10,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_FRANGO_DESFIADO", "ING_WRAP_PROTEICO", "ING_QUEIJO_BATIDO_SKYR", "ING_MOZZARELLA_LIGHT"],
+      "default_flavor_id": "FLV_CREME_ALHO_LIMAO",
+      "compatible_flavor_ids": ["FLV_CREME_ALHO_LIMAO", "FLV_BIG_MAC_FIT", "FLV_PIRIPIRI_FRIGIDEIRA"],
+      "portions_summary": "135 g frango desfiado/tiras · 1 wrap proteico grande (65 g) · 60 g molho de alho",
+      "macros": { "kcal": 495, "p": 52, "c": 34, "f": 15 },
+      "ingredients_list_pt": [
+        "135 g frango assado desfiado (ou tiras de frango Mercadona / peito grelhado)",
+        "1 wrap proteico grande (ou tortilha de trigo)",
+        "20 g queijo mozzarella light ralado",
+        "60 g Queijo Fresco Batido 0% (ou Skyr) + sumo de limão + alho em pó + orégãos (molho kebab)",
+        "Opcional: alface cortada fina, tomate em cubos e cebola roxa",
+        "Tempero kebab para o frango: ½ c. chá cominhos + ½ c. chá pimentão doce + alho em pó"
+      ],
+      "steps_pt": [
+        "Prepara o molho de alho: mistura numa taça o Queijo Fresco Batido 0%, 1 c. sopa de sumo de limão, ½ c. chá de alho em pó, sal e ervas secas.",
+        "Salteia o frango 2 minutos numa frigideira quente com os cominhos, pimentão doce e 1 spray de azeite para ganhar cheiro de kebab.",
+        "Estende o wrap, barra metade do molho no centro, coloca o frango quente, a mozzarella light e (se gostares) alface e tomate.",
+        "Dobra as laterais para dentro e enrola bem apertado tipo burrito.",
+        "Tosta na frigideira seca (com a dobra virada para baixo primeiro!) 90 segundos de cada lado até ficar dourado e estaladiço. Molha cada dentada no resto do molho frio!"
+      ],
+      "reheat_tip": "Para levar para o trabalho: embrulha em papel alumínio e leva o molho frio num potinho à parte."
+    },
+    {
+      "id": "REC_04",
+      "title": "Smash Burger Duplo + Molho Big Mac Fit + Batata Air Fryer",
+      "tagline": "Crosta caramelizada de hamburgueria com batatas crocantes e molho Big Mac de 38 kcal",
+      "category": "jantar_almoco",
+      "style_tag": "Hamburgueria Fit",
+      "image": "assets/recipes/burger.jpg",
+      "prep_min": 18,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_PICADA_BOVINO_MAGRA", "ING_BATATA_AIRFRYER", "ING_PAO_HAMBURGUER", "ING_QUEIJO_FLAMENGO_LIGHT", "ING_GREGO_LIGEIRO"],
+      "default_flavor_id": "FLV_BIG_MAC_FIT",
+      "compatible_flavor_ids": ["FLV_BIG_MAC_FIT", "FLV_MOSTARDA_MEL_ZERO", "FLV_PIRIPIRI_FRIGIDEIRA"],
+      "portions_summary": "135 g carne bovino cozinhada (≈180 g cru) · 1 pão (60 g) · 160 g batata Air Fryer (≈200 g crua)",
+      "macros": { "kcal": 620, "p": 46, "c": 64, "f": 19 },
+      "ingredients_list_pt": [
+        "180 g carne picada de bovino magra (5% MG), dividida em 2 bolas de 90 g",
+        "1 pão de hambúrguer clássico ou brioche (60 g)",
+        "1 fatia de queijo flamengo light (20 g)",
+        "200 g batata em palitos finos + 2 sprays azeite + sal + pimentão fumado",
+        "Molho Big Mac Fit: 45 g Iogurte Grego Ligeiro + 1 c. sopa ketchup + 1 c. chá mostarda + 1 c. sopa pickles picados + pimentão doce"
+      ],
+      "steps_pt": [
+        "Corta a batata em palitos finos, seca com papel de cozinha, borrifa 2 sprays de azeite + sal + pimentão fumado e coloca na Air Fryer a 200 °C durante 15–17 min (agita a meio).",
+        "Enquanto as batatas assam, mistura todos os ingredientes do Molho Big Mac Fit numa taça e reserva.",
+        "Aquece uma frigideira bem quente (sem óleo ou 1 spray). Coloca as 2 bolas de carne, esmaga-as com força usando uma espátula (e um pedaço de papel vegetal) até ficarem discos bem finos.",
+        "Tempera com sal e pimenta preta, deixa criar crosta 2 minutos, vira e coloca a fatia de queijo light sobre um dos discos. Tapa 30 segundos para derreter.",
+        "Tosta ligeiramente o pão na mesma frigideira 30 segundos, barra o Molho Big Mac Fit nas duas faces, empilha os 2 smash burgers e serve com as batatas estaladiças!"
+      ],
+      "reheat_tip": "Para marmita: guarda o molho à parte e usa arroz ou batata em cubos para reaquecer melhor."
+    },
+    {
+      "id": "REC_05",
+      "title": "Nhoques Cremosos à Bolonhesa com Mozzarella Light",
+      "tagline": "Prato de conforto pronto numa só frigideira em 18 min — textura macia e molho rico",
+      "category": "jantar_almoco",
+      "style_tag": "Conforto Italiano",
+      "image": "assets/recipes/pasta.jpg",
+      "prep_min": 18,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_PICADA_BOVINO_MAGRA", "ING_NHOQUES", "ING_TOMATE_TRITURADO", "ING_MOZZARELLA_LIGHT"],
+      "default_flavor_id": "FLV_TOMATADA_OREGAOS",
+      "compatible_flavor_ids": ["FLV_TOMATADA_OREGAOS", "FLV_CREMOSO_TOMATE_QUEIJO"],
+      "portions_summary": "130 g carne picada cozinhada (≈170 g cru) · 200 g nhoques cozidos · 25 g mozzarella light",
+      "macros": { "kcal": 590, "p": 45, "c": 64, "f": 16 },
+      "ingredients_list_pt": [
+        "170 g carne picada de bovino magra (ou peru picado)",
+        "180 g nhoques frescos de batata (Mercadona/Lidl)",
+        "120 g tomate triturado / polpa natural s/ açúcar",
+        "25 g queijo mozzarella light ralado",
+        "1 dente de alho, ½ cebola picada (opcional), 1 c. chá orégãos, pimentão doce, sal e pimenta"
+      ],
+      "steps_pt": [
+        "Aquece uma frigideira funda com 2 sprays de azeite e salteia a carne picada em lume forte 5–6 min, partindo bem com a colher até ficar solta e dourada.",
+        "Junta o alho, os orégãos, o pimentão doce, a polpa de tomate e 60 ml de água. Deixa apurar em lume médio durante 5 minutos.",
+        "Adiciona os nhoques frescos diretamente no molho (ou coze 2 min à parte em água a ferver até flutuarem e transfere para a frigideira).",
+        "Envolve bem os nhoques no molho durante 2 minutos até ficarem macios e brilhantes.",
+        "Polvilha os 25 g de mozzarella light por cima, tapa a frigideira 1 minuto em lume mínimo até derreter por completo e serve quente."
+      ],
+      "reheat_tip": "Excelente para marmita! Aquece a 65% de potência com 1 c. sopa de água."
+    },
+    {
+      "id": "REC_06",
+      "title": "Frango Crocante estilo KFC em Corn Flakes (Air Fryer)",
+      "tagline": "Panado ultra estaladiço sem fritura em óleo + batata-doce crocante + molho mostarda-mel",
+      "category": "jantar_almoco",
+      "style_tag": "Viral Air Fryer",
+      "image": "assets/recipes/burger.jpg",
+      "prep_min": 22,
+      "batch_2x_safe": false,
+      "ingredient_ids": ["ING_PEITO_FRANGO", "ING_CORNFLAKES", "ING_OVOS_INTEIROS", "ING_BATATA_DOCE"],
+      "default_flavor_id": "FLV_MOSTARDA_MEL_ZERO",
+      "compatible_flavor_ids": ["FLV_MOSTARDA_MEL_ZERO", "FLV_BIG_MAC_FIT", "FLV_CREME_ALHO_LIMAO"],
+      "portions_summary": "140 g tiras frango crocante (≈180 g cru) · 175 g batata-doce assada (≈220 g crua)",
+      "macros": { "kcal": 565, "p": 50, "c": 65, "f": 10 },
+      "ingredients_list_pt": [
+        "180 g peito de frango cortado em tiras grossas (estilo tenders)",
+        "35 g Corn Flakes s/ açúcar triturados grosseiramente (num saco ou com as mãos)",
+        "1 ovo batido (ou 50 g claras + 1 c. chá mostarda)",
+        "220 g batata-doce em palitos",
+        "Temperos para os corn flakes: 1 c. chá pimentão fumado, ½ c. chá alho em pó, sal e pimenta preta"
+      ],
+      "steps_pt": [
+        "Corta a batata-doce em palitos, borrifa 2 sprays de azeite + sal e põe na Air Fryer a 200 °C durante 16 min (podes fazer em simultâneo se o cesto for grande, ou logo a seguir).",
+        "Tritura os Corn Flakes num prato fundo e mistura o pimentão fumado, o alho em pó, sal e pimenta.",
+        "Passa as tiras de frango primeiro pelo ovo batido (com 1 c. chá de mostarda para dar sabor) e depois pressiona bem nos Corn Flakes temperados até cobrir tudo.",
+        "Coloca no cesto da Air Fryer sem sobrepor, dá 2 sprays de azeite por cima e cozinha a 195 °C durante 11–13 min (vira a meio) até ficar dourado e super crocante.",
+        "Serve com a batata-doce e o Molho Mostarda & Mel (ou Big Mac Fit) para molhar!"
+      ],
+      "reheat_tip": "Melhor feito na hora; se sobrar, aquece 3 min na Air Fryer a 180 °C para voltar a ficar crocante."
+    },
+    {
+      "id": "REC_07",
+      "title": "Bacalhau à Brás Fit (Batata Palha na Air Fryer)",
+      "tagline": "O clássico português inteiro, cremoso e reconfortante, sem os 40 g de óleo de fritura",
+      "category": "jantar_almoco",
+      "style_tag": "Clássico Tuga",
+      "image": "assets/recipes/peixe.jpg",
+      "prep_min": 25,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_BACALHAU_DESFIADO", "ING_BATATA_AIRFRYER", "ING_OVOS_INTEIROS"],
+      "default_flavor_id": "FLV_VINHA_ALHOS",
+      "compatible_flavor_ids": ["FLV_VINHA_ALHOS", "FLV_PIRIPIRI_FRIGIDEIRA"],
+      "portions_summary": "160 g bacalhau cozinhado (≈200 g demolhado) · 160 g batata palha Air Fryer · 2 ovos + 1 clara",
+      "macros": { "kcal": 510, "p": 51, "c": 38, "f": 16 },
+      "ingredients_list_pt": [
+        "200 g bacalhau demolhado desfiado (bem escorrido e seco)",
+        "220 g batata cortada em palitos muito finos (ou ralada grossa)",
+        "2 ovos inteiros + 100 g claras líquidas (ou 3 ovos M)",
+        "1 cebola pequena em meias-luas finas + 2 dentes de alho + 1 folha de louro",
+        "Salsa fresca picada, pimenta preta, 3 sprays de azeite e 3 azeitonas"
+      ],
+      "steps_pt": [
+        "Corta a batata em palha bem fina, lava e seca muito bem num pano. Borrifa 2 sprays de azeite e leva à Air Fryer a 195 °C durante 14–16 min, mexendo a cada 4 min até ficar dourada e estaladiça.",
+        "Enquanto a batata faz, refoga a cebola em meias-luas, o alho e o louro numa frigideira antiaderente larga com 1 spray de azeite e 2 c. sopa de água durante 6 min até amolecer.",
+        "Junta o bacalhau desfiado e salteia 4 minutos em lume médio para ganhar sabor.",
+        "Bate os ovos com as claras e pimenta preta numa taça.",
+        "Junta a batata crocante da Air Fryer à frigideira, baixa para lume MÍNIMO, verte os ovos batidos e envolve suavemente 1–2 minutos — desliga mal os ovos fiquem cremosos (nunca secos!).",
+        "Termina com salsa fresca picada e as azeitonas por cima."
+      ],
+      "reheat_tip": "Guarda num tupperware e aquece a 60% de potência (2×45 s) para os ovos continuarem macios."
+    },
+    {
+      "id": "REC_08",
+      "title": "Linguine Cremoso de Camarão ao Alho, Limão & Salsa",
+      "tagline": "Massa estilo restaurante à beira-mar em Matosinhos — fresca, leve e pronta em 16 min",
+      "category": "jantar_almoco",
+      "style_tag": "Mar & Fresco",
+      "image": "assets/recipes/pasta.jpg",
+      "prep_min": 16,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_CAMARAO", "ING_MASSA", "ING_QUEIJO_CREME_LIGHT"],
+      "default_flavor_id": "FLV_PIRIPIRI_FRIGIDEIRA",
+      "compatible_flavor_ids": ["FLV_PIRIPIRI_FRIGIDEIRA", "FLV_CREMOSO_TOMATE_QUEIJO"],
+      "portions_summary": "155 g camarão salteado (≈200 g descongelado) · 175 g massa cozida (≈75 g seca)",
+      "macros": { "kcal": 525, "p": 49, "c": 58, "f": 10 },
+      "ingredients_list_pt": [
+        "200 g miolo de camarão descongelado e seco com papel de cozinha",
+        "75 g linguine ou esparguete seco (fica ~175 g cozido)",
+        "20 g Queijo Creme Light (para dar cremosidade ao molho de limão)",
+        "2 dentes de alho laminados, raspa e sumo de ½ limão, piri-piri q.b., salsa picada e 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Coze a massa al dente em água salgada e guarda ½ chávena da água de cozedura antes de escorrer.",
+        "Aquece uma frigideira larga com 2 sprays de azeite, salteia o alho 30 segundos e junta o camarão bem seco com sal e piri-piri. Cozinha apenas 2–3 min até ficar rosado (não cozinhes demais para não ficar borrachudo!).",
+        "Baixa o lume, adiciona o sumo de limão, 20 g de queijo creme light e 4 c. sopa da água quente da massa, mexendo até criar um molho leve e brilhante.",
+        "Envolve a massa escorrida, a raspa de limão e bastante salsa picada. Serve na hora!"
+      ],
+      "reheat_tip": "Aquece rápido (90 s a 65% potência) com 1 c. sopa de água para o camarão continuar tenro."
+    },
+    {
+      "id": "REC_09",
+      "title": "Salmão Glazeado Teriyaki-Mel na Air Fryer + Arroz Solto",
+      "tagline": "Caramelizado por fora, desfaz-se à garfada por dentro — zero trabalho no fogão",
+      "category": "jantar_almoco",
+      "style_tag": "Air Fryer Gourmet",
+      "image": "assets/recipes/peixe.jpg",
+      "prep_min": 18,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_SALMAO", "ING_ARROZ_BASMATI", "ING_MEL"],
+      "default_flavor_id": "FLV_TERIYAKI_TUGA",
+      "compatible_flavor_ids": ["FLV_TERIYAKI_TUGA", "FLV_MOSTARDA_MEL_ZERO", "FLV_PIRIPIRI_FRIGIDEIRA"],
+      "portions_summary": "125 g salmão cozinhado (≈160 g cru) · 180 g arroz cozido (≈65 g seco)",
+      "macros": { "kcal": 585, "p": 38, "c": 57, "f": 22 },
+      "ingredients_list_pt": [
+        "160 g lombo de salmão (fresco ou descongelado)",
+        "65 g arroz basmati ou vaporizado seco (fica ~180 g cozido)",
+        "Glaze Teriyaki: 1,5 c. sopa molho de soja + 1 c. chá mel + 1 c. chá vinagre + alho e gengibre em pó",
+        "Opcional: sementes de sésamo e cebolinho picado"
+      ],
+      "steps_pt": [
+        "Põe o arroz a cozer (ou aquece arroz já pronto / Arroz Primavera).",
+        "Mistura o molho de soja, o mel, o vinagre, o alho e o gengibre numa taça. Pincela metade sobre o lombo de salmão.",
+        "Coloca o salmão sobre um quadrado de papel vegetal na Air Fryer a 190 °C durante 9–11 minutos (conforme a espessura).",
+        "Nos últimos 2 minutos, pincela o resto do glaze por cima para caramelizar bem sem queimar.",
+        "Serve sobre o arroz solto, rega com o molho do papel vegetal e polvilha sementes de sésamo se tiveres."
+      ],
+      "reheat_tip": "O salmão mantém-se naturalmente húmido na marmita — aquece apenas 60–75 s a 65% de potência."
+    },
+    {
+      "id": "REC_10",
+      "title": "Coelho à Vinha d'Alhos na Air Fryer + Batata a Murro",
+      "tagline": "O verdadeiro sabor caseiro português, super magro e aromático — sem passar 1 hora no forno",
+      "category": "jantar_almoco",
+      "style_tag": "Clássico Tuga",
+      "image": "assets/recipes/peixe.jpg",
+      "prep_min": 28,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_COELHO", "ING_BATATA_AIRFRYER"],
+      "default_flavor_id": "FLV_VINHA_ALHOS",
+      "compatible_flavor_ids": ["FLV_VINHA_ALHOS", "FLV_PIRIPIRI_FRIGIDEIRA"],
+      "portions_summary": "165 g coelho assado (≈220 g cru) · 200 g batata a murro (≈250 g crua)",
+      "macros": { "kcal": 495, "p": 49, "c": 44, "f": 12 },
+      "ingredients_list_pt": [
+        "220 g coelho partido em pedaços (pernas/lombo)",
+        "250 g batatas pequenas para assar (ou batata cortada em gomos)",
+        "Marinada Vinha d'Alhos: 3 c. sopa vinho branco, 2 dentes de alho esmagados, 1 c. chá colorau, 1 folha de louro, tomilho/alecrim, sal, pimenta e 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Envolve o coelho na marinada de vinho branco, alho, colorau, louro, sal e pimenta (se puderes deixar 30 min ou de manhã no frigorífico fica ainda melhor, mas funciona logo na hora).",
+        "Coze ou faz as batatas 6 min no micro-ondas (num prato tapado com 2 c. sopa de água) para encurtar o tempo, depois dá-lhes um ligeiro murro e borrifa 1 spray de azeite + sal grosso.",
+        "Coloca o coelho num pequeno tabuleiro/papel vegetal com bordas dobradas na Air Fryer a 185 °C durante 20–22 min, virando a meio e regando com o molho.",
+        "Junta as batatas nos últimos 10 min na Air Fryer para ganharem pele crocante e dourada.",
+        "Serve tudo regado com o molho aromático de vinha d'alhos."
+      ],
+      "reheat_tip": "O coelho estufado/assado em vinha d'alhos fica ainda mais tenro no dia seguinte com o próprio molho."
+    },
+    {
+      "id": "REC_11",
+      "title": "Arroz Frito Wok de Frango & Ovo (Restaurante Asiático)",
+      "tagline": "Prato único salteado em lume forte com molho de soja, ovo mexido e frango tenro — 15 min",
+      "category": "jantar_almoco",
+      "style_tag": "Rápida & Wok",
+      "image": "assets/recipes/wok.jpg",
+      "prep_min": 15,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_PEITO_FRANGO", "ING_ARROZ_VAPORIZADO", "ING_OVOS_INTEIROS"],
+      "default_flavor_id": "FLV_TERIYAKI_TUGA",
+      "compatible_flavor_ids": ["FLV_TERIYAKI_TUGA", "FLV_PIRIPIRI_FRIGIDEIRA"],
+      "portions_summary": "125 g frango salteado (≈160 g cru) · 190 g arroz cozido (≈70 g seco) · 1 ovo",
+      "macros": { "kcal": 555, "p": 50, "c": 59, "f": 12 },
+      "ingredients_list_pt": [
+        "160 g peito de frango em cubos pequenos (ou frango assado desfiado)",
+        "190 g arroz cozido solto (idealmente já frio do dia anterior, ou Arroz Primavera Iglo)",
+        "1 ovo inteiro + 50 g claras (ou 2 ovos)",
+        "1,5 c. sopa molho de soja, 1 c. chá vinagre, ½ c. chá alho e gengibre em pó, 2 sprays azeite"
+      ],
+      "steps_pt": [
+        "Aquece bem uma frigideira larga ou wok com 2 sprays de azeite. Salteia o frango 5 min até dourar e tempera com ½ c. sopa de molho de soja. Empurra o frango para um canto da frigideira.",
+        "No espaço livre, deita o ovo batido e mexe rapidamente 40 segundos com a espátula até ficar em pedacinhos soltos.",
+        "Junta o arroz cozido (frio ou Arroz Primavera) e aumenta para lume forte 2–3 minutos, mexendo sempre para soltar os grãos e tostar ligeiramente.",
+        "Rega com o resto do molho de soja, o vinagre, o alho e o gengibre em pó. Envolve mais 1 minuto e serve bem quente!"
+      ],
+      "reheat_tip": "Um dos melhores pratos para marmita — aquece com 1 c. sopa de água a 65%."
+    },
+    {
+      "id": "REC_12",
+      "title": "Linguado em Papelote de Alho, Limão & Arroz Primavera",
+      "tagline": "Cozinha no próprio vapor em 14 min — zero cheiro a fritos em casa e peixe super tenro",
+      "category": "jantar_almoco",
+      "style_tag": "Rápida & Leve",
+      "image": "assets/recipes/peixe.jpg",
+      "prep_min": 14,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_LINGUADO", "ING_ARROZ_PRIMAVERA"],
+      "default_flavor_id": "FLV_PIRIPIRI_FRIGIDEIRA",
+      "compatible_flavor_ids": ["FLV_PIRIPIRI_FRIGIDEIRA", "FLV_MOSTARDA_MEL_ZERO", "FLV_VINHA_ALHOS"],
+      "portions_summary": "185 g linguado cozinhado (≈220 g cru) · 260 g Arroz Primavera Iglo",
+      "macros": { "kcal": 445, "p": 51, "c": 45, "f": 6 },
+      "ingredients_list_pt": [
+        "220 g filetes de linguado (ou dourada/pescada)",
+        "260 g Arroz Primavera Iglo (congelado, pronto em 4 min no micro-ondas)",
+        "2 rodelas de limão + sumo de ½ limão + 1 c. chá mostarda + alho em pó + salsa + 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Coloca uma folha grande de papel vegetal na bancada, pousa os filetes de linguado no centro e tempera com sal, pimenta, alho em pó, sumo de limão, mostarda e 2 sprays de azeite.",
+        "Põe as rodelas de limão e salsa por cima, dobra bem as bordas formando um envelope bem fechado (papelote).",
+        "Leva à Air Fryer a 180 °C durante 11–12 minutos (ou forno a 200 °C durante 14 min).",
+        "Nos últimos 4 minutos, aquece o Arroz Primavera no micro-ondas segundo a embalagem.",
+        "Abre o papelote sobre o prato e rega o arroz com o molho natural de limão e ervas que se formou lá dentro."
+      ],
+      "reheat_tip": "Rega o arroz na marmita com o caldo do papelote para nunca secar no micro-ondas."
+    },
+    {
+      "id": "REC_13",
+      "title": "Pizza Express Proteica de Wrap (Frango & Mozzarella Light)",
+      "tagline": "Base fininha e estaladiça em 10 min na Air Fryer ou forno — mata o desejo de pizza à semana!",
+      "category": "jantar_almoco",
+      "style_tag": "Rápida & Viral",
+      "image": "assets/recipes/wrap.jpg",
+      "prep_min": 10,
+      "batch_2x_safe": false,
+      "ingredient_ids": ["ING_WRAP_PROTEICO", "ING_FRANGO_DESFIADO", "ING_TOMATE_TRITURADO", "ING_MOZZARELLA_LIGHT"],
+      "default_flavor_id": "FLV_TOMATADA_OREGAOS",
+      "compatible_flavor_ids": ["FLV_TOMATADA_OREGAOS", "FLV_PIRIPIRI_FRIGIDEIRA"],
+      "portions_summary": "1 wrap base crocante · 130 g frango desfiado · 45 g mozzarella light",
+      "macros": { "kcal": 470, "p": 54, "c": 29, "f": 14 },
+      "ingredients_list_pt": [
+        "1 wrap proteico grande (ou tortilha de trigo)",
+        "3 c. sopa de polpa de tomate natural + 1 c. chá orégãos + alho em pó",
+        "130 g frango assado desfiado (ou atum escorrido / fiambre de peru)",
+        "45 g queijo mozzarella light ralado",
+        "Opcional: cogumelos laminados, pimento, milho ou azeitonas"
+      ],
+      "steps_pt": [
+        "Coloca o wrap num prato ou diretamente no cesto da Air Fryer (com papel vegetal).",
+        "Barra a polpa de tomate deixando 1 cm de borda livre e polvilha generosamente orégãos e alho em pó.",
+        "Espalha o frango desfiado (e toppings extra que gostes) e cobre com os 45 g de mozzarella light ralada.",
+        "Leva à Air Fryer a 190 °C durante 6–7 minutos (ou forno a 210 °C por 8 min) até a borda ficar bem dourada e o queijo borbulhante e gratinado.",
+        "Corta em 6 fatias com cortador de pizza ou tesoura e come quente! (Se tiveres fome maior, faz 2 minis ou junta uma sopa/fruta)."
+      ],
+      "reheat_tip": "Melhor feita na hora em 10 minutos — fica com textura de pizza de massa fina."
+    },
+    {
+      "id": "REC_14",
+      "title": "Bife de Vaca Acebolado + Batata Crocante & Ovo Estrelado",
+      "tagline": "O clássico bife à casa em versão limpa e ultra proteica — pronto em 16 minutos",
+      "category": "jantar_almoco",
+      "style_tag": "Clássico Tuga",
+      "image": "assets/recipes/burger.jpg",
+      "prep_min": 16,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_BIFE_VACA", "ING_BATATA_AIRFRYER", "ING_OVOS_INTEIROS"],
+      "default_flavor_id": "FLV_VINHA_ALHOS",
+      "compatible_flavor_ids": ["FLV_VINHA_ALHOS", "FLV_PIRIPIRI_FRIGIDEIRA", "FLV_MOSTARDA_MEL_ZERO"],
+      "portions_summary": "135 g bife cozinhado (≈180 g cru) · 180 g batata Air Fryer (≈230 g crua) · 1 ovo",
+      "macros": { "kcal": 540, "p": 49, "c": 41, "f": 19 },
+      "ingredients_list_pt": [
+        "180 g bife de vaca magro (alcatra ou vazia)",
+        "230 g batata em cubos ou rodelas finas",
+        "1 ovo fresco M/L",
+        "2 dentes de alho esmagados, 1 folha de louro, 2 c. sopa de vinho branco (ou água + 1 c. chá mostarda), sal, pimenta e 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Corta as batatas em cubos/rodelas, tempera com sal e 1 spray de azeite e leva à Air Fryer a 200 °C por 15 min.",
+        "Seca o bife com papel de cozinha e tempera com sal e pimenta preta só na altura de ir ao lume.",
+        "Aquece bem a frigideira com 1 spray de azeite e os dentes de alho + louro. Sela o bife 2–3 min de cada lado (conforme o ponto que gostas) e retira para um prato quente.",
+        "Na mesma frigideira, junta o vinho branco (ou água + mostarda) raspando os sabores do fundo 30 segundos para criar o molho à casa.",
+        "Estrela o ovo numa frigideira antiaderente tapada 2 min (com 1 c. sopa de água para cozer a clara sem óleo), pousa sobre o bife e rega com o molho!"
+      ],
+      "reheat_tip": "Para marmita, corta o bife em tiras finas e guarda o molho à parte."
+    },
+    {
+      "id": "REC_15",
+      "title": "Sardinhas à Matosinhos com Batata a Murro & Pimento",
+      "tagline": "Rico em Ómega-3, prático (grelhadas, forno ou lata premium) e sabor autêntico do Norte",
+      "category": "jantar_almoco",
+      "style_tag": "Clássico Tuga",
+      "image": "assets/recipes/peixe.jpg",
+      "prep_min": 20,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_SARDINHA", "ING_BATATA_AIRFRYER"],
+      "default_flavor_id": "FLV_PIRIPIRI_FRIGIDEIRA",
+      "compatible_flavor_ids": ["FLV_PIRIPIRI_FRIGIDEIRA", "FLV_MOSTARDA_MEL_ZERO"],
+      "portions_summary": "140 g sardinhas · 220 g batata a murro (≈275 g crua)",
+      "macros": { "kcal": 490, "p": 36, "c": 48, "f": 16 },
+      "ingredients_list_pt": [
+        "140 g sardinhas grelhadas ou de lata bem escorridas (ou 180 g frescas para assar na Air Fryer)",
+        "275 g batatinhas novas com pele",
+        "½ pimento assado (ou salada de tomate/cebola), sumo de limão, alho, salsa, sal grosso e 1 spray de azeite"
+      ],
+      "steps_pt": [
+        "Coze as batatinhas com casca em água com sal (ou 7 min no micro-ondas em taça tapada com 3 c. sopa de água).",
+        "Dá um murro suave nas batatas, borrifa 1 spray de azeite + alho picado e leva 8 min à Air Fryer a 200 °C para ficarem douradas.",
+        "Se usares sardinhas frescas: tempera com sal grosso e assa 8–10 min na Air Fryer sobre papel vegetal (a 195 °C). Se forem de lata: escorre bem o óleo e aquece 1 min ou serve frias.",
+        "Serve com bastante limão, pimento/tomate e salsa picada."
+      ],
+      "reheat_tip": "Excelente frio ou morno no verão — zero risco de secar."
+    },
+    {
+      "id": "REC_16",
+      "title": "Tuna Melt Dourado em Pão de Mistura & Queijo Light",
+      "tagline": "Sandes quente de atum cremoso com queijo derretido — pronta em 8 minutos",
+      "category": "jantar_almoco",
+      "style_tag": "Rápida & Crocante",
+      "image": "assets/recipes/wrap.jpg",
+      "prep_min": 8,
+      "batch_2x_safe": false,
+      "ingredient_ids": ["ING_ATUM_NATURAL", "ING_PAO_MISTURA", "ING_QUEIJO_FLAMENGO_LIGHT", "ING_GREGO_LIGEIRO"],
+      "default_flavor_id": "FLV_BIG_MAC_FIT",
+      "compatible_flavor_ids": ["FLV_BIG_MAC_FIT", "FLV_CREME_ALHO_LIMAO", "FLV_MOSTARDA_MEL_ZERO"],
+      "portions_summary": "125 g atum escorrido (1,5 lata) · 80 g pão de mistura · 30 g queijo light",
+      "macros": { "kcal": 470, "p": 48, "c": 44, "f": 10 },
+      "ingredients_list_pt": [
+        "1,5 lata de atum ao natural bem escorrido (~125 g)",
+        "1 pão de mistura grande ou 2 fatias grossas (80 g)",
+        "40 g Iogurte Grego Ligeiro + 1 c. chá mostarda + pickles picados (ou cebola roxa picadinha)",
+        "2 fatias de queijo flamengo light (30 g) + pimenta preta + orégãos"
+      ],
+      "steps_pt": [
+        "Numa taça, esmaga o atum escorrido com o iogurte grego, a mostarda, os pickles picados e pimenta preta até formar uma pasta cremosa (tipo maionese leve).",
+        "Abre o pão de mistura, espalha a pasta de atum de forma generosa e cobre com as fatias de queijo light e orégãos.",
+        "Fecha e tosta numa frigideira antiaderente (ou sanduicheira) 2–3 min de cada lado em lume médio até o pão ficar bem estaladiço e o queijo completamente derretido.",
+        "Corta ao meio na diagonal e come bem quente!"
+      ],
+      "reheat_tip": "Pronta em 8 minutos — ideal para jantares rápidos ou almoço em teletrabalho."
+    },
+    {
+      "id": "REC_17",
+      "title": "Lombinho de Porco Mel & Mostarda na Air Fryer + Cuscuz",
+      "tagline": "Corte mais magro do porco (quase igual ao frango!), super tenro com crosta agridoce",
+      "category": "jantar_almoco",
+      "style_tag": "Air Fryer Gourmet",
+      "image": "assets/recipes/wok.jpg",
+      "prep_min": 22,
+      "batch_2x_safe": true,
+      "ingredient_ids": ["ING_LOMBINHO_PORCO", "ING_CUSCUZ", "ING_MEL"],
+      "default_flavor_id": "FLV_MOSTARDA_MEL_ZERO",
+      "compatible_flavor_ids": ["FLV_MOSTARDA_MEL_ZERO", "FLV_VINHA_ALHOS", "FLV_TERIYAKI_TUGA"],
+      "portions_summary": "140 g lombinho cozinhado (≈180 g cru) · 175 g cuscuz solto (≈70 g seco)",
+      "macros": { "kcal": 520, "p": 48, "c": 57, "f": 10 },
+      "ingredients_list_pt": [
+        "180 g lombinho de porco limpo em medalhões grossos (~2 cm)",
+        "70 g cuscuz seco (fica ~175 g pronto em 5 min)",
+        "Glaze: 1 c. sopa mostarda Dijon + 1 c. chá mel + 1 c. chá alho em pó + sumo de limão + sal e pimenta"
+      ],
+      "steps_pt": [
+        "Mistura a mostarda, o mel, o alho em pó, o sumo de limão, sal e pimenta e barra bem os medalhões de lombinho.",
+        "Leva à Air Fryer sobre papel vegetal a 190 °C durante 12–14 minutos, virando a meio (não cozinhes demais para o centro ficar rosado-pálido e super suculento).",
+        "Enquanto o lombinho descansa 3 minutos, coloca 70 g de cuscuz numa taça com sal, um fiozinho de limão e 90 ml de água a ferver. Tapa com um prato 5 minutos.",
+        "Solta o cuscuz com um garfo, fatia o lombinho e rega tudo com o molho que ficou no papel vegetal."
+      ],
+      "reheat_tip": "O lombinho fatiado fino com o caldo de mostarda e mel reaquece muito bem na marmita."
+    },
+    {
+      "id": "REC_18",
+      "title": "Tosta Mista Proteica de Pão de Mistura (Fiambre & Queijo Light)",
+      "tagline": "O teu lanche favorito da tarde — estaladiço, simples e com 31 g de proteína",
+      "category": "lanche_pre_treino",
+      "style_tag": "Lanche Tuga",
+      "image": "assets/recipes/wrap.jpg",
+      "prep_min": 6,
+      "batch_2x_safe": false,
+      "ingredient_ids": ["ING_PAO_MISTURA", "ING_FIAMBRE_FRANGO", "ING_QUEIJO_FLAMENGO_LIGHT"],
+      "default_flavor_id": "FLV_MOSTARDA_MEL_ZERO",
+      "compatible_flavor_ids": ["FLV_MOSTARDA_MEL_ZERO", "FLV_BIG_MAC_FIT"],
+      "portions_summary": "1 pão de mistura (70 g) · 4 fatias fiambre (65 g) · 2 fatias queijo light (30 g)",
+      "macros": { "kcal": 345, "p": 31, "c": 37, "f": 7 },
+      "ingredients_list_pt": [
+        "1 pão de mistura / papo-seco (70 g)",
+        "4 fatias de fiambre de peito de frango/peru (65 g)",
+        "2 fatias de queijo flamengo light -50% MG (30 g)",
+        "Opcional: 1 c. chá de mostarda ou orégãos"
+      ],
+      "steps_pt": [
+        "Abre o pão de mistura e (se gostares) barra um toque fino de mostarda ou polvilha orégãos.",
+        "Recheia com o queijo light por dentro do fiambre (ajuda a colar tudo quando derrete).",
+        "Leva à tostadeira ou frigideira quente 3–4 minutos até ficar estaladiço por fora e bem derretido por dentro."
+      ],
+      "reheat_tip": "Perfeito 60–90 minutos antes do treino das 18h30 — digestão fácil e energia estável!"
+    },
+    {
+      "id": "REC_19",
+      "title": "Quesadilla Crocante de Fiambre, Queijo Light & Mostarda-Mel",
+      "tagline": "Lanche ou jantar expresso em 7 minutos — textura estaladiça e 36 g de proteína",
+      "category": "lanche_pre_treino",
+      "style_tag": "Rápida 7 min",
+      "image": "assets/recipes/wrap.jpg",
+      "prep_min": 7,
+      "batch_2x_safe": false,
+      "ingredient_ids": ["ING_WRAP_PROTEICO", "ING_FIAMBRE_FRANGO", "ING_MOZZARELLA_LIGHT"],
+      "default_flavor_id": "FLV_MOSTARDA_MEL_ZERO",
+      "compatible_flavor_ids": ["FLV_MOSTARDA_MEL_ZERO", "FLV_BIG_MAC_FIT", "FLV_CREME_ALHO_LIMAO"],
+      "portions_summary": "1 wrap proteico · 80 g fiambre frango/peru · 35 g mozzarella light",
+      "macros": { "kcal": 370, "p": 36, "c": 26, "f": 12 },
+      "ingredients_list_pt": [
+        "1 wrap proteico (60 g)",
+        "80 g fiambre de frango ou peru (4–5 fatias)",
+        "35 g queijo mozzarella light ralado",
+        "1 c. chá mostarda + ½ c. chá mel + orégãos"
+      ],
+      "steps_pt": [
+        "Estende o wrap numa frigideira fria e barra metade com a mistura de mostarda e mel.",
+        "Espalha o fiambre cortado e a mozzarella light nessa metade, polvilha orégãos e dobra o wrap ao meio (meia-lua).",
+        "Liga o lume médio e tosta 2 min de cada lado pressionando com a espátula até dourar e o queijo esticar.",
+        "Corta em 3 triângulos e come quente!"
+      ],
+      "reheat_tip": "Fica super estaladiça — ótima alternativa à tosta mista."
+    },
+    {
+      "id": "REC_20",
+      "title": "Taça Gelada Proteica de Açaí, Skyr, Banana & Muesli",
+      "tagline": "Sabe a gelado de verão, pronta em 4 min — 32 g de proteína sem açúcar adicionado",
+      "category": "lanche_pre_treino",
+      "style_tag": "Doce Fit 4 min",
+      "image": "assets/recipes/bowl.jpg",
+      "prep_min": 4,
+      "batch_2x_safe": false,
+      "ingredient_ids": ["ING_ACAI_SEM_ACUCAR", "ING_QUEIJO_BATIDO_SKYR", "ING_BANANA", "ING_MUESLI", "ING_WHEY"],
+      "default_flavor_id": "FLV_MOSTARDA_MEL_ZERO",
+      "compatible_flavor_ids": [],
+      "portions_summary": "180 g Skyr/Queijo Batido · 100 g Açaí s/ açúcar · ½ banana · 25 g muesli",
+      "macros": { "kcal": 365, "p": 32, "c": 41, "f": 7 },
+      "ingredients_list_pt": [
+        "180 g Skyr Natural ou Queijo Fresco Batido 0%",
+        "15 g Whey (sabor baunilha, morango ou chocolate) — opcional, dá textura de mousse",
+        "100 g polpa de Açaí sem açúcar / stevia",
+        "½ banana às rodelas (ou morangos) + 25 g muesli crocante sem açúcar"
+      ],
+      "steps_pt": [
+        "Numa taça, mistura bem o Skyr/Queijo Fresco Batido com os 15 g de Whey até ficar uma mousse cremosa (se não usares Whey, basta mexer bem o Skyr).",
+        "Coloca a polpa de Açaí por cima (ou mistura parcialmente para fazer efeito mármore).",
+        "Decora com as rodelas de banana e os 25 g de muesli crocante na hora de comer."
+      ],
+      "reheat_tip": "Comer logo fresquinho para manter o muesli crocante."
+    },
+    {
+      "id": "REC_21",
+      "title": "Panquecas Fofas de Aveia, Banana & Whey (Sem Leite)",
+      "tagline": "Pequeno-almoço ou lanche de fim de semana — feitas em água natural, 36 g de proteína",
+      "category": "pequeno_almoco",
+      "style_tag": "Pequeno-Almoço Fit",
+      "image": "assets/recipes/bowl.jpg",
+      "prep_min": 10,
+      "batch_2x_safe": false,
+      "ingredient_ids": ["ING_AVEIA", "ING_BANANA", "ING_WHEY", "ING_OVOS_INTEIROS"],
+      "default_flavor_id": "FLV_MOSTARDA_MEL_ZERO",
+      "compatible_flavor_ids": [],
+      "portions_summary": "3–4 panquecas médias (40 g aveia · 1 banana · 25 g whey · 1 ovo)",
+      "macros": { "kcal": 430, "p": 36, "c": 52, "f": 9 },
+      "ingredients_list_pt": [
+        "40 g flocos de aveia finos",
+        "1 banana madura",
+        "25 g proteína Whey (baunilha, chocolate ou bolacha)",
+        "1 ovo inteiro + 50 ml de água natural",
+        "½ c. chá de fermento em pó + pitada de canela"
+      ],
+      "steps_pt": [
+        "Tritura no liquidificador (ou com varinha mágica) a banana, a aveia, a Whey, o ovo, a água natural, o fermento e a canela durante 30 segundos até obter uma massa cremosa.",
+        "Aquece uma frigideira antiaderente em lume médio-baixo com 1 spray de azeite.",
+        "Deita pequenas conchas de massa (3 a 4 panquecas). Quando aparecerem bolhinhas à superfície (~90 s), vira com cuidado e cozinha mais 45 segundos.",
+        "Serve em pilha com rodelas de fruta, iogurte grego ligeiro ou 1 fiozinho de mel/canela!"
+      ],
+      "reheat_tip": "Podes fazer o dobro ao domingo e guardar 2 dias no frigorífico — basta 20 s no micro-ondas ou na torradeira."
+    },
+    {
+      "id": "REC_22",
+      "title": "Pão de Mistura Tostado com Ovos Mexidos Cremosos & Fiambre",
+      "tagline": "Pequeno-almoço ou brunch salgado que sacia horas — pronto em 8 minutos",
+      "category": "pequeno_almoco",
+      "style_tag": "Brunch Salgado",
+      "image": "assets/recipes/bowl.jpg",
+      "prep_min": 8,
+      "batch_2x_safe": false,
+      "ingredient_ids": ["ING_PAO_MISTURA", "ING_OVOS_INTEIROS", "ING_FIAMBRE_FRANGO", "ING_QUEIJO_CREME_LIGHT"],
+      "default_flavor_id": "FLV_MOSTARDA_MEL_ZERO",
+      "compatible_flavor_ids": [],
+      "portions_summary": "1 pão de mistura tostado (70 g) · 2 ovos + 1 clara · 50 g fiambre",
+      "macros": { "kcal": 425, "p": 34, "c": 38, "f": 14 },
+      "ingredients_list_pt": [
+        "1 pão de mistura / papo-seco aberto e tostado (70 g)",
+        "2 ovos inteiros + 60 g claras líquidas (ou 3 ovos M)",
+        "50 g fiambre de peito de frango/peru picado",
+        "15 g Queijo Creme Light (para barrar no pão quente)",
+        "Cebolinho ou orégãos, sal e pimenta preta"
+      ],
+      "steps_pt": [
+        "Tosta as duas metades do pão de mistura na torradeira ou frigideira até ficarem estaladiças e barra o queijo creme light ainda quente.",
+        "Bate os ovos com as claras, sal e pimenta numa taça.",
+        "Numa frigideira antiaderente em lume MÉDIO-BAIXO com 1 spray de azeite, salteia o fiambre picado 1 minuto e deita os ovos batidos.",
+        "Mexe devagar com espátula de silicone empurrando das bordas para o centro durante 2 minutos e retira do lume ainda ligeiramente brilhantes (terminam de cozer com o calor residual!).",
+        "Coloca os ovos mexidos por cima do pão barrado e finaliza com pimenta preta e cebolinho."
+      ],
+      "reheat_tip": "Feito na hora em 8 minutos — dá imensa energia para o resto da manhã."
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 /**
- * Google Apps Script Bridge (POST text/plain + redirect: follow, zero CORS preflight)
+ * Google Apps Script Bridge (POST text/plain + redirect: follow + 25s timeout, zero CORS preflight)
  * + Open Food Facts EAN lookup (product endpoint only)
  */
 import { kvGet, getOutbox, removeOutboxIds } from './db.js';
@@ -8,19 +8,36 @@ export async function getSyncConfig() {
   return (await kvGet('sync_config', { webAppUrl: '', appToken: '' })) || { webAppUrl: '', appToken: '' };
 }
 
-export async function postGas(action, extra = {}) {
+export async function postGas(action, extra = {}, timeoutMs = 25000) {
   const cfg = await getSyncConfig();
   if (!cfg.webAppUrl || !cfg.appToken) {
     return { ok: false, error: 'NOT_CONFIGURED' };
   }
-  const res = await fetch(cfg.webAppUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    redirect: 'follow',
-    body: JSON.stringify({ token: cfg.appToken, action, ...extra })
-  });
-  if (!res.ok) return { ok: false, error: `HTTP_${res.status}` };
-  return res.json();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(cfg.webAppUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      redirect: 'follow',
+      signal: ctrl.signal,
+      body: JSON.stringify({ token: cfg.appToken, action, ...extra })
+    });
+    if (!res.ok) return { ok: false, error: `HTTP_${res.status}` };
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      return { ok: false, error: 'RESPOSTA_INVALIDA_APPS_SCRIPT' };
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      return { ok: false, error: 'TIMEOUT_25S' };
+    }
+    return { ok: false, error: 'REDE_OU_URL_INVALIDO' };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function flushOutbox() {
