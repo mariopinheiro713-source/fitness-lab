@@ -840,6 +840,58 @@ details summary::-webkit-details-marker { display: none; }
 }
 .macro-flash { animation: macroPulse 0.28s ease; }
 
+/* Weekly 4-workout queue progress pills */
+.week-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+.week-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 11px;
+  background: var(--surface-alt);
+  border: 1.5px solid transparent;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  transition: all 0.15s ease;
+}
+.week-pill .wp-ico { font-size: 13px; line-height: 1; }
+.week-pill.done {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+}
+.week-pill.current {
+  border-color: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.week-pill.viewing {
+  background: var(--sky-soft);
+  color: var(--sky);
+  border-color: var(--sky);
+}
+.peek-bar {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--sky-soft);
+  color: var(--ink);
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 @media (min-width: 720px) {
   .main-content { padding: 22px 20px 32px; gap: 18px; }
   .modal-backdrop { align-items: center; }

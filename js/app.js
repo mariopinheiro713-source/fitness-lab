@@ -31,6 +31,17 @@ const TODAY_ISO = () => {
   return `${y}-${m}-${d}`;
 };
 
+function getIsoWeekKey(dateObj = new Date()) {
+  const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+const QUEUE_SHORT_LABELS = ['Upper A', 'Lower A', 'Upper B', 'Lower B'];
+
 const QUOTES = [
   { id: 'q01', text: 'Tens poder sobre a tua mente, não sobre os acontecimentos externos. Percebe isto e encontrarás força.', author: 'Marco Aurélio', role: 'Imperador Romano & Filósofo Estóico' },
   { id: 'q02', text: 'Não é porque as coisas são difíceis que não ousamos, é porque não ousamos que elas são difíceis.', author: 'Séneca', role: 'Filósofo Estóico' },
@@ -136,6 +147,7 @@ const DEFAULT_STATE = {
   weights: [{ date: '2026-12-01', day: Math.floor(Date.parse('2026-12-01') / 86400000), kg: 69.0, bfPct: null, waistCm: null }],
   exerciseHistory: {},
   extraSetsByDate: {},
+  weeklyWorkoutLog: [],
   workoutSessionsCompleted: 0,
   checkins: [],
   ifThenCards: DEFAULT_IF_THEN
@@ -145,6 +157,7 @@ const APP = {
   tab: 'hoje',
   kitchenSub: 'receitas',
   workoutSub: 'sessao',
+  workoutPreviewIdx: null,
   recipeMode: 'sugerir',
   recipeCategory: 'todas',
   quickOnly: false,
@@ -875,7 +888,11 @@ function renderTreino() {
   const st = APP.state;
   const effectiveDate = st.previewPhase2 ? '2026-12-02' : TODAY_ISO();
   const normHist = normalizeExerciseHistory(st.exerciseHistory);
-  const session = getNextWorkoutSession(st.queueIndex, APP.program, {
+  const realQueueIdx = (((Number(st.queueIndex) || 0) % 4) + 4) % 4;
+  const displayQueueIdx = APP.workoutPreviewIdx !== null ? APP.workoutPreviewIdx : realQueueIdx;
+  const isPeeking = displayQueueIdx !== realQueueIdx;
+
+  const session = getNextWorkoutSession(displayQueueIdx, APP.program, {
     dateStr: effectiveDate,
     scarOverride: st.scarOverride || null,
     tiredMode: st.tiredMode,
@@ -973,6 +990,15 @@ function renderTreino() {
   }
 
   const todayStr = TODAY_ISO();
+  const curWeek = getIsoWeekKey();
+  const weekDoneSet = new Set(
+    (st.weeklyWorkoutLog || [])
+      .filter((w) => w.weekKey === curWeek)
+      .map((w) => w.sessionKey)
+  );
+  const weekDoneCount = weekDoneSet.size;
+  const weekComplete = weekDoneCount >= 4;
+  const orderKeys = APP.program.queue_order;
 
   return `
     ${subBar}
@@ -993,9 +1019,42 @@ function renderTreino() {
     </section>
 
     <section class="card">
+      <div class="section-head" style="margin-bottom:4px">
+        <h3>Progresso da Semana</h3>
+        <span class="tag ${weekComplete ? '' : 'tag-sky'} tabular">${weekComplete ? '🏆 Semana concluída (4/4)!' : `${weekDoneCount} / 4 treinos`}</span>
+      </div>
+      <div class="week-pills">
+        ${orderKeys.map((key, idx) => {
+          const isDone = weekDoneSet.has(key);
+          const isRealNext = idx === realQueueIdx;
+          const isViewing = idx === displayQueueIdx;
+          const cls = [
+            'week-pill',
+            isDone ? 'done' : '',
+            isRealNext && !isPeeking ? 'current' : '',
+            isPeeking && isViewing ? 'viewing' : (isRealNext && isPeeking ? 'current' : '')
+          ].filter(Boolean).join(' ');
+          const ico = isDone ? '✓' : (isRealNext ? '▶' : '○');
+          return `
+            <button class="${cls}" data-peek-day="${idx}" type="button" title="Pré-ver ${QUEUE_SHORT_LABELS[idx]} sem alterar a fila">
+              <span class="wp-ico">${ico}</span>
+              <span>${QUEUE_SHORT_LABELS[idx]}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+      ${isPeeking ? `
+        <div class="peek-bar">
+          <span>👁️ A pré-ver <strong>${QUEUE_SHORT_LABELS[displayQueueIdx]}</strong> · O teu próximo real é <strong>${QUEUE_SHORT_LABELS[realQueueIdx]}</strong></span>
+          <button class="btn btn-primary btn-xs" id="btn-return-real-day" type="button">↩ Voltar ao real</button>
+        </div>
+      ` : ''}
+    </section>
+
+    <section class="card">
       <div class="section-head" style="margin-bottom:6px">
         <div>
-          <span class="muted">Próximo da fila · ${session.exercises.length} exercícios · ${session.totalSets} séries</span>
+          <span class="muted">${isPeeking ? 'Pré-visualização' : 'Próximo da fila'} · ${session.exercises.length} exercícios · ${session.totalSets} séries</span>
           <h2 style="margin-top:2px">${esc(session.title)}</h2>
         </div>
         ${!session.isRestDay ? `<span class="tag tabular">~${session.durationMin} min</span>` : ''}
@@ -1005,7 +1064,7 @@ function renderTreino() {
           <button class="btn ${st.tiredMode ? 'btn-accent' : 'btn-secondary'} btn-sm" id="btn-toggle-tired" type="button">
             ${st.tiredMode ? '⚡ Modo Express ATIVO' : '😴 Estou cansado (Express)'}
           </button>
-          <button class="btn btn-outline btn-sm" id="btn-rotate-queue-preview" type="button">Ver outro dia</button>
+          <button class="btn btn-outline btn-sm" id="btn-rotate-queue-preview" type="button">👁️ Pré-ver outro dia</button>
         </div>
         <div class="btn-row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);align-items:center">
           <span class="muted" style="font-weight:600">⏱️ Descanso rápido:</span>
@@ -1834,8 +1893,29 @@ function bindViewEvents() {
   if (btnExitPrev) btnExitPrev.onclick = async () => { APP.state.previewPhase2 = false; await saveState(); render(); };
   const btnTired = main.querySelector('#btn-toggle-tired');
   if (btnTired) btnTired.onclick = async () => { APP.state.tiredMode = !APP.state.tiredMode; await saveState(); render(); };
+
+  // SAFE PREVIEW ONLY: never mutates APP.state.queueIndex!
+  main.querySelectorAll('[data-peek-day]').forEach((b) => {
+    b.onclick = () => {
+      const idx = Number(b.dataset.peekDay);
+      const realIdx = (((Number(APP.state.queueIndex) || 0) % 4) + 4) % 4;
+      APP.workoutPreviewIdx = idx === realIdx ? null : idx;
+      render();
+    };
+  });
+  const btnReturnReal = main.querySelector('#btn-return-real-day');
+  if (btnReturnReal) btnReturnReal.onclick = () => { APP.workoutPreviewIdx = null; render(); };
+
   const btnRotQ = main.querySelector('#btn-rotate-queue-preview');
-  if (btnRotQ) btnRotQ.onclick = async () => { APP.state.queueIndex = (APP.state.queueIndex + 1) % 4; await saveState(); render(); };
+  if (btnRotQ) {
+    btnRotQ.onclick = () => {
+      const realIdx = (((Number(APP.state.queueIndex) || 0) % 4) + 4) % 4;
+      const cur = APP.workoutPreviewIdx !== null ? APP.workoutPreviewIdx : realIdx;
+      const next = (cur + 1) % 4;
+      APP.workoutPreviewIdx = next === realIdx ? null : next;
+      render();
+    };
+  }
 
   main.querySelectorAll('[data-demo-ex]').forEach((b) => {
     b.onclick = () => {
@@ -1907,7 +1987,35 @@ function bindViewEvents() {
   if (btnFinishW) {
     btnFinishW.onclick = async () => {
       const disc = Number(main.querySelector('#scar-discomfort-sel').value) || 0;
-      APP.state.queueIndex = (APP.state.queueIndex + 1) % 4;
+      const curWeek = getIsoWeekKey();
+      const orderKeys = APP.program.queue_order;
+      const doneKey = APP._currentSession?.sessionKey || orderKeys[APP.state.queueIndex % 4];
+
+      if (!Array.isArray(APP.state.weeklyWorkoutLog)) APP.state.weeklyWorkoutLog = [];
+      APP.state.weeklyWorkoutLog.push({ date: TODAY_ISO(), weekKey: curWeek, sessionKey: doneKey });
+      APP.state.weeklyWorkoutLog = APP.state.weeklyWorkoutLog.slice(-60);
+
+      const doneThisWeek = new Set(
+        APP.state.weeklyWorkoutLog.filter((w) => w.weekKey === curWeek).map((w) => w.sessionKey)
+      );
+
+      // Advance real queue to next uncompleted workout in order, or reset cleanly to Upper A (0) when 4/4 done
+      const doneIdx = Math.max(0, orderKeys.indexOf(doneKey));
+      let nextIdx = (doneIdx + 1) % 4;
+      if (doneThisWeek.size >= 4) {
+        nextIdx = 0;
+      } else {
+        for (let step = 1; step <= 4; step++) {
+          const cand = (doneIdx + step) % 4;
+          if (!doneThisWeek.has(orderKeys[cand])) {
+            nextIdx = cand;
+            break;
+          }
+        }
+      }
+
+      APP.state.queueIndex = nextIdx;
+      APP.workoutPreviewIdx = null;
       APP.state.workoutSessionsCompleted = (APP.state.workoutSessionsCompleted || 0) + 1;
       if (APP.state.workoutSessionsCompleted > 0 && APP.state.workoutSessionsCompleted % 20 === 0) {
         APP.state.trainingBlock = APP.state.trainingBlock === 1 ? 2 : 1;
@@ -1915,7 +2023,13 @@ function bindViewEvents() {
       await saveState();
       await queueAndTrySync('queue_advance', { nextQueueIndex: APP.state.queueIndex, date: TODAY_ISO(), scarDiscomfort: disc });
       stopRestTimer();
-      toast(disc > 0 ? 'Treino fechado. Atenção ao desconforto na cicatriz — evita esse exercício e confirma com o médico!' : 'Treino concluído! Fila avançada para a próxima sessão.');
+      if (disc > 0) {
+        toast('Treino fechado. Atenção ao desconforto na cicatriz — evita esse exercício e confirma com o médico!');
+      } else if (doneThisWeek.size >= 4) {
+        toast('🏆 Semana concluída (4/4 treinos)! Próximo ciclo começa no Upper A.');
+      } else {
+        toast(`✓ Treino concluído (${doneThisWeek.size}/4 esta semana)! Próximo: ${QUEUE_SHORT_LABELS[nextIdx]}.`);
+      }
       render();
     };
   }
