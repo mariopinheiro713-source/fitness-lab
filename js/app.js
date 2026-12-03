@@ -10,8 +10,10 @@ import {
   computeEpleyE1rm,
   computeWorkoutOverview,
   normalizeExerciseHistory,
-  parseRenphoCsv
-} from './engine.js';
+  parseRenphoCsv,
+  mergeWeightHistory,
+  analyzeBodyComposition
+} from './engine.js?v=4.3';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
@@ -23,7 +25,7 @@ import {
   lookupOpenFoodFactsEan
 } from './api.js';
 
-const APP_VERSION = '4.2';
+const APP_VERSION = '4.3';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -1206,29 +1208,210 @@ function buildWeightChartSvg(ewma) {
   `;
 }
 
+function fmtDelta(d, unit = '') {
+  if (d === null || d === undefined || !Number.isFinite(d) || Math.abs(d) < 0.05) return '';
+  return `${d > 0 ? '+' : ''}${d.toFixed(1)}${unit}`;
+}
+
 function renderProgresso() {
   const st = APP.state;
   const ewma = computeGapAwareEWMA(st.weights);
-  const latest = ewma.length ? ewma[ewma.length - 1] : { kg: 69, trend: 69 };
+  const latest = ewma.length ? ewma[ewma.length - 1] : { kg: 69, trend: 69, date: '—' };
+  const bc = analyzeBodyComposition(st.weights, { heightCm: 165, age: 31, sex: 'male', targetKcal: st.targetKcal });
+
+  const hasBia = Boolean(bc && (
+    bc.metrics.bf.latest !== null ||
+    bc.metrics.muscle.latest !== null ||
+    bc.metrics.visceral.latest !== null ||
+    bc.metrics.water.latest !== null
+  ));
+
+  const rateBadge = bc?.weeklyRateKg !== null && bc?.weeklyRateKg !== undefined
+    ? `${bc.weeklyRateKg > 0 ? '+' : ''}${bc.weeklyRateKg} kg/sem`
+    : `${ewma.length} ${ewma.length === 1 ? 'pesagem' : 'pesagens'}`;
+
+  const tiles = [];
+  if (bc) {
+    if (bc.metrics.bf.latest !== null) {
+      tiles.push({
+        label: '% Gordura Corporal',
+        val: `${bc.metrics.bf.latest}%`,
+        sub: [
+          bc.fatKgLatest !== null ? `${bc.fatKgLatest} kg` : '',
+          fmtDelta(bc.metrics.bf.delta, ' pp')
+        ].filter(Boolean).join(' · '),
+        zone: bc.zones.bf
+      });
+    }
+    if (bc.ffmLatest !== null) {
+      tiles.push({
+        label: 'Massa Magra (FFM)',
+        val: `${bc.ffmLatest} kg`,
+        sub: [
+          bc.nFfmi !== null ? `FFMI ${bc.nFfmi}` : '',
+          fmtDelta(bc.metrics.ffm.delta, ' kg')
+        ].filter(Boolean).join(' · '),
+        zone: bc.zones.ffmi
+      });
+    }
+    if (bc.metrics.muscle.latest !== null || bc.metrics.skel.latest !== null) {
+      tiles.push({
+        label: 'Massa Muscular',
+        val: bc.metrics.muscle.latest !== null ? `${bc.metrics.muscle.latest} kg` : `${bc.metrics.skel.latest}%`,
+        sub: [
+          bc.metrics.muscle.latest !== null && bc.metrics.skel.latest !== null ? `Esquelético ${bc.metrics.skel.latest}%` : '',
+          fmtDelta(bc.metrics.muscle.delta, ' kg')
+        ].filter(Boolean).join(' · ')
+      });
+    }
+    if (bc.metrics.visceral.latest !== null) {
+      tiles.push({
+        label: 'Gordura Visceral',
+        val: `${bc.metrics.visceral.latest}`,
+        sub: fmtDelta(bc.metrics.visceral.delta, ''),
+        zone: bc.zones.visceral
+      });
+    }
+    if (bc.metrics.water.latest !== null) {
+      tiles.push({
+        label: 'Água Corporal',
+        val: `${bc.metrics.water.latest}%`,
+        sub: fmtDelta(bc.metrics.water.delta, ' pp'),
+        zone: bc.zones.water
+      });
+    }
+    if (bc.metrics.subcut.latest !== null) {
+      tiles.push({
+        label: 'Gordura Subcutânea',
+        val: `${bc.metrics.subcut.latest}%`,
+        sub: fmtDelta(bc.metrics.subcut.delta, ' pp')
+      });
+    }
+    if (bc.metrics.bone.latest !== null) {
+      tiles.push({
+        label: 'Massa Óssea',
+        val: `${bc.metrics.bone.latest} kg`,
+        sub: bc.metrics.protein.latest !== null ? `Proteína ${bc.metrics.protein.latest}%` : ''
+      });
+    } else if (bc.metrics.protein.latest !== null) {
+      tiles.push({
+        label: 'Proteína Corporal',
+        val: `${bc.metrics.protein.latest}%`,
+        sub: ''
+      });
+    }
+    if (latest.bmrScale) {
+      tiles.push({
+        label: 'TMB (Balança)',
+        val: `${latest.bmrScale} kcal`,
+        sub: `IMC ${bc.bmiLatest}${latest.metabolicAge ? ` · Idade met. ${latest.metabolicAge}` : ''}`
+      });
+    } else if (hasBia) {
+      tiles.push({
+        label: 'IMC',
+        val: `${bc.bmiLatest}`,
+        sub: latest.metabolicAge ? `Idade met. ${latest.metabolicAge}` : ''
+      });
+    }
+    if (bc.metrics.waist.latest !== null) {
+      tiles.push({
+        label: 'Cintura',
+        val: `${bc.metrics.waist.latest} cm`,
+        sub: fmtDelta(bc.metrics.waist.delta, ' cm')
+      });
+    }
+  }
+
+  const nextSuggestedKcal = bc && bc.recommendedDeltaKcal
+    ? Math.max(bc.eaFloorKcal, st.targetKcal + bc.recommendedDeltaKcal)
+    : null;
+  const recentRows = [...st.weights].sort((a, b) => (b.day || 0) - (a.day || 0)).slice(0, 15);
+  const dateRange = ewma.length >= 2 ? `${ewma[0].date} → ${ewma[ewma.length - 1].date}` : (ewma[0]?.date || 'Sem registos');
 
   return `
     <section class="card">
       <div class="section-head">
         <h2>Peso &amp; Tendência Real</h2>
-        <span class="tag tabular">${latest.trend.toFixed(1)} kg tendência</span>
+        <span class="tag tabular" style="white-space:nowrap">${latest.trend.toFixed(1)} kg · ${esc(rateBadge)}</span>
       </div>
       <div class="chart-box">${buildWeightChartSvg(ewma.slice(-30))}</div>
       <div class="recipe-meta" style="margin-top:10px">
         <span>Última balança: <strong class="tabular">${latest.kg} kg</strong></span>
         <span>· TDEE est.: <strong class="tabular">${st.tdeeEst} kcal</strong></span>
         <span>· Meta: <strong class="tabular">${st.targetKcal} kcal</strong></span>
+        <span>· Prot.: <strong class="tabular">${st.proteinG} g</strong></span>
       </div>
       <p class="muted" style="margin-top:5px">Calibração: ${esc(st.blendRule)}</p>
     </section>
 
+    ${bc ? `
+      <section class="card">
+        <div class="section-head" style="margin-bottom:10px">
+          <h2>Composição Corporal RENPHO</h2>
+          <span class="pill-badge">${bc.recompActive ? '✨ Recomp' : `${bc.count} dias`}</span>
+        </div>
+        ${tiles.length ? `
+          <div class="bc-grid">
+            ${tiles.map((t) => `
+              <div class="bc-tile">
+                <span class="bc-label">${esc(t.label)}</span>
+                <span class="bc-val tabular">${esc(t.val)}</span>
+                <div class="bc-sub">
+                  ${t.zone ? `<span class="bc-badge ${t.zone.tone}">${esc(t.zone.label)}</span>` : ''}
+                  ${t.sub ? `<span class="tabular">${esc(t.sub)}</span>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+        <div class="bc-verdict ${bc.status === 'too_fast' || bc.status === 'gaining' || bc.hydrationFlag?.level === 'warn' ? 'warn' : ''}">
+          <div style="font-weight:700;font-size:13.5px">${esc(bc.headline)}</div>
+          <div style="font-size:12.5px;line-height:1.45">${esc(bc.summary)}</div>
+          ${bc.signals.map((s) => `<div style="font-size:12px;opacity:0.92">• ${esc(s)}</div>`).join('')}
+          ${bc.recommendedDeltaKcal && nextSuggestedKcal !== st.targetKcal ? `
+            <div style="margin-top:4px">
+              <button id="btn-apply-bc-adjust" class="btn btn-primary btn-xs" type="button" data-next-kcal="${nextSuggestedKcal}">
+                Aplicar ajuste (${bc.recommendedDeltaKcal > 0 ? '+' : ''}${bc.recommendedDeltaKcal} kcal → ${nextSuggestedKcal} kcal)
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      </section>
+    ` : ''}
+
     <section class="card">
-      <h3 style="margin-bottom:8px">Importar Histórico RENPHO (CSV)</h3>
-      <input type="file" id="renpho-csv-input" accept=".csv,text/csv" class="input" style="padding-top:8px" />
+      <div class="section-head" style="margin-bottom:8px">
+        <h3>Importar Histórico RENPHO (CSV)</h3>
+        <span class="muted tabular" style="font-size:12px">${st.weights.length} registo${st.weights.length === 1 ? '' : 's'}</span>
+      </div>
+      <input type="file" id="renpho-csv-input" accept=".csv,text/csv" multiple class="input" style="padding-top:8px" />
+      <p class="muted" style="margin-top:6px;font-size:12px">Acrescenta sem apagar histórico anterior · ${esc(dateRange)}</p>
+      ${recentRows.length ? `
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--primary-ink)">Ver histórico recente (${recentRows.length})</summary>
+          <div class="wh-wrap">
+            <table class="wh-table tabular">
+              <thead>
+                <tr><th>Data</th><th>Peso</th><th>%MG</th><th>Músc.</th><th>Visc.</th><th>Água</th><th>Cint.</th><th></th></tr>
+              </thead>
+              <tbody>
+                ${recentRows.map((w) => `
+                  <tr>
+                    <td>${esc(w.date || '—')}</td>
+                    <td><strong>${w.kg}</strong></td>
+                    <td>${w.bfPct !== null && w.bfPct !== undefined ? `${w.bfPct}%` : '—'}</td>
+                    <td>${w.muscleKg !== null && w.muscleKg !== undefined ? `${w.muscleKg}` : '—'}</td>
+                    <td>${w.visceralFat !== null && w.visceralFat !== undefined ? w.visceralFat : '—'}</td>
+                    <td>${w.waterPct !== null && w.waterPct !== undefined ? `${w.waterPct}%` : '—'}</td>
+                    <td>${w.waistCm !== null && w.waistCm !== undefined ? `${w.waistCm}` : '—'}</td>
+                    <td><button class="btn btn-outline btn-xs" data-del-weight="${esc(w.date)}" type="button" title="Apagar">✕</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      ` : ''}
     </section>
 
     <section class="card">
@@ -2041,33 +2224,81 @@ function bindViewEvents() {
   }
 
   // PROGRESSO events
+  const recalibrateFromWeights = () => {
+    if (!APP.state.weights.length) return null;
+    const init = initialTargetsFromRenpho(APP.state.weights, { heightCm: 165, age: 31, sex: 'male', pal: 1.50, deficitKcal: 350 });
+    APP.state.targetKcal = init.targetKcal;
+    APP.state.tdeeEst = init.tdeeEst;
+    APP.state.ffmKg = init.ffmKg;
+    APP.state.proteinG = init.proteinG;
+    APP.state.proteinLowFloorG = init.proteinLowAppetiteFloorG;
+    APP.state.fatG = init.fatG;
+    APP.state.carbsG = init.carbsG;
+    APP.state.blendRule = init.blendRule;
+    return init;
+  };
+
   const csvInput = main.querySelector('#renpho-csv-input');
   if (csvInput) {
     csvInput.onchange = async (ev) => {
-      const file = ev.target.files?.[0];
-      if (!file) return;
-      const text = await file.text();
-      const rows = parseRenphoCsv(text);
-      if (!rows.length) { toast('Não foi possível ler medições desse CSV.'); return; }
-      APP.state.weights = rows;
-      const init = initialTargetsFromRenpho(rows, { heightCm: 165, age: 31, sex: 'male', pal: 1.50, deficitKcal: 350 });
-      APP.state.targetKcal = init.targetKcal;
-      APP.state.tdeeEst = init.tdeeEst;
-      APP.state.ffmKg = init.ffmKg;
-      APP.state.proteinG = init.proteinG;
-      APP.state.proteinLowFloorG = init.proteinLowAppetiteFloorG;
-      APP.state.fatG = init.fatG;
-      APP.state.carbsG = init.carbsG;
-      APP.state.blendRule = init.blendRule;
+      const files = Array.from(ev.target.files || []);
+      if (!files.length) return;
+      const incomingAll = [];
+      const texts = [];
+      for (const file of files) {
+        const text = await file.text();
+        texts.push(text);
+        const rows = parseRenphoCsv(text);
+        incomingAll.push(...rows);
+      }
+      if (!incomingAll.length) {
+        toast('Não foi possível ler medições desse CSV. Verifica se exportaste da app RENPHO Health.');
+        return;
+      }
+      const res = mergeWeightHistory(APP.state.weights, incomingAll);
+      APP.state.weights = res.merged;
+      const init = recalibrateFromWeights();
       await saveState();
       const cfg = await getSyncConfig();
       if (cfg.webAppUrl && cfg.appToken && validateGasUrl(cfg.webAppUrl).ok && navigator.onLine) {
-        postGas('importRenphoCsv', { csvText: text }).catch(() => {});
+        for (const t of texts) {
+          postGas('importRenphoCsv', { csvText: t }).catch(() => {});
+        }
       }
-      toast(`Importadas ${rows.length} pesagens RENPHO! Meta calibrada: ${init.targetKcal} kcal.`);
+      const parts = [];
+      if (res.added) parts.push(`+${res.added} nova${res.added === 1 ? '' : 's'}`);
+      if (res.updated) parts.push(`${res.updated} enriquecida${res.updated === 1 ? '' : 's'}`);
+      if (!parts.length) parts.push(`${res.skipped} já existente${res.skipped === 1 ? '' : 's'}`);
+      toast(`✓ RENPHO unido (${parts.join(', ')}) · Total: ${res.merged.length} dias · Meta: ${init?.targetKcal || APP.state.targetKcal} kcal.`);
+      ev.target.value = '';
       render();
     };
   }
+
+  const btnApplyBc = main.querySelector('#btn-apply-bc-adjust');
+  if (btnApplyBc) {
+    btnApplyBc.onclick = async () => {
+      const nextKcal = Number(btnApplyBc.dataset.nextKcal);
+      if (!Number.isFinite(nextKcal) || nextKcal < 1500) return;
+      APP.state.targetKcal = nextKcal;
+      APP.state.fatG = Math.max(45, Math.round((nextKcal * 0.25) / 9));
+      APP.state.carbsG = Math.max(80, Math.round((nextKcal - APP.state.proteinG * 4 - APP.state.fatG * 9) / 4));
+      await saveState();
+      toast(`✓ Meta ajustada para ${nextKcal} kcal (${APP.state.proteinG}g P · ${APP.state.carbsG}g HC · ${APP.state.fatG}g G).`);
+      render();
+    };
+  }
+
+  main.querySelectorAll('[data-del-weight]').forEach((b) => {
+    b.onclick = async () => {
+      const d = b.dataset.delWeight;
+      APP.state.weights = APP.state.weights.filter((w) => w.date !== d);
+      if (APP.state.weights.length) recalibrateFromWeights();
+      await saveState();
+      toast(`Pesagem de ${d} removida.`);
+      render();
+    };
+  });
 
   const btnLogW = main.querySelector('#btn-log-weight');
   if (btnLogW) {
@@ -2075,13 +2306,16 @@ function bindViewEvents() {
       const kg = parseFloat(main.querySelector('#in-weight').value);
       const bfPct = parseFloat(main.querySelector('#in-bf').value) || null;
       const waistCm = parseFloat(main.querySelector('#in-waist').value) || null;
-      if (!kg || kg < 35 || kg > 200) { toast('Introduz um peso válido.'); return; }
+      if (!kg || kg < 35 || kg > 220) { toast('Introduz um peso válido.'); return; }
       const d = TODAY_ISO();
-      const row = { date: d, day: Math.floor(Date.parse(d) / 86400000), kg, bfPct, waistCm };
-      APP.state.weights.push(row);
+      const [y, m, dd] = d.split('-').map(Number);
+      const row = { date: d, day: Math.floor(Date.UTC(y, m - 1, dd) / 86400000), kg, bfPct, waistCm, source: 'pwa' };
+      const res = mergeWeightHistory(APP.state.weights, [row]);
+      APP.state.weights = res.merged;
+      recalibrateFromWeights();
       await saveState();
-      await queueAndTrySync('weight', { ...row, source: 'pwa' });
-      toast(`Peso registado: ${kg} kg`);
+      await queueAndTrySync('weight', row);
+      toast(`✓ Registo guardado (${kg} kg${waistCm ? ` · ${waistCm} cm cintura` : ''}) sem apagar histórico.`);
       render();
     };
   }
@@ -2325,7 +2559,7 @@ async function doFullSync() {
     if (typeof boot.todayAutoSteps === 'number' && boot.todayAutoSteps > 0) APP.state.todayAutoSteps = boot.todayAutoSteps;
     if (Array.isArray(boot.pantryIds) && boot.pantryIds.length) APP.state.pantryIds = boot.pantryIds;
     if (Array.isArray(boot.weights) && boot.weights.length) {
-      APP.state.weights = boot.weights.map((w, i) => ({ ...w, day: Math.floor(Date.parse(w.date) / 86400000) || i }));
+      APP.state.weights = mergeWeightHistory(APP.state.weights, boot.weights.map((w) => ({ ...w, source: 'sheet' }))).merged;
     }
     await saveState();
     await updateSyncBadge();

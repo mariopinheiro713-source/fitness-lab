@@ -36,10 +36,14 @@ export function initialTargetsFromRenpho(readings, profile) {
     const bfVals = recent.filter(r => typeof r.bfPct === 'number' && r.bfPct > 5 && r.bfPct < 55).map(r => r.bfPct);
     const rawMedBf = bfVals.length ? median(bfVals) : null;
 
-    // Reject obvious outliers (>1.5 kg or >3.0 pp from median)
+    // Reject obvious outliers (>1.5 kg, >3.0 pp BF, or >2.5 pp water hydration spike from median)
+    const waterVals = recent.filter(r => typeof r.waterPct === 'number' && r.waterPct > 35 && r.waterPct < 80).map(r => r.waterPct);
+    const rawMedWater = waterVals.length >= 3 ? median(waterVals) : null;
+
     const clean = recent.filter(r => {
       if (Math.abs(r.kg - rawMedW) > 1.5) return false;
       if (rawMedBf !== null && typeof r.bfPct === 'number' && Math.abs(r.bfPct - rawMedBf) > 3.0) return false;
+      if (rawMedWater !== null && typeof r.waterPct === 'number' && Math.abs(r.waterPct - rawMedWater) > 2.5) return false;
       return true;
     });
 
@@ -89,7 +93,11 @@ export function initialTargetsFromRenpho(readings, profile) {
   const floorKcal = Math.max(1500, Math.round(rmrMsj), eaFloorKcal);
   const targetKcal = Math.max(floorKcal, roundTo(tdeeEst - cappedDeficit, 10));
 
-  const proteinG = Math.round(weightKg * 2.03); // ~140 g at 69 kg
+  // Anchor protein to FFM when clean BIA is validated (Helms 2014: 2.3-2.6 g/kg FFM), bounded to 1.95-2.20 g/kg BW
+  const ffmAnchoredProt = (rmrKm !== null && usedReadings >= 5)
+    ? Math.round(ffmKg * 2.50)
+    : Math.round(weightKg * 2.03);
+  const proteinG = Math.min(Math.round(weightKg * 2.20), Math.max(Math.round(weightKg * 1.95), ffmAnchoredProt));
   const proteinLowAppetiteFloorG = Math.round(weightKg * 1.60); // ~110 g (Morton 2018)
   const proteinEmergencyFloorG = Math.round(weightKg * 1.45); // ~100 g
   const fatG = Math.max(45, Math.round((targetKcal * 0.25) / 9)); // ~55 g; strict floor 45 g (Whittaker & Wu 2021)
@@ -141,7 +149,7 @@ export function computeGapAwareEWMA(weights, tauDays = 9.5, maxJumpKg = 2.5) {
       trend = alpha * kg + (1 - alpha) * trend;
       prevDay = day;
     }
-    out.push({ day, kg, trend: Number(trend.toFixed(3)) });
+    out.push({ ...sorted[i], day, kg, trend: Number(trend.toFixed(3)) });
   }
   return out;
 }
@@ -1080,51 +1088,522 @@ export function evaluateTriggers(metrics) {
   };
 }
 
+function splitCsvLine(line, delim) {
+  const out = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delim && !inQuotes) {
+      out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function normalizeHeader(h) {
+  return String(h || '')
+    .replace(/^\uFEFF/, '')
+    .replace(/^"|"$/g, '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function parseMetricNumber(raw) {
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).trim();
+  if (!s || s === '--' || s === '-' || /^n\/?a$/i.test(s)) return null;
+  // Normalize EU decimal comma when no dot is present (e.g. "69,2 kg" -> "69.2")
+  const cleaned = s.includes(',') && !s.includes('.')
+    ? s.replace(',', '.')
+    : s.replace(/,(?=\d{3}\b)/g, '');
+  const m = cleaned.match(/-?\d+(?:\.\d+)?/);
+  if (!m) return null;
+  const n = parseFloat(m[0]);
+  return Number.isFinite(n) ? n : null;
+}
+
+const MONTH_MAP = {
+  jan: 1, janeiro: 1, january: 1,
+  feb: 2, fev: 2, fevereiro: 2, february: 2,
+  mar: 3, marco: 3, march: 3,
+  apr: 4, abr: 4, abril: 4, april: 4,
+  may: 5, mai: 5, maio: 5,
+  jun: 6, junho: 6, june: 6,
+  jul: 7, julho: 7, july: 7,
+  aug: 8, ago: 8, agosto: 8, august: 8,
+  sep: 9, sept: 9, set: 9, setembro: 9, september: 9,
+  oct: 10, out: 10, outubro: 10, october: 10,
+  nov: 11, novembro: 11, november: 11,
+  dec: 12, dez: 12, dezembro: 12, december: 12
+};
+
+function parseTimeMinutes(str) {
+  const m = String(str || '').match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?/i);
+  if (!m) return null;
+  let hh = parseInt(m[1], 10);
+  const mm = parseInt(m[2], 10);
+  const ampm = (m[4] || '').toLowerCase();
+  if (ampm === 'pm' && hh < 12) hh += 12;
+  if (ampm === 'am' && hh === 12) hh = 0;
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  return hh * 60 + mm;
+}
+
+function parseRenphoDate(rawDate, rawTime = '') {
+  const combined = `${String(rawDate || '').trim()} ${String(rawTime || '').trim()}`.trim();
+  if (!combined) return null;
+  const norm = combined.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const timeMin = parseTimeMinutes(norm);
+
+  let y = null, mo = null, d = null;
+
+  // 1) ISO / YYYY-MM-DD or YYYY/MM/DD or YYYY.MM.DD
+  let m = norm.match(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+  if (m) {
+    y = parseInt(m[1], 10);
+    mo = parseInt(m[2], 10);
+    d = parseInt(m[3], 10);
+  }
+
+  // 2) DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY (EU default; flips if 2nd part > 12)
+  if (!y) {
+    m = norm.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/);
+    if (m) {
+      let a = parseInt(m[1], 10);
+      let b = parseInt(m[2], 10);
+      y = parseInt(m[3], 10);
+      if (y < 100) y += 2000;
+      if (b > 12 && a <= 12) {
+        mo = a; d = b; // clearly MM/DD/YYYY
+      } else {
+        d = a; mo = b; // European DD/MM/YYYY
+      }
+    }
+  }
+
+  // 3) Month name formats: "Dec 2, 2026" or "2 dez 2026" or "02 dez. 2026"
+  if (!y) {
+    const lower = norm.toLowerCase().replace(/\./g, ' ');
+    let m1 = lower.match(/\b([a-z]{3,10})\s+(\d{1,2}),?\s+(\d{4})\b/);
+    if (m1 && MONTH_MAP[m1[1]]) {
+      mo = MONTH_MAP[m1[1]]; d = parseInt(m1[2], 10); y = parseInt(m1[3], 10);
+    } else {
+      let m2 = lower.match(/\b(\d{1,2})\s+(?:de\s+)?([a-z]{3,10})\s+(?:de\s+)?(\d{4})\b/);
+      if (m2 && MONTH_MAP[m2[2]]) {
+        d = parseInt(m2[1], 10); mo = MONTH_MAP[m2[2]]; y = parseInt(m2[3], 10);
+      }
+    }
+  }
+
+  // 4) Fallback Date.parse
+  if (!y) {
+    const ts = Date.parse(combined);
+    if (Number.isFinite(ts)) {
+      const dt = new Date(ts);
+      y = dt.getUTCFullYear(); mo = dt.getUTCMonth() + 1; d = dt.getUTCDate();
+    }
+  }
+
+  if (!y || !mo || !d || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const isoDate = `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const day = Math.floor(Date.UTC(y, mo - 1, d) / 86400000);
+  const hhmm = timeMin !== null
+    ? `${String(Math.floor(timeMin / 60)).padStart(2, '0')}:${String(timeMin % 60).padStart(2, '0')}`
+    : null;
+  return { date: isoDate, day, timeMin, measuredAt: hhmm ? `${isoDate} ${hhmm}` : isoDate };
+}
+
 /**
- * 9. Renpho Health CSV Parser (supports standard Renpho Health export headers in EN/PT)
+ * 9. Renpho Health CSV Parser (full 13-metric EN/PT RFC-4180 parser)
  */
 export function parseRenphoCsv(csvText) {
-  const lines = String(csvText || '').trim().split(/\r?\n/).filter(Boolean);
+  const cleanText = String(csvText || '').replace(/^\uFEFF/, '').trim();
+  const lines = cleanText.split(/\r?\n/).filter((l) => l.trim().length > 0);
   if (lines.length < 2) return [];
-  const delim = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
-  const headers = lines[0].split(delim).map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
 
-  const findCol = (patterns) => headers.findIndex(h => patterns.some(p => h.includes(p)));
-  const dateCol = findCol(['time of measurement', 'date', 'data', 'timestamp']);
-  const weightCol = findCol(['weight', 'peso']);
-  const bfCol = findCol(['body fat', 'gordura', 'bf%']);
-  const muscleCol = findCol(['muscle', 'músculo', 'muscular']);
-  const bmrCol = findCol(['bmr', 'basal']);
+  // Detect delimiter outside quotes
+  const headerLine = lines[0];
+  const commaCount = splitCsvLine(headerLine, ',').length;
+  const semiCount = splitCsvLine(headerLine, ';').length;
+  const delim = semiCount > commaCount ? ';' : ',';
+  const rawHeaders = splitCsvLine(headerLine, delim);
+  const headers = rawHeaders.map(normalizeHeader);
+
+  const findCol = (patterns, exclude = []) => headers.findIndex((h) =>
+    patterns.some((p) => h.includes(p)) && !exclude.some((ex) => h.includes(ex))
+  );
+
+  const dateCol = findCol(['time of measurement', 'hora da medicao', 'data da medicao', 'tempo de medicao', 'timestamp', 'date', 'data']);
+  const timeCol = findCol(['time', 'hora'], ['time of measurement', 'hora da medicao', 'tempo de medicao', 'timestamp', 'date', 'data']);
+  const weightCol = findCol(['weight', 'peso'], ['fat-free', 'fat free', 'sem gordura', 'ideal', 'alvo', 'target', 'lean']);
+  const bmiCol = findCol(['bmi', 'imc']);
+  const bfCol = findCol(['body fat', 'gordura corporal', 'bf%', 'fat rate', 'percentagem de gordura'], ['subcut', 'visceral', 'fat-free', 'fat free', 'sem gordura', 'mass', 'massa gorda (kg)']);
+  const ffmCol = findCol(['fat-free', 'fat free', 'sem gordura', 'lean body', 'massa magra']);
+  const subcutCol = findCol(['subcutaneous', 'subcutan']);
+  const visceralCol = findCol(['visceral']);
+  const waterCol = findCol(['body water', 'agua corporal', 'water', 'agua']);
+  const skelMuscleCol = findCol(['skeletal muscle', 'musculo esqueletic', 'musculatura esqueletic']);
+  const muscleMassCol = findCol(['muscle mass', 'massa muscular', 'muscle(kg)', 'musculo(kg)'], ['skeletal', 'esqueletic', 'rate', '%']);
+  const boneCol = findCol(['bone mass', 'massa ossea', 'bone', 'ossea']);
+  const proteinCol = findCol(['protein', 'proteina']);
+  const bmrCol = findCol(['bmr', 'tmb', 'basal', 'metabolismo basal']);
+  const metAgeCol = findCol(['metabolic age', 'body age', 'idade metabolica', 'idade corporal']);
+  const waistCol = findCol(['waist', 'cintura']);
 
   if (weightCol < 0) return [];
+  const headerIsLb = /\b(lb|lbs)\b/i.test(rawHeaders[weightCol] || '');
+  const ffmHeaderIsLb = ffmCol >= 0 && /\b(lb|lbs)\b/i.test(rawHeaders[ffmCol] || '');
+  const muscleHeaderIsLb = muscleMassCol >= 0 && /\b(lb|lbs)\b/i.test(rawHeaders[muscleMassCol] || '');
+  const boneHeaderIsLb = boneCol >= 0 && /\b(lb|lbs)\b/i.test(rawHeaders[boneCol] || '');
 
-  const rows = [];
+  const toKg = (val, rawCell, hdrLb) => {
+    if (val === null) return null;
+    const isLb = hdrLb || /\b(lb|lbs)\b/i.test(String(rawCell || ''));
+    return Number((isLb ? val * 0.45359237 : val).toFixed(2));
+  };
+
+  const parsedRows = [];
   for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i].split(delim).map(c => c.replace(/^"|"$/g, '').trim());
-    const wRaw = (cols[weightCol] || '').replace(',', '.').replace(/[^0-9.]/g, '');
-    const kg = parseFloat(wRaw);
-    if (!Number.isFinite(kg) || kg < 35 || kg > 200) continue;
+    const cols = splitCsvLine(lines[i], delim);
+    const kg = toKg(parseMetricNumber(cols[weightCol]), cols[weightCol], headerIsLb);
+    if (kg === null || kg < 35 || kg > 220) continue;
 
-    const bfRaw = bfCol >= 0 ? (cols[bfCol] || '').replace(',', '.').replace(/[^0-9.]/g, '') : '';
-    const bfPct = bfRaw ? parseFloat(bfRaw) : null;
-    const muscleRaw = muscleCol >= 0 ? (cols[muscleCol] || '').replace(',', '.').replace(/[^0-9.]/g, '') : '';
-    const bmrRaw = bmrCol >= 0 ? (cols[bmrCol] || '').replace(',', '.').replace(/[^0-9.]/g, '') : '';
+    const dt = parseRenphoDate(dateCol >= 0 ? cols[dateCol] : '', timeCol >= 0 ? cols[timeCol] : '');
+    if (!dt) continue;
 
-    const rawDate = dateCol >= 0 ? cols[dateCol] : '';
-    const parsedDate = Date.parse(rawDate);
-    const isoDate = Number.isFinite(parsedDate)
-      ? new Date(parsedDate).toISOString().slice(0, 10)
-      : rawDate.slice(0, 10);
+    const bmi = bmiCol >= 0 ? parseMetricNumber(cols[bmiCol]) : null;
+    const bfPct = bfCol >= 0 ? parseMetricNumber(cols[bfCol]) : null;
+    const ffmRaw = ffmCol >= 0 ? toKg(parseMetricNumber(cols[ffmCol]), cols[ffmCol], ffmHeaderIsLb) : null;
+    const subcutFatPct = subcutCol >= 0 ? parseMetricNumber(cols[subcutCol]) : null;
+    const visceralFat = visceralCol >= 0 ? parseMetricNumber(cols[visceralCol]) : null;
+    const waterPct = waterCol >= 0 ? parseMetricNumber(cols[waterCol]) : null;
+    const skeletalMusclePct = skelMuscleCol >= 0 ? parseMetricNumber(cols[skelMuscleCol]) : null;
+    const muscleKg = muscleMassCol >= 0 ? toKg(parseMetricNumber(cols[muscleMassCol]), cols[muscleMassCol], muscleHeaderIsLb) : null;
+    const boneKg = boneCol >= 0 ? toKg(parseMetricNumber(cols[boneCol]), cols[boneCol], boneHeaderIsLb) : null;
+    const proteinPct = proteinCol >= 0 ? parseMetricNumber(cols[proteinCol]) : null;
+    const bmrScale = bmrCol >= 0 ? parseMetricNumber(cols[bmrCol]) : null;
+    const metabolicAge = metAgeCol >= 0 ? parseMetricNumber(cols[metAgeCol]) : null;
+    const waistCm = waistCol >= 0 ? parseMetricNumber(cols[waistCol]) : null;
 
-    rows.push({
-      date: isoDate,
-      day: Number.isFinite(parsedDate) ? Math.floor(parsedDate / 86400000) : i,
-      kg: Number(kg.toFixed(2)),
-      bfPct: Number.isFinite(bfPct) ? Number(bfPct.toFixed(1)) : null,
-      muscleKg: muscleRaw && Number.isFinite(parseFloat(muscleRaw)) ? Number(parseFloat(muscleRaw).toFixed(2)) : null,
-      bmrScale: bmrRaw && Number.isFinite(parseFloat(bmrRaw)) ? Math.round(parseFloat(bmrRaw)) : null
+    const validBf = bfPct !== null && bfPct > 3 && bfPct < 60 ? Number(bfPct.toFixed(1)) : null;
+    const ffmKg = ffmRaw !== null && ffmRaw > 25 && ffmRaw < kg
+      ? ffmRaw
+      : (validBf !== null ? Number((kg * (1 - validBf / 100)).toFixed(2)) : null);
+
+    parsedRows.push({
+      date: dt.date,
+      day: dt.day,
+      measuredAt: dt.measuredAt,
+      timeMin: dt.timeMin,
+      kg,
+      bmi: bmi !== null && bmi > 10 && bmi < 60 ? Number(bmi.toFixed(1)) : null,
+      bfPct: validBf,
+      ffmKg,
+      subcutFatPct: subcutFatPct !== null && subcutFatPct > 2 && subcutFatPct < 60 ? Number(subcutFatPct.toFixed(1)) : null,
+      visceralFat: visceralFat !== null && visceralFat >= 1 && visceralFat <= 60 ? Number(visceralFat.toFixed(1)) : null,
+      waterPct: waterPct !== null && waterPct > 30 && waterPct < 85 ? Number(waterPct.toFixed(1)) : null,
+      skeletalMusclePct: skeletalMusclePct !== null && skeletalMusclePct > 15 && skeletalMusclePct < 75 ? Number(skeletalMusclePct.toFixed(1)) : null,
+      muscleKg: muscleKg !== null && muscleKg > 15 && muscleKg < kg ? muscleKg : null,
+      boneKg: boneKg !== null && boneKg > 1 && boneKg < 8 ? Number(boneKg.toFixed(2)) : null,
+      proteinPct: proteinPct !== null && proteinPct > 5 && proteinPct < 35 ? Number(proteinPct.toFixed(1)) : null,
+      bmrScale: bmrScale !== null && bmrScale > 700 && bmrScale < 4500 ? Math.round(bmrScale) : null,
+      metabolicAge: metabolicAge !== null && metabolicAge >= 12 && metabolicAge <= 99 ? Math.round(metabolicAge) : null,
+      waistCm: waistCm !== null && waistCm > 45 && waistCm < 180 ? Number(waistCm.toFixed(1)) : null,
+      source: 'renpho_csv'
     });
   }
 
-  return rows.sort((a, b) => a.day - b.day);
+  return mergeWeightHistory([], parsedRows).merged;
 }
+
+const BIA_FIELDS = [
+  'bmi', 'bfPct', 'ffmKg', 'subcutFatPct', 'visceralFat', 'waterPct',
+  'skeletalMusclePct', 'muscleKg', 'boneKg', 'proteinPct', 'bmrScale', 'metabolicAge'
+];
+
+function countBiaFields(row) {
+  let c = 0;
+  for (const f of BIA_FIELDS) {
+    if (typeof row[f] === 'number' && Number.isFinite(row[f])) c++;
+  }
+  return c;
+}
+
+function normalizeWeightRow(r) {
+  if (!r || typeof r.kg !== 'number' || !Number.isFinite(r.kg) || r.kg < 35 || r.kg > 220) return null;
+  let date = r.date ? String(r.date).slice(0, 10) : null;
+  let day = typeof r.day === 'number' && Number.isFinite(r.day) ? Math.floor(r.day) : null;
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const [y, m, d] = date.split('-').map(Number);
+    day = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  } else if (day !== null) {
+    date = new Date(day * 86400000).toISOString().slice(0, 10);
+  } else {
+    return null;
+  }
+  const ffmKg = (typeof r.ffmKg === 'number' && Number.isFinite(r.ffmKg))
+    ? Number(r.ffmKg.toFixed(2))
+    : (typeof r.bfPct === 'number' && Number.isFinite(r.bfPct) ? Number((r.kg * (1 - r.bfPct / 100)).toFixed(2)) : null);
+  return {
+    ...r,
+    date,
+    day,
+    kg: Number(r.kg.toFixed(2)),
+    ffmKg
+  };
+}
+
+/**
+ * 10. Lossless Weight History Merger (never overwrites past dates, deduplicates by date, preserves manual waist + BIA metrics)
+ */
+export function mergeWeightHistory(existing = [], incoming = []) {
+  const byDate = new Map();
+  let added = 0;
+  let updated = 0;
+  let skipped = 0;
+
+  for (const raw of existing || []) {
+    const r = normalizeWeightRow(raw);
+    if (!r) continue;
+    byDate.set(r.date, r);
+  }
+
+  for (const raw of incoming || []) {
+    const inc = normalizeWeightRow(raw);
+    if (!inc) continue;
+    const prev = byDate.get(inc.date);
+    if (!prev) {
+      byDate.set(inc.date, inc);
+      added++;
+      continue;
+    }
+
+    const prevBia = countBiaFields(prev);
+    const incBia = countBiaFields(inc);
+
+    // Choose primary weigh-in on same date:
+    // - Manual PWA entry explicitly logged by user updates kg/waist while preserving BIA
+    // - Richer BIA reading (Renpho CSV) enriches weight-only entry
+    // - Between two Renpho readings on the same day, prefer earliest fasted morning reading (best BIA stability)
+    const preferIncomingCore =
+      inc.source === 'pwa' ||
+      (incBia > prevBia) ||
+      (incBia === prevBia && typeof inc.timeMin === 'number' && typeof prev.timeMin === 'number' && inc.timeMin < prev.timeMin);
+
+    const base = preferIncomingCore ? { ...prev, ...inc } : { ...inc, ...prev };
+
+    // Always preserve non-null metrics from both records so no field (e.g. waistCm or visceralFat) is ever wiped out
+    for (const key of [...BIA_FIELDS, 'waistCm', 'measuredAt', 'timeMin']) {
+      const pVal = prev[key];
+      const iVal = inc[key];
+      if (preferIncomingCore) {
+        base[key] = (iVal !== null && iVal !== undefined) ? iVal : (pVal !== null && pVal !== undefined ? pVal : null);
+      } else {
+        base[key] = (pVal !== null && pVal !== undefined) ? pVal : (iVal !== null && iVal !== undefined ? iVal : null);
+      }
+    }
+    if (base.ffmKg === null && typeof base.bfPct === 'number') {
+      base.ffmKg = Number((base.kg * (1 - base.bfPct / 100)).toFixed(2));
+    }
+
+    const compareKeys = ['date', 'day', 'kg', 'waistCm', 'measuredAt', 'timeMin', ...BIA_FIELDS];
+    const changed = compareKeys.some((k) => (prev[k] ?? null) !== (base[k] ?? null));
+    if (changed) {
+      byDate.set(inc.date, base);
+      updated++;
+    } else {
+      skipped++;
+    }
+  }
+
+  const merged = Array.from(byDate.values()).sort((a, b) => a.day - b.day);
+  return { merged, added, updated, skipped };
+}
+
+/**
+ * 11. Clinical Multi-Metric Body Composition Analyzer (RENPHO BIA + EWMA + Sports-Science Guards)
+ * Grounded in Siedler et al. (2023), Helms et al. (2014), Morton (2018), ACE/ACSM reference ranges,
+ * and BIA hydration-sensitivity validation literature.
+ */
+export function analyzeBodyComposition(weights = [], profile = {}) {
+  const { heightCm = 165, age = 31, sex = 'male', targetKcal = 1920 } = profile;
+  const ewma = computeGapAwareEWMA(weights);
+  if (!ewma.length) return null;
+
+  const latest = ewma[ewma.length - 1];
+  const first = ewma[0];
+  const spanDays = Math.max(0, latest.day - first.day);
+  const heightM = heightCm / 100;
+
+  // Unbiased weekly rate via OLS on spike-filtered daily weights over last 21 days (no EWMA phase lag)
+  const cutoff21 = latest.day - 21;
+  const recent21 = ewma.filter((p) => p.day >= cutoff21);
+  const ratePoints = recent21.length >= 4 && (recent21[recent21.length - 1].day - recent21[0].day) >= 6
+    ? recent21.map((p) => ({ day: p.day, kg: p.kg }))
+    : (ewma.length >= 3 && spanDays >= 6 ? ewma.map((p) => ({ day: p.day, kg: p.kg })) : []);
+  const slopeDay = ratePoints.length >= 3 ? olsSlopeKgPerDay(ratePoints) : null;
+  const weeklyRateKg = slopeDay !== null ? Number((slopeDay * 7).toFixed(2)) : null;
+  const weeklyRatePct = weeklyRateKg !== null ? Number(((weeklyRateKg / latest.trend) * 100).toFixed(2)) : null;
+
+  // Helper: compare first-half vs recent smoothed median for noisy BIA metrics (direction over time, never single-day noise)
+  const metricTrend = (field) => {
+    const vals = ewma.filter((p) => typeof p[field] === 'number' && Number.isFinite(p[field]));
+    if (!vals.length) return { latest: null, delta: null, baseline: null, count: 0 };
+    const latestVal = vals[vals.length - 1][field];
+    if (vals.length < 2) return { latest: latestVal, delta: null, baseline: latestVal, count: 1 };
+    const split = Math.max(1, Math.floor(vals.length / 2));
+    const earlyMed = median(vals.slice(0, Math.min(5, split)).map((p) => p[field]));
+    const recentMed = median(vals.slice(-Math.min(5, vals.length - split)).map((p) => p[field]));
+    return {
+      latest: latestVal,
+      recentMed: Number(recentMed.toFixed(2)),
+      baseline: Number(earlyMed.toFixed(2)),
+      delta: Number((recentMed - earlyMed).toFixed(2)),
+      count: vals.length
+    };
+  };
+
+  const bf = metricTrend('bfPct');
+  const ffm = metricTrend('ffmKg');
+  const muscle = metricTrend('muscleKg');
+  const skel = metricTrend('skeletalMusclePct');
+  const visceral = metricTrend('visceralFat');
+  const subcut = metricTrend('subcutFatPct');
+  const water = metricTrend('waterPct');
+  const bone = metricTrend('boneKg');
+  const protein = metricTrend('proteinPct');
+  const waist = metricTrend('waistCm');
+
+  const fatKgLatest = bf.latest !== null ? Number((latest.kg * (bf.latest / 100)).toFixed(2)) : null;
+  const ffmLatest = ffm.latest !== null ? ffm.latest : (fatKgLatest !== null ? Number((latest.kg - fatKgLatest).toFixed(2)) : null);
+  const bmiLatest = latest.bmi !== null && latest.bmi !== undefined
+    ? latest.bmi
+    : Number((latest.kg / (heightM * heightM)).toFixed(1));
+  const ffmi = ffmLatest !== null ? Number((ffmLatest / (heightM * heightM)).toFixed(1)) : null;
+  const nFfmi = ffmi !== null ? Number((ffmi + 6.1 * (1.80 - heightM)).toFixed(1)) : null;
+
+  // Hydration calibration check (body water is the primary physical BIA signal)
+  const waterMed14 = water.count >= 3
+    ? median(ewma.slice(-14).filter((p) => typeof p.waterPct === 'number').map((p) => p.waterPct))
+    : null;
+  const waterShift = (water.latest !== null && waterMed14 !== null)
+    ? Number((water.latest - waterMed14).toFixed(1))
+    : null;
+  const hydrationFlag =
+    (water.latest !== null && water.latest < 50)
+      ? { level: 'warn', text: `Água corporal baixa (${water.latest}% < 50%): possível desidratação — % gordura pode parecer artificialmente mais alta hoje.` }
+      : (waterShift !== null && Math.abs(waterShift) >= 2.0)
+        ? { level: 'info', text: `Oscilação hídrica (${waterShift > 0 ? '+' : ''}${waterShift} pp vs média): variações de peso/BIA hoje refletem sobretudo água/glicogénio.` }
+        : null;
+
+  // Clinical status badges (ACE/ACSM adult male 30-39 reference)
+  const bfZone = bf.latest === null ? null
+    : sex === 'male'
+      ? (bf.latest < 14 ? { label: 'Atlética', tone: 'good' } : bf.latest < 18 ? { label: 'Fitness', tone: 'good' } : bf.latest < 25 ? { label: 'Saudável', tone: 'neutral' } : { label: 'Acima do ideal', tone: 'warn' })
+      : (bf.latest < 21 ? { label: 'Atlética', tone: 'good' } : bf.latest < 25 ? { label: 'Fitness', tone: 'good' } : bf.latest < 32 ? { label: 'Saudável', tone: 'neutral' } : { label: 'Acima do ideal', tone: 'warn' });
+
+  const visceralZone = visceral.latest === null ? null
+    : (visceral.latest <= 9 ? { label: 'Saudável (1–9)', tone: 'good' } : visceral.latest <= 14 ? { label: 'Atenção (10–14)', tone: 'warn' } : { label: 'Elevada (≥15)', tone: 'bad' });
+
+  const waterZone = water.latest === null ? null
+    : (water.latest < 50 ? { label: 'Baixa (<50%)', tone: 'warn' } : water.latest <= 65 ? { label: 'Ótima (50–65%)', tone: 'good' } : { label: 'Elevada (>65%)', tone: 'info' });
+
+  const ffmiZone = nFfmi === null ? null
+    : (nFfmi < 18 ? { label: 'Base', tone: 'neutral' } : nFfmi < 20 ? { label: 'Médio-Bom', tone: 'good' } : nFfmi < 22 ? { label: 'Atlético', tone: 'good' } : { label: 'Avançado', tone: 'good' });
+
+  // Evidence-based coaching diagnosis & actionable calorie adjustment
+  const eaFloorKcal = Math.max(1500, Math.round(30 * (ffmLatest || latest.kg * 0.79) + 143));
+  let status = 'calibrating';
+  let headline = 'A construir linha de base';
+  let summary = `Tens ${ewma.length} ${ewma.length === 1 ? 'pesagem' : 'pesagens'} registadas. Com 7–14 dias de histórico em jejum o motor ajusta calorias pela tendência real.`;
+  let recommendedDeltaKcal = 0;
+  let recompActive = false;
+  const signals = [];
+
+  if (hydrationFlag) signals.push(hydrationFlag.text);
+  if (visceral.latest !== null && visceral.latest >= 10) {
+    signals.push(`Gordura visceral em ${visceral.latest} (ideal ≤9): priorizar 8 000–10 000 passos/dia, sono ≥7h e fibra (≥25–30 g/dia).`);
+  }
+
+  if (weeklyRateKg !== null && spanDays >= 10 && ewma.length >= 5) {
+    const bfDropping = bf.delta !== null && bf.delta <= -0.4;
+    const ffmStableOrUp = (ffm.delta !== null && ffm.delta >= -0.25) || (muscle.delta !== null && muscle.delta >= -0.2);
+    const waistDropping = waist.delta !== null && waist.delta <= -0.8;
+
+    if (weeklyRatePct <= -1.05 || (weeklyRateKg <= -0.75 && ffm.delta !== null && ffm.delta <= -0.5)) {
+      status = 'too_fast';
+      headline = 'Perda demasiado rápida — proteger massa muscular';
+      recommendedDeltaKcal = 100;
+      summary = `Tendência a ${weeklyRateKg} kg/sem (${weeklyRatePct}%/sem). Acima de 1%/sem aumenta o risco de perda muscular — recomenda-se +100 kcal (hidratos) mantendo a proteína alta.`;
+    } else if (Math.abs(weeklyRateKg) < 0.15 && (bfDropping || waistDropping || (ffm.delta !== null && ffm.delta >= 0.35))) {
+      status = 'recomp';
+      recompActive = true;
+      headline = 'Recomposição corporal ativa (não cortar calorias)';
+      recommendedDeltaKcal = 0;
+      summary = `Peso estável (${weeklyRateKg >= 0 ? '+' : ''}${weeklyRateKg} kg/sem) enquanto a composição melhora${bfDropping ? ` (%MG ${bf.delta} pp)` : ''}${ffm.delta !== null && ffm.delta > 0 ? ` · massa magra +${ffm.delta} kg` : ''}. Mantém as ${targetKcal} kcal atuais.`;
+    } else if (weeklyRatePct <= -0.35 && weeklyRatePct >= -1.05) {
+      status = 'optimal';
+      headline = 'Zona ótima de perda de gordura';
+      recommendedDeltaKcal = 0;
+      summary = `Ritmo de ${weeklyRateKg} kg/sem (${Math.abs(weeklyRatePct)}%/sem)${ffmStableOrUp ? ' com boa preservação de massa magra' : ''}. Mantém a meta atual (${targetKcal} kcal).`;
+    } else if (weeklyRateKg >= 0.15 && spanDays >= 14 && !hydrationFlag) {
+      status = 'gaining';
+      const nextTarget = Math.max(eaFloorKcal, targetKcal - 100);
+      recommendedDeltaKcal = nextTarget - targetKcal;
+      headline = 'Tendência de subida de peso';
+      summary = `Tendência em +${weeklyRateKg} kg/sem nos últimos ${Math.min(21, spanDays)} dias. ${recommendedDeltaKcal < 0 ? `Recomenda-se ajustar ${recommendedDeltaKcal} kcal (para ${nextTarget} kcal) ou subir passos diários.` : 'Já estás no piso de segurança energética — foca em consistência de passos e registo.'}`;
+    } else if (spanDays >= 14 && ewma.length >= 6 && !hydrationFlag) {
+      const nextTarget = Math.max(eaFloorKcal, targetKcal - 100);
+      recommendedDeltaKcal = nextTarget - targetKcal;
+      status = 'plateau';
+      headline = 'Estagnação confirmada (≥14 dias)';
+      summary = `Peso e % gordura estáveis há ${Math.min(21, spanDays)} dias. ${recommendedDeltaKcal < 0 ? `Ajuste seguro sugerido: ${recommendedDeltaKcal} kcal (→ ${nextTarget} kcal) sem descer abaixo do piso FFM (${eaFloorKcal} kcal).` : `Já estás no piso energético seguro (${eaFloorKcal} kcal) — aumenta +1 500 passos/dia em vez de cortar comida.`}`;
+    } else {
+      status = 'steady';
+      headline = 'Ritmo ligeiro e sustentável';
+      summary = `Tendência em ${weeklyRateKg >= 0 ? '+' : ''}${weeklyRateKg} kg/sem. Mantém a consistência mais alguns dias antes de mexer nas calorias.`;
+    }
+  } else if (ewma.length >= 2 && spanDays > 0) {
+    const rawDiff = Number((latest.trend - first.trend).toFixed(2));
+    headline = 'Histórico inicial registado';
+    summary = `${ewma.length} pesagens em ${spanDays} dias (${rawDiff >= 0 ? '+' : ''}${rawDiff} kg na tendência). A partir de 10–14 dias o motor ativa ajustes automáticos de défice/recomp.`;
+  }
+
+  return {
+    count: ewma.length,
+    spanDays,
+    latest,
+    weeklyRateKg,
+    weeklyRatePct,
+    bmiLatest,
+    fatKgLatest,
+    ffmLatest,
+    ffmi,
+    nFfmi,
+    eaFloorKcal,
+    metrics: { bf, ffm, muscle, skel, visceral, subcut, water, bone, protein, waist },
+    zones: { bf: bfZone, visceral: visceralZone, water: waterZone, ffmi: ffmiZone },
+    hydrationFlag,
+    recompActive,
+    status,
+    headline,
+    summary,
+    recommendedDeltaKcal,
+    signals
+  };
+}
+
