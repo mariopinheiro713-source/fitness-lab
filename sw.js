@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitness-lab-v4-6';
+const CACHE_NAME = 'fitness-lab-v4-6-1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -30,10 +30,10 @@ const APP_SHELL = [
   './assets/recipes/panquecas.jpg',
   './assets/recipes/brownie_choco.jpg',
   './assets/recipes/sobremesa_cremosa.jpg',
-  './manifest.webmanifest',
-  './icons/icon-192.png?v=4',
-  './icons/icon-512.png?v=4',
-  './icons/icon-maskable-512.png?v=4'
+  './manifest.webmanifest?v=6',
+  './icons/icon-192.png?v=6',
+  './icons/icon-512.png?v=6',
+  './icons/icon-maskable-512.png?v=6'
 ];
 
 self.addEventListener('install', (event) => {
