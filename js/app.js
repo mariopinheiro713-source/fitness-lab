@@ -23,6 +23,8 @@ import {
   lookupOpenFoodFactsEan
 } from './api.js';
 
+const APP_VERSION = '4.2';
+
 const TODAY_ISO = () => {
   const now = new Date();
   const y = now.getFullYear();
@@ -1389,6 +1391,10 @@ function renderRotina() {
         <button id="btn-pull-sheet" class="btn btn-secondary" type="button">Sincronizar agora</button>
         <button id="btn-run-nightly" class="btn btn-outline btn-sm" type="button">⚡ Testar Motor</button>
       </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+        <span class="muted" style="font-size:12px">Fitness Lab v${APP_VERSION}</span>
+        <button id="btn-force-update" class="btn btn-outline btn-xs" type="button">↻ Atualizar app</button>
+      </div>
     </section>
   `;
 }
@@ -2275,6 +2281,27 @@ function bindViewEvents() {
       }
     };
   }
+
+  const btnForceUpdate = main.querySelector('#btn-force-update');
+  if (btnForceUpdate) {
+    btnForceUpdate.onclick = async () => {
+      btnForceUpdate.disabled = true;
+      btnForceUpdate.textContent = 'A atualizar...';
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+        }
+      } catch { /* ignore */ }
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', String(Date.now()));
+      window.location.replace(url.toString());
+    };
+  }
 }
 
 async function doFullSync() {
@@ -2359,11 +2386,31 @@ async function init() {
   document.getElementById('btn-rest-stop').onclick = stopRestTimer;
   document.getElementById('modal-backdrop').onclick = (e) => { if (e.target.id === 'modal-backdrop') closeModal(); };
 
-  window.addEventListener('online', async () => { await flushOutbox(); await updateSyncBadge(); });
-  document.addEventListener('visibilitychange', async () => { if (!document.hidden) { await flushOutbox(); await updateSyncBadge(); } });
+  let swReg = null;
+  window.addEventListener('online', async () => { await flushOutbox(); await updateSyncBadge(); swReg?.update?.().catch(() => {}); });
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden) {
+      await flushOutbox();
+      await updateSyncBadge();
+      swReg?.update?.().catch(() => {});
+    }
+  });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !swReloading) {
+        swReloading = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+      .then((reg) => {
+        swReg = reg;
+        reg.update().catch(() => {});
+      })
+      .catch(() => {});
     navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.type === 'TRIGGER_FLUSH') flushOutbox(); });
   }
 

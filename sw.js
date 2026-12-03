@@ -1,12 +1,12 @@
-const CACHE_NAME = 'fitness-lab-v4-1';
+const CACHE_NAME = 'fitness-lab-v4-2';
 const APP_SHELL = [
   './',
   './index.html',
-  './css/index.css',
+  './css/index.css?v=4.2',
   './js/engine.js',
   './js/db.js',
   './js/api.js',
-  './js/app.js',
+  './js/app.js?v=4.2',
   './data/pt_products.json',
   './data/flavor_systems.json',
   './data/recipes_library.json',
@@ -27,7 +27,13 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => Promise.all(
+        APP_SHELL.map((url) =>
+          fetch(new Request(url, { cache: 'no-cache' }))
+            .then((resp) => (resp && resp.ok ? cache.put(url, resp) : null))
+            .catch(() => null)
+        )
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -52,7 +58,7 @@ self.addEventListener('fetch', (event) => {
   const isCodeOrData = /\.(html|js|css|json|webmanifest)$/i.test(url.pathname) || url.pathname.endsWith('/');
   if (isCodeOrData) {
     event.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache' })
         .then((resp) => {
           if (resp && resp.status === 200) {
             const clone = resp.clone();
@@ -60,7 +66,7 @@ self.addEventListener('fetch', (event) => {
           }
           return resp;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(req, { ignoreSearch: true }))
     );
     return;
   }
