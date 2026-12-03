@@ -65,7 +65,7 @@
       "tagline": "Frango ultra tenro em molho especiado cremoso de restaurante indiano, metade das calorias",
       "category": "jantar_almoco",
       "style_tag": "Conforto & Especiarias",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/frango_arroz.jpg",
       "prep_min": 25,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -285,7 +285,7 @@
       "tagline": "Panado ultra estaladiço sem fritura em óleo + batata-doce crocante + molho mostarda-mel",
       "category": "jantar_almoco",
       "style_tag": "Viral Air Fryer",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/frango_batata.jpg",
       "prep_min": 22,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -497,7 +497,7 @@
       "tagline": "O verdadeiro sabor caseiro português, super magro e aromático — sem passar 1 hora no forno",
       "category": "jantar_almoco",
       "style_tag": "Clássico Tuga",
-      "image": "assets/recipes/peixe.jpg",
+      "image": "assets/recipes/frango_batata.jpg",
       "prep_min": 28,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -649,7 +649,7 @@
       "tagline": "Base fininha e estaladiça em 10 min na Air Fryer ou forno — mata o desejo de pizza à semana!",
       "category": "jantar_almoco",
       "style_tag": "Rápida & Viral",
-      "image": "assets/recipes/wrap.jpg",
+      "image": "assets/recipes/pizza_fit.jpg",
       "prep_min": 10,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -703,7 +703,7 @@
       "tagline": "O clássico bife à casa em versão limpa e ultra proteica — pronto em 16 minutos",
       "category": "jantar_almoco",
       "style_tag": "Clássico Tuga",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/carne_prato.jpg",
       "prep_min": 16,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -805,7 +805,7 @@
       "tagline": "Sandes quente de atum cremoso com queijo derretido — pronta em 8 minutos",
       "category": "jantar_almoco",
       "style_tag": "Rápida & Crocante",
-      "image": "assets/recipes/wrap.jpg",
+      "image": "assets/recipes/tosta.jpg",
       "prep_min": 8,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -858,7 +858,7 @@
       "tagline": "Corte mais magro do porco (quase igual ao frango!), super tenro com crosta agridoce",
       "category": "jantar_almoco",
       "style_tag": "Air Fryer Gourmet",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/carne_prato.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -909,7 +909,7 @@
       "tagline": "O teu lanche favorito da tarde — estaladiço, simples e com 31 g de proteína",
       "category": "lanche_pre_treino",
       "style_tag": "Lanche Tuga",
-      "image": "assets/recipes/wrap.jpg",
+      "image": "assets/recipes/tosta.jpg",
       "prep_min": 6,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -1057,7 +1057,7 @@
       "tagline": "Pequeno-almoço ou lanche de fim de semana — feitas em água natural, 36 g de proteína",
       "category": "pequeno_almoco",
       "style_tag": "Pequeno-Almoço Fit",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/panquecas.jpg",
       "prep_min": 10,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -1116,7 +1116,7 @@
       "tagline": "Pequeno-almoço ou brunch salgado que sacia horas — pronto em 8 minutos",
       "category": "pequeno_almoco",
       "style_tag": "Brunch Salgado",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/omelete.jpg",
       "prep_min": 8,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -1279,7 +1279,7 @@
       "tagline": "Taça gigante estilo Tex-Mex com arroz de lima e coentros, frango especiado, feijão preto e creme azedo fit",
       "category": "jantar_almoco",
       "style_tag": "Bowl & Fresco",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/bowl_salgado.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -1451,7 +1451,7 @@
       "tagline": "O clássico de conforto em molho aveludado de cogumelos e mostarda, zero natas e 54 g de proteína",
       "category": "jantar_almoco",
       "style_tag": "Conforto & Prático",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/frango_arroz.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -1509,7 +1509,7 @@
       "tagline": "Todo o sabor fumado do arroz de pato de domingo, feito em 25 min na Air Fryer com metade das calorias",
       "category": "jantar_almoco",
       "style_tag": "Clássico Tuga",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/frango_arroz.jpg",
       "prep_min": 25,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -1620,7 +1620,7 @@
       "tagline": "Estilo Cordon Bleu suculento sem óleo de fritura — cortas ao meio e o queijo light derrete todo!",
       "category": "jantar_almoco",
       "style_tag": "Air Fryer Gourmet",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/frango_batata.jpg",
       "prep_min": 25,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -1733,7 +1733,7 @@
       "tagline": "Fresco, colorido e cheio de Ómega-3 — igual às casas de poke do Porto por uma fração do preço",
       "category": "jantar_almoco",
       "style_tag": "Bowl & Fresco",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/bowl_salgado.jpg",
       "prep_min": 20,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -1842,7 +1842,7 @@
       "tagline": "Puré ultra cremoso sem manteiga nem natas gratinado sobre carne bem apurada — conforto português total",
       "category": "jantar_almoco",
       "style_tag": "Clássico Tuga",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/almondegas.jpg",
       "prep_min": 28,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -1956,7 +1956,7 @@
       "tagline": "Tacho especiado, super saciante e cheio de fibra — fica ainda mais delicioso no dia seguinte",
       "category": "jantar_almoco",
       "style_tag": "Batch & Marmita",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/ramen_estufado.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -2123,7 +2123,7 @@
       "tagline": "Petisco nortenho de tiras de vaca tenras em molho de alho, vinho branco e pickles + batatas douradas",
       "category": "jantar_almoco",
       "style_tag": "Tasca Fit",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/carne_prato.jpg",
       "prep_min": 20,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -2234,7 +2234,7 @@
       "tagline": "Mata a vontade de pizza em 8 minutos sem massa — alta proteína e queijo derretido na frigideira",
       "category": "lanche_pre_treino",
       "style_tag": "Rápida 8 min",
-      "image": "assets/recipes/wrap.jpg",
+      "image": "assets/recipes/pizza_fit.jpg",
       "prep_min": 8,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -2281,7 +2281,7 @@
       "tagline": "Três andares estaladiços com frango suculento e molho cremoso de alho sem maionese — 41 g de proteína",
       "category": "lanche_pre_treino",
       "style_tag": "Pré-Treino Club",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/tosta.jpg",
       "prep_min": 10,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -2372,7 +2372,7 @@
       "tagline": "Sabor de pão de alho de pizzaria versão lanche proteico — crocante por fora, cremoso por dentro em 10 min",
       "category": "lanche_pre_treino",
       "style_tag": "Air Fryer 10 min",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/pizza_fit.jpg",
       "prep_min": 10,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -2418,7 +2418,7 @@
       "tagline": "Nuggets de verdade com 100% peito de frango e cobertura ultra estaladiça de Corn Flakes — 41 g de proteína",
       "category": "lanche_pre_treino",
       "style_tag": "Viral Air Fryer",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/frango_batata.jpg",
       "prep_min": 18,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -2464,7 +2464,7 @@
       "tagline": "Tipo pastéis de atum saudáveis sem fritura — crocantes por fora, fofos por dentro e ótimos para marmita",
       "category": "lanche_pre_treino",
       "style_tag": "Meal Prep Snack",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/peixe.jpg",
       "prep_min": 15,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -2510,7 +2510,7 @@
       "tagline": "Crepe fino e flexível feito em água natural com recheio derretido — 40 g de proteína em 10 min",
       "category": "lanche_pre_treino",
       "style_tag": "Crepe Proteico",
-      "image": "assets/recipes/wrap.jpg",
+      "image": "assets/recipes/panquecas.jpg",
       "prep_min": 10,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -2558,7 +2558,7 @@
       "tagline": "Cheiro a pequeno-almoço de hotel em 10 min — 100% em água natural com banho de ovos, claras, Whey e canela",
       "category": "pequeno_almoco",
       "style_tag": "Viral Fitness",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/panquecas.jpg",
       "prep_min": 10,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -2744,7 +2744,7 @@
       "tagline": "Estaladiços por fora e macios por dentro, feitos com água natural em 12 min — 34 g de proteína",
       "category": "pequeno_almoco",
       "style_tag": "Brunch Fit",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/panquecas.jpg",
       "prep_min": 12,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -2805,7 +2805,7 @@
       "tagline": "O pequeno-almoço salgado de padaria portuguesa otimizado para macros — gema cremosa em 7 minutos",
       "category": "pequeno_almoco",
       "style_tag": "Padaria Tuga Fit",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/omelete.jpg",
       "prep_min": 7,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -2921,7 +2921,7 @@
       "tagline": "O bolo viral de micro-ondas que fica realmente húmido e fofo — pronto em 3 minutos com 35 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Micro-ondas 90 s",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/brownie_choco.jpg",
       "prep_min": 3,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -2981,7 +2981,7 @@
       "tagline": "A sobremesa fitness mais viral da Internet — topo caramelizado e interior ultra cremoso com 38 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Viral Air Fryer",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/sobremesa_cremosa.jpg",
       "prep_min": 20,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -3042,7 +3042,7 @@
       "tagline": "Textura densa de mousse de restaurante em apenas 4 minutos — 235 kcal e uns absurdos 38 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Doce Fit 4 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/brownie_choco.jpg",
       "prep_min": 4,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -3101,7 +3101,7 @@
       "tagline": "Gelado tipo soft-serve cremoso feito em 5 minutos sem máquina de gelados — zero açúcar adicionado",
       "category": "sobremesa_fit",
       "style_tag": "Gelado 5 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/brownie_choco.jpg",
       "prep_min": 5,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -3161,7 +3161,7 @@
       "tagline": "Camadas de aveia embebida em café expresso com creme tipo mascarpone proteico — 31 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Tiramisù Fit",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/brownie_choco.jpg",
       "prep_min": 6,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -3223,7 +3223,7 @@
       "tagline": "Sabe a tarte crumble de maçã quente com gelado de baunilha — sobremesa aconchegante com 26 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Crumble Air Fryer",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/sobremesa_cremosa.jpg",
       "prep_min": 16,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -3406,7 +3406,7 @@
       "tagline": "Tiras de frango suculentas e pimentos caramelizados estilo Tex-Mex em 18 minutos",
       "category": "jantar_almoco",
       "style_tag": "Meal Prep Viral",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/wrap.jpg",
       "prep_min": 18,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -3593,7 +3593,7 @@
       "tagline": "Pronto em 14 minutos com aroma de cervejaria portuguesa e 51 g de proteína limpa",
       "category": "jantar_almoco",
       "style_tag": "Rápida & Marisco",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/peixe.jpg",
       "prep_min": 14,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -3654,7 +3654,7 @@
       "tagline": "Churrasco mediterrânico sem fumo em 15 minutos — 54 g de proteína com cuscuz solto em 5 min",
       "category": "jantar_almoco",
       "style_tag": "Air Fryer Express",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/frango_arroz.jpg",
       "prep_min": 16,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -3777,7 +3777,7 @@
       "tagline": "Caldo aromático de marisco num só tacho com 52 g de proteína e apenas 4 g de gordura",
       "category": "jantar_almoco",
       "style_tag": "Tacho Português",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/peixe.jpg",
       "prep_min": 20,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -3838,7 +3838,7 @@
       "tagline": "Cubos de frango tostados estilo tandoori em especiarias indianas — estilo Jalalsamfit com 53 g de proteína",
       "category": "jantar_almoco",
       "style_tag": "Influencer Fitness",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/frango_arroz.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -3963,7 +3963,7 @@
       "tagline": "Cubos de lombinho magro tenros, amêijoas e batata estaladiça na Air Fryer — 51 g de proteína em 499 kcal",
       "category": "jantar_almoco",
       "style_tag": "Clássico Português",
-      "image": null,
+      "image": "assets/recipes/carne_prato.jpg",
       "prep_min": 24,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -4087,7 +4087,7 @@
       "tagline": "Arroz cremoso e perfumado com polvo tenro num só tacho — 49 g de proteína com apenas 6 g de gordura",
       "category": "jantar_almoco",
       "style_tag": "Tacho Português",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/peixe.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -4148,7 +4148,7 @@
       "tagline": "Assado de domingo pronto em 22 minutos na Air Fryer — 52 g de proteína magra e só 463 kcal",
       "category": "jantar_almoco",
       "style_tag": "Assado Fit",
-      "image": null,
+      "image": "assets/recipes/frango_batata.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -4261,7 +4261,7 @@
       "tagline": "Mata o desejo de francesinha do Porto com 67 g de proteína e apenas 558 kcal — zero culpa!",
       "category": "jantar_almoco",
       "style_tag": "Porto Fit",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/frango_batata.jpg",
       "prep_min": 18,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -4326,7 +4326,7 @@
       "tagline": "Cremosidade de restaurante italiano usando caldo quente e queijo creme light — 51 g de proteína",
       "category": "jantar_almoco",
       "style_tag": "Conforto Italiano",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/ramen_estufado.jpg",
       "prep_min": 25,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -4389,7 +4389,7 @@
       "tagline": "Volume gigante, 60 g de proteína e croutons caseiros estaladiços de pão de mistura — só 473 kcal",
       "category": "jantar_almoco",
       "style_tag": "Alta Saciedade",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/bowl_salgado.jpg",
       "prep_min": 15,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -4514,7 +4514,7 @@
       "tagline": "Estilo MealPrepManual: coxas de frango super suculentas em especiarias gregas sobre quinoa fofa",
       "category": "jantar_almoco",
       "style_tag": "Mediterrânico Fit",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/bowl_salgado.jpg",
       "prep_min": 20,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -4636,7 +4636,7 @@
       "tagline": "Pronto em 16 minutos estilo MealPrepManual — doce, fumado e perfeito para pré-treino ou jantar",
       "category": "jantar_almoco",
       "style_tag": "Meal Prep Express",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/bowl_salgado.jpg",
       "prep_min": 16,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -4822,7 +4822,7 @@
       "tagline": "Estaladiças por fora, fofas por dentro e SEM fritura em óleo — 59 g de proteína de cozinha tradicional",
       "category": "jantar_almoco",
       "style_tag": "Tasca Fit",
-      "image": null,
+      "image": "assets/recipes/peixe.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -4877,7 +4877,7 @@
       "tagline": "Conforto nórdico sem natas nem manteiga: puré aveludado de queijo creme light e 45 g de proteína",
       "category": "jantar_almoco",
       "style_tag": "Conforto Fit",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/almondegas.jpg",
       "prep_min": 24,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -4941,7 +4941,7 @@
       "tagline": "Estufado rústico mediterrânico de coxas de frango super tenras que sabe ainda melhor no dia seguinte",
       "category": "jantar_almoco",
       "style_tag": "Estufado Caseiro",
-      "image": "assets/recipes/wok.jpg",
+      "image": "assets/recipes/ramen_estufado.jpg",
       "prep_min": 25,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -5067,7 +5067,7 @@
       "tagline": "Prato de atleta completo: bife fatiado suculento, quinoa rica em fibra e 49 g de proteína",
       "category": "jantar_almoco",
       "style_tag": "Atleta & Nutrição",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/bowl_salgado.jpg",
       "prep_min": 20,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -5128,7 +5128,7 @@
       "tagline": "Peito de frango dourado com raspa de limão e pimenta moída na hora + batatas crocantes sem óleo a mais",
       "category": "jantar_almoco",
       "style_tag": "Air Fryer & Viral",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/frango_batata.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -5189,7 +5189,7 @@
       "tagline": "Frango especiado estilo Médio Oriente servido sobre cuscuz solto pronto em 5 minutos",
       "category": "jantar_almoco",
       "style_tag": "Bowl Internacional",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/bowl_salgado.jpg",
       "prep_min": 18,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -5365,7 +5365,7 @@
       "tagline": "Prato completo de meal-prep atlético: proteína limpa, quinoa rica em fibra e legumes caramelizados",
       "category": "jantar_almoco",
       "style_tag": "Meal-Prep Saudável",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/bowl_salgado.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -5480,7 +5480,7 @@
       "tagline": "Taça fumegante estilo japonês pronta em 15 minutos — reconfortante, leve e cheia de proteína",
       "category": "jantar_almoco",
       "style_tag": "Asiática Express",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/ramen_estufado.jpg",
       "prep_min": 16,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -5596,7 +5596,7 @@
       "tagline": "Sabor de tacho tradicional português em 20 minutos, magra, saciante e perfeita para marmita",
       "category": "jantar_almoco",
       "style_tag": "Conforto Tuga",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/ramen_estufado.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -6009,7 +6009,7 @@
       "tagline": "Marinada rápida de iogurte grego e especiarias indianas — frango super tenro e cor vibrante",
       "category": "jantar_almoco",
       "style_tag": "Air Fryer & Especiarias",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/frango_arroz.jpg",
       "prep_min": 22,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -6124,7 +6124,7 @@
       "tagline": "O clássico português de bacalhau com grão em versão salteada de frigideira pronta em 14 minutos",
       "category": "jantar_almoco",
       "style_tag": "Clássico Tuga Fit",
-      "image": "assets/recipes/peixe.jpg",
+      "image": "assets/recipes/wok.jpg",
       "prep_min": 15,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -6186,7 +6186,7 @@
       "tagline": "Interior cremoso derretido a cada corte — transforma peito de frango simples em prato de restaurante",
       "category": "jantar_almoco",
       "style_tag": "Conforto Proteico",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/frango_arroz.jpg",
       "prep_min": 24,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -6292,7 +6292,7 @@
       "tagline": "Taça colorida de arroz basmati, carne picada caramelizada, legumes salteados e gema cremosa",
       "category": "jantar_almoco",
       "style_tag": "Bowl Internacional",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/bowl_salgado.jpg",
       "prep_min": 20,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -6417,7 +6417,7 @@
       "tagline": "Prato caseiro de tacho com vitela magra macia, legumes doces e caldo rico de conforto",
       "category": "jantar_almoco",
       "style_tag": "Conforto Tuga",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/ramen_estufado.jpg",
       "prep_min": 32,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -6478,7 +6478,7 @@
       "tagline": "A clássica tortilha de batata sem fritura em óleo — 51 g de proteína e textura fofa",
       "category": "jantar_almoco",
       "style_tag": "Ovos & Air Fryer",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/omelete.jpg",
       "prep_min": 24,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -6532,7 +6532,7 @@
       "tagline": "Carne ultra suculenta na Air Fryer com aroma mediterrânico e arroz colorido pronto em 4 minutos",
       "category": "jantar_almoco",
       "style_tag": "Air Fryer Express",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/frango_arroz.jpg",
       "prep_min": 18,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -6584,7 +6584,7 @@
       "tagline": "Refeição fria ou morna pronta em 10 minutos — zero fogão se usares batata de micro-ondas",
       "category": "jantar_almoco",
       "style_tag": "Sem Esforço & Marmita",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/bowl_salgado.jpg",
       "prep_min": 12,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -6647,7 +6647,7 @@
       "tagline": "Base viral de rodelas de batata douradas com queijo derretido e frango desfiado — sem farinha",
       "category": "jantar_almoco",
       "style_tag": "Viral Fitness",
-      "image": "assets/recipes/wrap.jpg",
+      "image": "assets/recipes/pizza_fit.jpg",
       "prep_min": 24,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -6940,7 +6940,7 @@
       "tagline": "Tosta estilo brunch nórdico rica em ómega-3 e 31 g de proteína de alto valor biológico — pronta em 5 min",
       "category": "lanche_pre_treino",
       "style_tag": "Brunch 5 min",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/tosta.jpg",
       "prep_min": 5,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -7129,7 +7129,7 @@
       "tagline": "Versão fitness da famosa egg salad sandwich japonesa — zero maionese, textura ultra cremosa e 30 g de proteína",
       "category": "lanche_pre_treino",
       "style_tag": "Zero Maionese",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/tosta.jpg",
       "prep_min": 12,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -7193,7 +7193,7 @@
       "tagline": "Base crocante de pão de mistura gratinada na Air Fryer em 8 minutos — 36 g de proteína por dose",
       "category": "lanche_pre_treino",
       "style_tag": "Pizza Air Fryer",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/pizza_fit.jpg",
       "prep_min": 9,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -7257,7 +7257,7 @@
       "tagline": "Lanche mediterrânico leve, fresco e super saciante com 37 g de proteína — pronto em 5 minutos",
       "category": "lanche_pre_treino",
       "style_tag": "Leve 5 min",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/tosta.jpg",
       "prep_min": 5,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -7320,7 +7320,7 @@
       "tagline": "Croquetes caseiros dourados sem fritura em óleo — crocantes em Corn Flakes com 40 g de proteína",
       "category": "lanche_pre_treino",
       "style_tag": "Meal Prep Air Fryer",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/almondegas.jpg",
       "prep_min": 18,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -7387,7 +7387,7 @@
       "tagline": "O pré-treino de hidratos limpos mais reconfortante de sempre — 36 g de proteína e recheio gratinado",
       "category": "lanche_pre_treino",
       "style_tag": "Pré-Treino Power",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/frango_batata.jpg",
       "prep_min": 14,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -7514,7 +7514,7 @@
       "tagline": "O segredo das panquecas mais fofas e proteicas sem sabor a banana — massa triturada em 20 s com 35 g de proteína",
       "category": "pequeno_almoco",
       "style_tag": "Sem Banana · 10 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/panquecas.jpg",
       "prep_min": 10,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -7645,7 +7645,7 @@
       "tagline": "Queques fofos tipo Starbucks Egg Bites prontos em 12 min — 51 g de proteína para comer na mão",
       "category": "pequeno_almoco",
       "style_tag": "Egg Bites Air Fryer",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/omelete.jpg",
       "prep_min": 14,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -7711,7 +7711,7 @@
       "tagline": "Dois crepes finos e perfumados de baunilha recheados com creme proteico frio e morangos — 38 g de proteína",
       "category": "pequeno_almoco",
       "style_tag": "Crepes Fit 10 min",
-      "image": "assets/recipes/wrap.jpg",
+      "image": "assets/recipes/panquecas.jpg",
       "prep_min": 10,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -7841,7 +7841,7 @@
       "tagline": "Omelete estilo francês ultra leve e volumosa de 43 g de proteína com pão de centeio estaladiço",
       "category": "pequeno_almoco",
       "style_tag": "Alta Proteína 8 min",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/omelete.jpg",
       "prep_min": 8,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -8035,7 +8035,7 @@
       "tagline": "Pão integral embebido em ovo e claras dourado na frigideira com recheio derretido — 40 g de proteína",
       "category": "pequeno_almoco",
       "style_tag": "Brunch Salgado",
-      "image": "assets/recipes/burger.jpg",
+      "image": "assets/recipes/tosta.jpg",
       "prep_min": 9,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -8101,7 +8101,7 @@
       "tagline": "Pão de banana quente individual pronto em 2 minutos no micro-ondas — fofo, doce natural e 31 g de proteína",
       "category": "pequeno_almoco",
       "style_tag": "Micro-ondas 2 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/brownie_choco.jpg",
       "prep_min": 4,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -8171,7 +8171,7 @@
       "tagline": "Interior denso tipo fudge de pastelaria sem manteiga nem açúcar refinado — 31 g de proteína por brownie inteiro",
       "category": "sobremesa_fit",
       "style_tag": "Air Fryer 12 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/brownie_choco.jpg",
       "prep_min": 14,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -8233,7 +8233,7 @@
       "tagline": "Sobremesa tropical em camadas com sementes de chia hidratadas em água e creme de Skyr — 29 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Doce Frio 5 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/sobremesa_cremosa.jpg",
       "prep_min": 5,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -8293,7 +8293,7 @@
       "tagline": "4 trufas doces sem forno prontas em 6 minutos — snack portátil com 23 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Sem Forno · 6 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/brownie_choco.jpg",
       "prep_min": 6,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -8354,7 +8354,7 @@
       "tagline": "Sabe a tarte merengada de limão no copo em apenas 4 minutos — 29 g de proteína e acidez super refrescante",
       "category": "sobremesa_fit",
       "style_tag": "Doce Fresco 4 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/sobremesa_cremosa.jpg",
       "prep_min": 4,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -8412,7 +8412,7 @@
       "tagline": "Sobremesa de restaurante em 3 camadas: bolacha crocante, creme de queijo light e frutos vermelhos — 29 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Sem Forno · 5 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/sobremesa_cremosa.jpg",
       "prep_min": 5,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -8474,7 +8474,7 @@
       "tagline": "Gelado caseiro tipo Ben & Jerry's de chocolate negro em 5 minutos — zero açúcar refinado e 27 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Gelado 5 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/brownie_choco.jpg",
       "prep_min": 5,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -8533,7 +8533,7 @@
       "tagline": "Panqueca insuflada de bordas altas e douradas na Air Fryer ou forno — impressionante e com 28 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Dutch Baby Fit",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/panquecas.jpg",
       "prep_min": 16,
       "batch_2x_safe": false,
       "ingredient_ids": [
@@ -8596,7 +8596,7 @@
       "tagline": "Folhado rápido de maçã estilo pastelaria usando tortilha de trigo crocante — 25 g de proteína em 11 min",
       "category": "sobremesa_fit",
       "style_tag": "Air Fryer 11 min",
-      "image": "assets/recipes/wrap.jpg",
+      "image": "assets/recipes/sobremesa_cremosa.jpg",
       "prep_min": 11,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -8657,7 +8657,7 @@
       "tagline": "Sobremesa adulta aveludada estilo mousse de café de tasca moderna — pronta em 3 minutos com 30 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Café Fit 3 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/brownie_choco.jpg",
       "prep_min": 3,
       "batch_2x_safe": true,
       "ingredient_ids": [
@@ -8716,7 +8716,7 @@
       "tagline": "Clássico morangos com natas reinventado sem natas nem açúcar — apenas 223 kcal e 23 g de proteína",
       "category": "sobremesa_fit",
       "style_tag": "Leve 4 min",
-      "image": "assets/recipes/bowl.jpg",
+      "image": "assets/recipes/brownie_choco.jpg",
       "prep_min": 4,
       "batch_2x_safe": true,
       "ingredient_ids": [

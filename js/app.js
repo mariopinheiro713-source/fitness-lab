@@ -13,7 +13,7 @@ import {
   parseRenphoCsv,
   mergeWeightHistory,
   analyzeBodyComposition
-} from './engine.js?v=4.4';
+} from './engine.js?v=4.5';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
@@ -25,7 +25,7 @@ import {
   lookupOpenFoodFactsEan
 } from './api.js';
 
-const APP_VERSION = '4.4';
+const APP_VERSION = '4.5';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -160,6 +160,7 @@ const DEFAULT_STATE = {
 
 const APP = {
   tab: 'hoje',
+  selectedDate: null,
   kitchenSub: 'receitas',
   workoutSub: 'sessao',
   workoutPreviewIdx: null,
@@ -184,6 +185,24 @@ const APP = {
   restSecondsLeft: 0,
   demoIntervalId: null
 };
+
+function getActiveDateIso() {
+  return APP.selectedDate || TODAY_ISO();
+}
+
+function shiftIsoDate(iso, deltaDays) {
+  const [y, m, d] = String(iso || TODAY_ISO()).split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+function formatDateChipPt(iso) {
+  const today = TODAY_ISO();
+  if (iso === today) return 'Hoje';
+  if (iso === shiftIsoDate(today, -1)) return 'Ontem';
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Intl.DateTimeFormat('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
+}
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -222,15 +241,45 @@ function getMergedCatalog() {
   };
 }
 
+function computeIngredientMacros(ing, grams, weightMode = 'cooked') {
+  const g = Math.max(0, Number(grams) || 0);
+  const yMap = ing.yield_by_method || {};
+  const yieldFactor = yMap[ing.default_method] || Object.values(yMap)[0] || 1.0;
+  // pt_products.json stores kcal/p/c/f per 100g raw/dry; convert cooked grams -> raw equivalent via PortFIR yield factor
+  const rawEqG = weightMode === 'cooked' && yieldFactor > 0 ? (g / yieldFactor) : g;
+  const factor = rawEqG / 100;
+  return {
+    kcal: Math.round((ing.kcal || 0) * factor),
+    p: Math.round((ing.p || 0) * factor),
+    c: Math.round((ing.c || 0) * factor),
+    f: Math.round((ing.f || 0) * factor),
+    rawEqG: Math.round(rawEqG),
+    yieldFactor
+  };
+}
+
+function getMealsForDate(dateStr = getActiveDateIso()) {
+  return APP.state.mealsByDate[dateStr] || [];
+}
+
 function getTodayMeals() {
-  return APP.state.mealsByDate[TODAY_ISO()] || [];
+  return getMealsForDate(getActiveDateIso());
+}
+
+function sumMacrosForDate(dateStr = getActiveDateIso()) {
+  return getMealsForDate(dateStr).reduce(
+    (acc, m) => ({
+      kcal: acc.kcal + (Number(m.kcal) || 0),
+      p: acc.p + (Number(m.p ?? m.proteinG) || 0),
+      c: acc.c + (Number(m.c ?? m.carbsG) || 0),
+      f: acc.f + (Number(m.f ?? m.fatG) || 0)
+    }),
+    { kcal: 0, p: 0, c: 0, f: 0 }
+  );
 }
 
 function sumTodayMacros() {
-  return getTodayMeals().reduce(
-    (acc, m) => ({ kcal: acc.kcal + (m.kcal || 0), p: acc.p + (m.p || 0), c: acc.c + (m.c || 0), f: acc.f + (m.f || 0) }),
-    { kcal: 0, p: 0, c: 0, f: 0 }
-  );
+  return sumMacrosForDate(getActiveDateIso());
 }
 
 function getMainMealTarget() {
@@ -435,21 +484,93 @@ async function generateRecipeInsideApp(btnEl) {
   }
 }
 
+function computeLiveCoach(st, m, activeDate) {
+  const isToday = activeDate === TODAY_ISO();
+  const remKcal = st.targetKcal - m.kcal;
+  const remP = Math.max(0, st.proteinG - m.p);
+  const remF = Math.max(0, 45 - m.f);
+  const hour = new Date().getHours();
+
+  const latestWeight = (st.weights || []).find((w) => w.date === activeDate);
+  const curWeek = getIsoWeekKey();
+  const normHist = normalizeExerciseHistory(st.exerciseHistory);
+  const trainedToday = Object.values(normHist).some((sets) => (sets || []).some((s) => s.date === activeDate));
+  const weekDoneSet = new Set((st.weeklyWorkoutLog || []).filter((w) => w.weekKey === curWeek).map((w) => w.sessionKey));
+  for (const sets of Object.values(normHist)) {
+    for (const s of sets || []) {
+      if (s.date && s.sessionKey && getIsoWeekKey(new Date(`${s.date}T12:00:00`)) === curWeek) weekDoneSet.add(s.sessionKey);
+    }
+  }
+  const realQueueIdx = (((Number(st.queueIndex) || 0) % 4) + 4) % 4;
+  const nextWorkoutLbl = QUEUE_SHORT_LABELS[realQueueIdx];
+
+  const actions = [];
+  let badge = isToday ? 'Em tempo real' : `Registo · ${formatDateChipPt(activeDate)}`;
+  let headline = '';
+  let body = '';
+
+  if (!isToday) {
+    headline = `A rever ${formatDateChipPt(activeDate)} (${activeDate})`;
+    body = m.kcal === 0
+      ? 'Ainda sem refeições registadas neste dia. Podes adicionar abaixo qualquer refeição que te tenhas esquecido para manter o cálculo do motor adaptativo exato.'
+      : `Total registado: ${m.kcal} / ${st.targetKcal} kcal (${m.p}g proteína · ${m.c}g hidratos · ${m.f}g gordura). Podes acrescentar ou corrigir registos abaixo.`;
+    actions.push({ id: 'btn-coach-manual', label: '+ Adicionar refeição em falta', style: 'btn-primary' });
+    actions.push({ id: 'btn-coach-today', label: '↩ Voltar a hoje', style: 'btn-outline' });
+    return { badge, headline, body, actions };
+  }
+
+  if (m.kcal > st.targetKcal + 200) {
+    headline = 'Dia acima da meta — zero stress';
+    body = `Ficaste +${m.kcal - st.targetKcal} kcal acima hoje (proteína: ${m.p} g). Não compensa cortar amanhã: mantém a rotina normal e cumpre os teus passos.`;
+  } else if (remP <= 10 && remKcal >= -150 && remKcal <= 250) {
+    headline = 'Dia fechado na perfeição!';
+    body = `Proteína cumprida (${m.p}/${st.proteinG} g) e calorias no alvo (${m.kcal}/${st.targetKcal} kcal).${latestWeight ? ` Pesagem de hoje registada (${latestWeight.kg} kg).` : ''}`;
+  } else if (hour >= 18 && remP > 35) {
+    headline = `Faltam ${remP} g de proteína para fechar o dia`;
+    body = `Tens ${Math.max(0, remKcal)} kcal livres para o jantar${remF > 0 ? ` (inclui pelo menos ${remF} g de gordura saudável: azeite, ovos ou salmão)` : ''}. Um prato com 150–180 g de carne/peixe + acompanhamento fecha a meta!`;
+    actions.push({ id: 'btn-coach-manual', label: '✎ Registar prato manual', style: 'btn-primary' });
+    actions.push({ id: 'btn-coach-kitchen', label: '📖 Sugerir jantar', style: 'btn-secondary' });
+  } else {
+    const mealsLeft = (m.kcal < 700) ? 2 : 1;
+    const protPerMeal = Math.min(50, Math.max(25, Math.round(remP / Math.max(mealsLeft, remP > 95 ? 3 : mealsLeft))));
+    const foodTip = m.kcal === 0
+      ? `O teu plano base (batido + lanches) garante logo ~60 g P; junta 2 pratos principais (~40 g P cada) para fechar os ${st.proteinG} g.`
+      : `Aponta para ~${protPerMeal} g de proteína nas próximas refeições.`;
+    headline = latestWeight
+      ? `Balança de hoje OK (${latestWeight.kg} kg) · Foco nas refeições`
+      : `Faltam ${Math.max(0, remKcal)} kcal e ${remP} g de proteína hoje`;
+    body = `${foodTip}${!trainedToday && weekDoneSet.size < 4 ? ` Treino da fila: ${nextWorkoutLbl} (${weekDoneSet.size}/4 esta semana).` : (trainedToday ? ' Treino de hoje já registado!' : ' Semana de treinos 4/4 concluída!')}`;
+    actions.push({ id: 'btn-coach-manual', label: '✎ Prato manual', style: 'btn-primary' });
+    if (!trainedToday && weekDoneSet.size < 4) {
+      actions.push({ id: 'btn-coach-treino', label: `🏋️ Abrir ${nextWorkoutLbl}`, style: 'btn-secondary' });
+    }
+    if (!latestWeight) {
+      actions.push({ id: 'btn-coach-renpho', label: '⚖️ Importar RENPHO', style: 'btn-outline' });
+    }
+  }
+
+  return { badge, headline, body, actions };
+}
+
 /* ---------------- VIEW 1: HOJE ---------------- */
 function renderHoje() {
-  const m = sumTodayMacros();
+  const activeDate = getActiveDateIso();
+  const todayIso = TODAY_ISO();
+  const isToday = activeDate === todayIso;
+  const m = sumMacrosForDate(activeDate);
   const st = APP.state;
   const pct = (val, target) => Math.min(100, Math.round((val / Math.max(1, target)) * 100));
-  const todayMeals = getTodayMeals();
-  const loggedIds = new Set(todayMeals.map((x) => x.refId));
+  const dayMeals = getMealsForDate(activeDate);
+  const loggedIds = new Set(dayMeals.map((x) => x.refId));
   const staples = buildDailyStaples(st.afternoonSnack);
+  const coach = computeLiveCoach(st, m, activeDate);
 
   const curatedMains = searchCuratedRecipes(APP.recipesLib, st.pantryIds, APP.flavorData, { category: 'jantar_almoco', limit: 25 });
   const featured = curatedMains.length ? curatedMains[APP.recipeOffset % curatedMains.length] : null;
   APP._featuredHoje = featured;
 
-  const lunchLogged = todayMeals.find((x) => x.slot === 'Almoço');
-  const dinnerLogged = todayMeals.find((x) => x.slot === 'Jantar' || x.slot === 'Refeição principal');
+  const lunchLogged = dayMeals.find((x) => x.slot === 'Almoço');
+  const dinnerLogged = dayMeals.find((x) => x.slot === 'Jantar' || x.slot === 'Refeição principal');
 
   const renderStapleRow = (s) => {
     const done = loggedIds.has(s.id);
@@ -461,16 +582,28 @@ function renderHoje() {
           <div class="row-sub">${esc(s.sub)} ${s.kcal ? `· <strong>${s.kcal} kcal</strong> · ${s.p}g P` : ''}</div>
           ${s.swappable ? `<button class="btn btn-outline btn-xs" id="btn-swap-afternoon" style="margin-top:6px" type="button">⇄ Trocar para ${st.afternoonSnack === 'iogurte' ? 'Pão de mistura c/ fiambre & queijo' : 'Iogurte + Fruta'}</button>` : ''}
         </div>
-        <button class="btn ${done ? 'btn-outline' : 'btn-primary'} btn-sm" data-staple="${s.id}" type="button">${done ? '✓ Feito' : '✓ Comi'}</button>
+        <button class="btn ${done ? 'btn-outline' : 'btn-primary'} btn-sm" data-staple="${s.id}" type="button" title="${done ? 'Desmarcar' : 'Registar'}">${done ? '✓ Feito' : '✓ Comi'}</button>
       </div>
     `;
   };
 
   return `
+    <div class="date-nav-bar">
+      <button class="btn btn-outline btn-xs" id="btn-prev-day" type="button" title="Dia anterior">◀ Anterior</button>
+      <div class="date-nav-center">
+        <span>${esc(formatDateChipPt(activeDate))}</span>
+        <input id="in-active-date" class="date-nav-input" type="date" max="${todayIso}" value="${activeDate}" aria-label="Escolher data" />
+      </div>
+      <div style="display:flex;gap:5px">
+        ${!isToday ? `<button class="btn btn-primary btn-xs" id="btn-back-today" type="button">Hoje</button>` : ''}
+        <button class="btn btn-outline btn-xs" id="btn-next-day" type="button" ${isToday ? 'disabled style="opacity:.4"' : ''}>Seguinte ▶</button>
+      </div>
+    </div>
+
     <section class="card card-hero">
       <div class="macro-hero">
         <div>
-          <span class="muted">Hoje consumido</span>
+          <span class="muted">${isToday ? 'Hoje consumido' : `Consumido (${formatDateChipPt(activeDate)})`}</span>
           <div class="kcal-big tabular">${m.kcal} <span class="kcal-sub">/ ${st.targetKcal} kcal</span></div>
         </div>
         <span class="tag tabular">${Math.max(0, st.targetKcal - m.kcal)} kcal livres</span>
@@ -494,16 +627,28 @@ function renderHoje() {
 
     <section class="card card-subtle">
       <div class="section-head" style="margin-bottom:6px">
-        <h3>Nota do Coach</h3>
-        <span class="tag tag-sky">Autónomo 03:00</span>
+        <h3>Coach do Dia</h3>
+        <span class="tag tag-sky">${esc(coach.badge)}</span>
       </div>
-      <p style="font-size:14px">${esc(st.coachNote)}</p>
+      <p style="font-weight:700;font-size:14px;margin-bottom:4px">${esc(coach.headline)}</p>
+      <p style="font-size:13.5px;line-height:1.45">${esc(coach.body)}</p>
+      ${coach.actions.length ? `
+        <div class="btn-row" style="margin-top:10px">
+          ${coach.actions.map((a) => `<button id="${a.id}" class="btn ${a.style} btn-xs" type="button">${esc(a.label)}</button>`).join('')}
+        </div>
+      ` : ''}
+      ${st.coachNote && !st.coachNote.includes('Fitness Lab v4 pronta') ? `
+        <details style="margin-top:9px;padding-top:8px;border-top:1px solid var(--border)">
+          <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--ink-muted)">Ver resumo automático das 03:00</summary>
+          <p class="muted" style="margin-top:5px;font-size:12.5px;line-height:1.45">${esc(st.coachNote)}</p>
+        </details>
+      ` : ''}
     </section>
 
     <section class="card">
       <div class="section-head">
-        <h2>Plano do Dia (Base Diária)</h2>
-        <span class="muted">1 toque por refeição</span>
+        <h2>Plano do Dia (Atalhos)</h2>
+        <button class="btn btn-primary btn-xs" data-manual-meal="Almoço" type="button">+ Prato Manual</button>
       </div>
       <div class="check-list">
         ${renderStapleRow(staples.breakfast)}
@@ -512,15 +657,14 @@ function renderHoje() {
         <div class="check-row ${lunchLogged ? 'done' : ''}">
           <div style="min-width:0;flex:1">
             <span class="slot-pill">Almoço</span>
-            <div class="row-title">${lunchLogged ? esc(lunchLogged.title) : (featured ? esc(featured.title) : 'Escolher prato principal')}</div>
-            <div class="row-sub">${lunchLogged ? `${lunchLogged.kcal} kcal · ${lunchLogged.p}g P` : (featured ? `Marmita / Almoço · ${featured.macros.kcal} kcal · ${featured.macros.p}g P` : 'Abre a aba Cozinha para escolher')}</div>
+            <div class="row-title">${lunchLogged ? esc(lunchLogged.title) : (featured ? esc(featured.title) : 'Escolher almoço')}</div>
+            <div class="row-sub">${lunchLogged ? `${lunchLogged.kcal} kcal · ${lunchLogged.p ?? lunchLogged.proteinG ?? 0}g P` : (featured ? `Sugestão · ${featured.macros.kcal} kcal · ${featured.macros.p}g P` : 'Escolhe receita ou introduz manualmente')}</div>
           </div>
-          ${lunchLogged
-            ? `<button class="btn btn-outline btn-sm" data-goto-kitchen="jantar_almoco" type="button">Trocar</button>`
-            : `<div style="display:flex;gap:6px;flex-shrink:0">
-                 ${featured ? `<button class="btn btn-primary btn-sm" id="btn-log-lunch-feat" type="button">✓ Comi</button>` : ''}
-                 <button class="btn btn-secondary btn-sm" data-goto-kitchen="jantar_almoco" type="button">Escolher</button>
-               </div>`}
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0">
+            ${!lunchLogged && featured ? `<button class="btn btn-primary btn-xs" id="btn-log-lunch-feat" type="button">✓ Comi</button>` : ''}
+            <button class="btn btn-secondary btn-xs" data-manual-meal="Almoço" type="button">✎ Manual</button>
+            <button class="btn btn-outline btn-xs" data-goto-kitchen="jantar_almoco" type="button">Receitas</button>
+          </div>
         </div>
 
         ${renderStapleRow(staples.afternoon)}
@@ -529,21 +673,41 @@ function renderHoje() {
           <div style="min-width:0;flex:1">
             <span class="slot-pill">Jantar</span>
             <div class="row-title">${dinnerLogged ? esc(dinnerLogged.title) : (featured ? esc(featured.title) : 'Escolher jantar')}</div>
-            <div class="row-sub">${dinnerLogged ? `${dinnerLogged.kcal} kcal · ${dinnerLogged.p}g P` : (featured ? `Cozinha 2 doses (jantar + marmita) · ${featured.macros.kcal} kcal · ${featured.macros.p}g P` : 'Abre a aba Cozinha para escolher')}</div>
+            <div class="row-sub">${dinnerLogged ? `${dinnerLogged.kcal} kcal · ${dinnerLogged.p ?? dinnerLogged.proteinG ?? 0}g P` : (featured ? `Sugestão · ${featured.macros.kcal} kcal · ${featured.macros.p}g P` : 'Escolhe receita ou introduz manualmente')}</div>
           </div>
-          ${dinnerLogged
-            ? `<button class="btn btn-outline btn-sm" data-goto-kitchen="jantar_almoco" type="button">Outro</button>`
-            : `<div style="display:flex;gap:6px;flex-shrink:0">
-                 ${featured ? `<button class="btn btn-primary btn-sm" id="btn-log-dinner-feat" type="button">✓ Comi</button>` : ''}
-                 <button class="btn btn-secondary btn-sm" data-goto-kitchen="jantar_almoco" type="button">Escolher</button>
-               </div>`}
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0">
+            ${!dinnerLogged && featured ? `<button class="btn btn-primary btn-xs" id="btn-log-dinner-feat" type="button">✓ Comi</button>` : ''}
+            <button class="btn btn-secondary btn-xs" data-manual-meal="Jantar" type="button">✎ Manual</button>
+            <button class="btn btn-outline btn-xs" data-goto-kitchen="jantar_almoco" type="button">Receitas</button>
+          </div>
         </div>
 
         ${renderStapleRow(staples.night)}
       </div>
     </section>
 
-    ${featured ? `
+    <section class="card">
+      <div class="section-head" style="margin-bottom:8px">
+        <h3>Registos de ${esc(formatDateChipPt(activeDate))} (${dayMeals.length})</h3>
+        <button class="btn btn-secondary btn-xs" data-manual-meal="Outro" type="button">+ Adicionar comida</button>
+      </div>
+      ${dayMeals.length ? `
+        <div class="check-list">
+          ${dayMeals.map((item, idx) => `
+            <div class="logged-item-row">
+              <div style="min-width:0;flex:1">
+                <span class="slot-pill">${esc(item.slot || 'Refeição')}</span>
+                <div style="font-weight:700;font-size:13.5px;margin-top:2px">${esc(item.title)}</div>
+                <div class="muted tabular" style="font-size:12px">${item.kcal || 0} kcal · ${item.p ?? item.proteinG ?? 0}g P · ${item.c ?? item.carbsG ?? 0}g HC · ${item.f ?? item.fatG ?? 0}g G</div>
+              </div>
+              <button class="btn btn-outline btn-xs" data-del-meal="${idx}" type="button" title="Remover registo">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : `<p class="muted" style="font-size:13px">Ainda sem refeições registadas neste dia. Usa os botões acima ou <strong>+ Adicionar comida</strong>.</p>`}
+    </section>
+
+    ${featured && isToday ? `
       <article class="recipe-card">
         <div class="recipe-hero">
           <img src="./${featured.image}" alt="${esc(featured.title)}" loading="lazy" />
@@ -1459,24 +1623,33 @@ function renderProgresso() {
     </section>
 
     <section class="card">
-      <h3 style="margin-bottom:10px">Registo Manual / Cintura</h3>
+      <div class="section-head" style="margin-bottom:8px">
+        <h3>Medição de Cintura (1×/semana)</h3>
+        <span class="muted" style="font-size:12px">Alvo ótimo: &lt;82,5 cm</span>
+      </div>
       <div class="form-grid">
         <div class="field">
-          <label for="in-weight">Peso (kg)</label>
-          <input id="in-weight" class="input tabular" type="number" step="0.1" value="${latest.kg}" />
+          <label for="in-waist">Cintura em jejum (cm)</label>
+          <input id="in-waist" class="input tabular" type="number" step="0.5" placeholder="Ex: 84" value="${bc?.metrics?.waist?.latest ?? ''}" />
         </div>
         <div class="field">
-          <label for="in-bf">% Gordura (opcional)</label>
-          <input id="in-bf" class="input tabular" type="number" step="0.1" placeholder="Ex: 21.0" />
-        </div>
-        <div class="field">
-          <label for="in-waist">Cintura (cm)</label>
-          <input id="in-waist" class="input tabular" type="number" step="0.5" placeholder="Ex: 84" />
-        </div>
-        <div class="field">
-          <button id="btn-log-weight" class="btn btn-primary btn-full" type="button">Guardar</button>
+          <button id="btn-log-waist-only" class="btn btn-primary btn-full" type="button">Guardar cintura</button>
         </div>
       </div>
+      <details style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink-muted)">Registo manual de peso (caso estejas sem balança RENPHO)</summary>
+        <div class="form-grid" style="margin-top:10px">
+          <div class="field">
+            <label for="in-weight">Peso (kg)</label>
+            <input id="in-weight" class="input tabular" type="number" step="0.1" value="${latest.kg}" />
+          </div>
+          <div class="field">
+            <label for="in-bf">% Gordura (opcional)</label>
+            <input id="in-bf" class="input tabular" type="number" step="0.1" placeholder="Ex: 24.5" value="${latest.bfPct ?? ''}" />
+          </div>
+        </div>
+        <button id="btn-log-weight" class="btn btn-secondary btn-full" style="margin-top:10px" type="button">Guardar peso manual</button>
+      </details>
     </section>
   `;
 }
@@ -1850,8 +2023,234 @@ function openExerciseDemoModal(ex) {
   });
 }
 
-async function logMeal(meal) {
-  const d = TODAY_ISO();
+function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDateIso()) {
+  const catalog = getMergedCatalog();
+  let mode = 'ingredients'; // 'ingredients' | 'quick'
+  let weightMode = 'cooked'; // 'cooked' | 'raw'
+  let searchQ = '';
+  let selectedIng = catalog.ingredients.find((i) => i.id === 'ING_PEITO_FRANGO') || catalog.ingredients[0];
+  let gramsInput = 150;
+  let slotVal = defaultSlot;
+  let plateItems = [];
+  let customTitle = '';
+
+  const renderInner = (el) => {
+    const q = searchQ.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const matches = catalog.ingredients.filter((ing) => {
+      if (!q) return ing.default_pantry || ['Proteínas', 'Hidratos', 'Gorduras & Molhos', 'Laticínios & Proteína', 'Ovos'].includes(ing.category);
+      const hay = `${ing.name} ${ing.category} ${ing.store || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return hay.includes(q);
+    }).slice(0, 18);
+
+    const previewMacros = selectedIng ? computeIngredientMacros(selectedIng, gramsInput, weightMode) : { kcal: 0, p: 0, c: 0, f: 0 };
+    const plateTotal = plateItems.reduce((acc, it) => ({
+      kcal: acc.kcal + it.kcal, p: acc.p + it.p, c: acc.c + it.c, f: acc.f + it.f
+    }), { kcal: 0, p: 0, c: 0, f: 0 });
+    const autoName = plateItems.map((it) => `${it.name} (${it.grams}g)`).join(' + ');
+
+    el.innerHTML = `
+      <div class="section-head" style="margin-bottom:0">
+        <div>
+          <h2>Registar Refeição Manual</h2>
+          <span class="muted" style="font-size:12px">Data: ${esc(formatDateChipPt(targetDate))} (${esc(targetDate)})</span>
+        </div>
+        <button class="btn btn-outline btn-sm" id="modal-close" type="button">Fechar</button>
+      </div>
+
+      <div class="field">
+        <label for="cm-slot">Refeição</label>
+        <select id="cm-slot" class="input">
+          ${['Almoço', 'Jantar', 'Pequeno-almoço', 'Lanche', 'Outro'].map((s) => `<option value="${s}" ${slotVal === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="subtabs" style="margin:0">
+        <button class="subtab-btn ${mode === 'ingredients' ? 'active' : ''}" id="cm-tab-ing" type="button">🍗 Por Ingredientes</button>
+        <button class="subtab-btn ${mode === 'quick' ? 'active' : ''}" id="cm-tab-quick" type="button">⚡ Registo Rápido</button>
+      </div>
+
+      ${mode === 'ingredients' ? `
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;gap:6px;align-items:center">
+            <input id="cm-search" class="input" type="search" placeholder="Pesquisar alimento (ex: frango, arroz, batata, azeite)..." value="${esc(searchQ)}" />
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span class="muted" style="font-size:12px;font-weight:600">Peso introduzido:</span>
+            <button class="btn ${weightMode === 'cooked' ? 'btn-primary' : 'btn-outline'} btn-xs" id="cm-wm-cooked" type="button">Cozinhado (no prato)</button>
+            <button class="btn ${weightMode === 'raw' ? 'btn-primary' : 'btn-outline'} btn-xs" id="cm-wm-raw" type="button">Cru / Seco</button>
+          </div>
+          <div class="ing-results">
+            ${matches.map((ing) => {
+              const isSel = selectedIng && selectedIng.id === ing.id;
+              const sample = computeIngredientMacros(ing, 100, weightMode);
+              return `
+                <button class="ing-pick-btn ${isSel ? 'selected' : ''}" data-pick-ing="${esc(ing.id)}" type="button">
+                  <span style="font-weight:600">${esc(ing.name)}</span>
+                  <span class="muted tabular" style="font-size:11.5px;white-space:nowrap">${sample.kcal} kcal · ${sample.p}g P /100g</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${selectedIng ? `
+            <div class="card-subtle" style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong style="font-size:13.5px">${esc(selectedIng.name)}</strong>
+                <span class="tag tabular">${previewMacros.kcal} kcal · ${previewMacros.p}g P · ${previewMacros.c}g HC · ${previewMacros.f}g G</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <input id="cm-grams" class="input input-sm tabular" style="width:92px" type="number" min="1" max="1500" step="5" value="${gramsInput}" />
+                <span class="muted" style="font-size:12px">g</span>
+                ${[10, 100, 150, 200, 250].map((g) => `<button class="btn btn-outline btn-xs" data-preset-g="${g}" type="button">${g}g</button>`).join('')}
+                <button class="btn btn-primary btn-xs" id="cm-add-ing" type="button" style="margin-left:auto">+ Juntar ao prato</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="plate-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <strong style="font-size:13px">O teu prato (${plateItems.length} ${plateItems.length === 1 ? 'item' : 'itens'})</strong>
+              <span class="tag tabular">${plateTotal.kcal} kcal · ${plateTotal.p}g P</span>
+            </div>
+            ${plateItems.length ? plateItems.map((it, idx) => `
+              <div class="plate-row">
+                <div style="min-width:0;flex:1">
+                  <div style="font-weight:600">${esc(it.name)} <span class="muted tabular">(${it.grams}g ${it.weightMode === 'cooked' ? 'coz.' : 'cru'})</span></div>
+                  <div class="muted tabular" style="font-size:11.5px">${it.kcal} kcal · ${it.p}g P · ${it.c}g HC · ${it.f}g G</div>
+                </div>
+                <button class="btn btn-outline btn-xs" data-rm-plate="${idx}" type="button">✕</button>
+              </div>
+            `).join('') : `<p class="muted" style="font-size:12.5px">Escolhe os alimentos acima (ex: 150g peito de frango + 200g arroz basmati + 10g azeite) e toca em <strong>+ Juntar ao prato</strong>.</p>`}
+          </div>
+
+          ${plateItems.length ? `
+            <div class="field">
+              <label for="cm-title">Nome da refeição (opcional)</label>
+              <input id="cm-title" class="input" type="text" value="${esc(customTitle || autoName)}" />
+            </div>
+            <button class="btn btn-primary btn-full" id="cm-save-plate" type="button">
+              ✓ Registar Prato (${plateTotal.kcal} kcal · ${plateTotal.p}g P · ${plateTotal.c}g HC · ${plateTotal.f}g G)
+            </button>
+          ` : ''}
+        </div>
+      ` : `
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="field">
+            <label for="cm-q-title">O que comeste?</label>
+            <input id="cm-q-title" class="input" type="text" placeholder="Ex: Arroz com bifes de frango / Frango de churrasqueira" />
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cm-q-kcal">Calorias (kcal)</label>
+              <input id="cm-q-kcal" class="input tabular" type="number" step="10" placeholder="Ex: 580" />
+            </div>
+            <div class="field">
+              <label for="cm-q-p">Proteína (g)</label>
+              <input id="cm-q-p" class="input tabular" type="number" step="1" placeholder="Ex: 48" />
+            </div>
+            <div class="field">
+              <label for="cm-q-c">Hidratos (g, opcional)</label>
+              <input id="cm-q-c" class="input tabular" type="number" step="1" placeholder="Ex: 60" />
+            </div>
+            <div class="field">
+              <label for="cm-q-f">Gordura (g, opcional)</label>
+              <input id="cm-q-f" class="input tabular" type="number" step="1" placeholder="Ex: 14" />
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" id="cm-save-quick" type="button">✓ Registar Refeição</button>
+        </div>
+      `}
+    `;
+
+    el.querySelector('#modal-close').onclick = closeModal;
+    el.querySelector('#cm-slot').onchange = (e) => { slotVal = e.target.value; };
+    el.querySelector('#cm-tab-ing').onclick = () => { mode = 'ingredients'; renderInner(el); };
+    el.querySelector('#cm-tab-quick').onclick = () => { mode = 'quick'; renderInner(el); };
+
+    if (mode === 'ingredients') {
+      const searchEl = el.querySelector('#cm-search');
+      searchEl.oninput = (e) => {
+        searchQ = e.target.value;
+        renderInner(el);
+        const again = el.querySelector('#cm-search');
+        if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+      };
+      el.querySelector('#cm-wm-cooked').onclick = () => { weightMode = 'cooked'; renderInner(el); };
+      el.querySelector('#cm-wm-raw').onclick = () => { weightMode = 'raw'; renderInner(el); };
+      el.querySelectorAll('[data-pick-ing]').forEach((b) => {
+        b.onclick = () => {
+          selectedIng = catalog.ingredients.find((i) => i.id === b.dataset.pickIng) || selectedIng;
+          gramsInput = selectedIng.id.includes('AZEITE') ? 10 : 150;
+          renderInner(el);
+        };
+      });
+      const gEl = el.querySelector('#cm-grams');
+      if (gEl) gEl.oninput = (e) => { gramsInput = Number(e.target.value) || 0; };
+      el.querySelectorAll('[data-preset-g]').forEach((b) => {
+        b.onclick = () => { gramsInput = Number(b.dataset.presetG); renderInner(el); };
+      });
+      const addBtn = el.querySelector('#cm-add-ing');
+      if (addBtn && selectedIng) {
+        addBtn.onclick = () => {
+          const g = Number(el.querySelector('#cm-grams')?.value) || gramsInput;
+          if (g <= 0) { toast('Introduz uma quantidade em gramas.'); return; }
+          const calc = computeIngredientMacros(selectedIng, g, weightMode);
+          plateItems.push({
+            id: selectedIng.id,
+            name: selectedIng.name,
+            grams: g,
+            weightMode,
+            kcal: calc.kcal, p: calc.p, c: calc.c, f: calc.f
+          });
+          customTitle = '';
+          renderInner(el);
+        };
+      }
+      el.querySelectorAll('[data-rm-plate]').forEach((b) => {
+        b.onclick = () => {
+          plateItems.splice(Number(b.dataset.rmPlate), 1);
+          customTitle = '';
+          renderInner(el);
+        };
+      });
+      const titleEl = el.querySelector('#cm-title');
+      if (titleEl) titleEl.oninput = (e) => { customTitle = e.target.value; };
+      const saveBtn = el.querySelector('#cm-save-plate');
+      if (saveBtn) {
+        saveBtn.onclick = async () => {
+          const finalTitle = (el.querySelector('#cm-title')?.value || autoName).trim();
+          await logMeal({
+            refId: `custom_${Date.now()}`,
+            slot: slotVal,
+            title: finalTitle || 'Prato manual',
+            kcal: plateTotal.kcal,
+            p: plateTotal.p,
+            c: plateTotal.c,
+            f: plateTotal.f,
+            proteinId: plateItems[0]?.id
+          }, targetDate);
+          closeModal();
+        };
+      }
+    } else {
+      el.querySelector('#cm-save-quick').onclick = async () => {
+        const title = (el.querySelector('#cm-q-title').value || '').trim();
+        const kcal = Math.round(Number(el.querySelector('#cm-q-kcal').value) || 0);
+        const p = Math.round(Number(el.querySelector('#cm-q-p').value) || 0);
+        const c = Math.round(Number(el.querySelector('#cm-q-c').value) || 0);
+        const f = Math.round(Number(el.querySelector('#cm-q-f').value) || 0);
+        if (!title || kcal <= 0) { toast('Indica o nome da refeição e as calorias.'); return; }
+        await logMeal({ refId: `quick_${Date.now()}`, slot: slotVal, title, kcal, p, c, f }, targetDate);
+        closeModal();
+      };
+    }
+  };
+
+  openModal('', (el) => renderInner(el));
+}
+
+async function logMeal(meal, targetDate = getActiveDateIso()) {
+  const d = targetDate || TODAY_ISO();
   if (!APP.state.mealsByDate[d]) APP.state.mealsByDate[d] = [];
   APP.state.mealsByDate[d].push({ ...meal, ts: new Date().toISOString() });
   if (meal.proteinId) {
@@ -1860,7 +2259,16 @@ async function logMeal(meal) {
   }
   await saveState();
   await queueAndTrySync('meal', { date: d, slot: meal.slot, title: meal.title, kcal: meal.kcal, p: meal.p, c: meal.c, f: meal.f });
-  toast(`Registado: ${meal.title} (${meal.kcal} kcal)`);
+  toast(`✓ Registado (${formatDateChipPt(d)}): ${meal.title} (${meal.kcal} kcal)`);
+  render();
+}
+
+async function removeMealAt(dateStr, idx) {
+  const list = APP.state.mealsByDate[dateStr];
+  if (!Array.isArray(list) || idx < 0 || idx >= list.length) return;
+  const [removed] = list.splice(idx, 1);
+  await saveState();
+  toast(`Removido: ${removed.title}`);
   render();
 }
 
@@ -1879,14 +2287,58 @@ function render() {
 function bindViewEvents() {
   const main = document.getElementById('app-main');
 
-  // HOJE events
+  // HOJE date switcher & live coach actions
+  const activeDate = getActiveDateIso();
+  const btnPrevDay = main.querySelector('#btn-prev-day');
+  if (btnPrevDay) btnPrevDay.onclick = () => { APP.selectedDate = shiftIsoDate(activeDate, -1); render(); };
+  const btnNextDay = main.querySelector('#btn-next-day');
+  if (btnNextDay) btnNextDay.onclick = () => {
+    const next = shiftIsoDate(activeDate, 1);
+    APP.selectedDate = next >= TODAY_ISO() ? null : next;
+    render();
+  };
+  const btnBackToday = main.querySelector('#btn-back-today');
+  if (btnBackToday) btnBackToday.onclick = () => { APP.selectedDate = null; render(); };
+  const inDate = main.querySelector('#in-active-date');
+  if (inDate) inDate.onchange = (e) => {
+    const v = e.target.value;
+    if (v) { APP.selectedDate = v >= TODAY_ISO() ? null : v; render(); }
+  };
+
+  const btnCoachManual = main.querySelector('#btn-coach-manual');
+  if (btnCoachManual) btnCoachManual.onclick = () => openCustomMealModal('Almoço', activeDate);
+  const btnCoachToday = main.querySelector('#btn-coach-today');
+  if (btnCoachToday) btnCoachToday.onclick = () => { APP.selectedDate = null; render(); };
+  const btnCoachKitchen = main.querySelector('#btn-coach-kitchen');
+  if (btnCoachKitchen) btnCoachKitchen.onclick = () => { APP.tab = 'cozinha'; APP.kitchenSub = 'receitas'; APP.recipeCategory = 'jantar_almoco'; window.scrollTo(0, 0); render(); };
+  const btnCoachTreino = main.querySelector('#btn-coach-treino');
+  if (btnCoachTreino) btnCoachTreino.onclick = () => { APP.tab = 'treino'; window.scrollTo(0, 0); render(); };
+  const btnCoachRenpho = main.querySelector('#btn-coach-renpho');
+  if (btnCoachRenpho) btnCoachRenpho.onclick = () => { APP.tab = 'progresso'; window.scrollTo(0, 0); render(); };
+
+  main.querySelectorAll('[data-manual-meal]').forEach((b) => {
+    b.onclick = () => openCustomMealModal(b.dataset.manualMeal || 'Almoço', activeDate);
+  });
+
+  main.querySelectorAll('[data-del-meal]').forEach((b) => {
+    b.onclick = () => removeMealAt(activeDate, Number(b.dataset.delMeal));
+  });
+
+  // HOJE staple toggle (tap ✓ Comi to add, tap ✓ Feito to undo)
   const staples = buildDailyStaples(APP.state.afternoonSnack);
   const stapleList = [staples.breakfast, staples.midMorning, staples.afternoon, staples.night];
 
   main.querySelectorAll('[data-staple]').forEach((btn) => {
     btn.onclick = async () => {
       const s = stapleList.find((x) => x.id === btn.dataset.staple);
-      if (s) await logMeal({ refId: s.id, slot: s.slot, title: s.title, kcal: s.kcal, p: s.p, c: s.c, f: s.f });
+      if (!s) return;
+      const list = APP.state.mealsByDate[activeDate] || [];
+      const existingIdx = list.findIndex((m) => m.refId === s.id);
+      if (existingIdx >= 0) {
+        await removeMealAt(activeDate, existingIdx);
+      } else {
+        await logMeal({ refId: s.id, slot: s.slot, title: s.title, kcal: s.kcal, p: s.p, c: s.c, f: s.f }, activeDate);
+      }
     };
   });
 
@@ -2372,6 +2824,32 @@ function bindViewEvents() {
     };
   });
 
+  const btnLogWaist = main.querySelector('#btn-log-waist-only');
+  if (btnLogWaist) {
+    btnLogWaist.onclick = async () => {
+      const waistCm = parseFloat(main.querySelector('#in-waist').value);
+      if (!waistCm || waistCm < 45 || waistCm > 180) { toast('Introduz uma medida de cintura válida (cm).'); return; }
+      const sorted = [...APP.state.weights].sort((a, b) => (a.day || 0) - (b.day || 0));
+      const latestW = sorted.length ? sorted[sorted.length - 1] : { kg: 69.0 };
+      const d = TODAY_ISO();
+      const [y, m, dd] = d.split('-').map(Number);
+      const todayExisting = APP.state.weights.find((w) => w.date === d);
+      const row = {
+        date: d,
+        day: Math.floor(Date.UTC(y, m - 1, dd) / 86400000),
+        kg: todayExisting?.kg || latestW.kg || 69.0,
+        bfPct: todayExisting?.bfPct ?? null,
+        waistCm: Number(waistCm.toFixed(1)),
+        source: 'pwa'
+      };
+      APP.state.weights = mergeWeightHistory(APP.state.weights, [row]).merged;
+      await saveState();
+      await queueAndTrySync('weight', row);
+      toast(`✓ Cintura guardada: ${waistCm} cm (WHtR ${(waistCm / 165).toFixed(2)})`);
+      render();
+    };
+  }
+
   const btnLogW = main.querySelector('#btn-log-weight');
   if (btnLogW) {
     btnLogW.onclick = async () => {
@@ -2677,9 +3155,12 @@ async function doFullSync() {
             slot: rm.slot || 'refeicao',
             title: rm.title,
             kcal: rm.kcal,
-            proteinG: rm.proteinG || 0,
-            carbsG: rm.carbsG || 0,
-            fatG: rm.fatG || 0,
+            p: rm.proteinG || rm.p || 0,
+            c: rm.carbsG || rm.c || 0,
+            f: rm.fatG || rm.f || 0,
+            proteinG: rm.proteinG || rm.p || 0,
+            carbsG: rm.carbsG || rm.c || 0,
+            fatG: rm.fatG || rm.f || 0,
             fiberG: rm.fiberG || 0
           });
         }

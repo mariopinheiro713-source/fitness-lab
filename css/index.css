@@ -959,6 +959,93 @@ details summary::-webkit-details-marker { display: none; }
 .wh-table th { color: var(--ink-muted); font-weight: 700; font-size: 11px; }
 .wh-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
+/* Date Switcher Bar (Hoje) */
+.date-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 7px 10px;
+}
+.date-nav-center {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--ink);
+  position: relative;
+}
+.date-nav-input {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 13.5px;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+/* Custom Meal Plate Builder */
+.plate-box {
+  background: var(--surface-alt);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.plate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.plate-row:last-child { border-bottom: none; padding-bottom: 0; }
+.ing-results {
+  max-height: 195px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+.ing-pick-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1.5px solid transparent;
+  color: var(--ink);
+  font-size: 13px;
+}
+.ing-pick-btn.selected {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+.logged-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--surface-alt);
+}
+
 @media (min-width: 720px) {
   .main-content { padding: 22px 20px 32px; gap: 18px; }
   .modal-backdrop { align-items: center; }
