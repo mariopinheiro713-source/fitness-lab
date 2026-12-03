@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <!-- Pure vibrant athletic gradient: Electric Lime-Emerald -> Vivid Emerald -> Bright Cyan-Sky (ZERO muddy brown!) -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22C55E"/>
+      <stop offset="48%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <!-- Warm sunlit vitality glow in top-left corner -->
+    <radialGradient id="sunGlow" cx="18%" cy="14%" r="65%">
+      <stop offset="0%" stop-color="#A7F3D0" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#34D399" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Energetic electric sky shimmer in bottom-right -->
+    <radialGradient id="skyGlow" cx="88%" cy="88%" r="55%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Soft subtle elevation shadow behind white dumbbell -->
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#064E3B" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- 100% Full-bleed edge-to-edge canvas -->
+  <rect width="512" height="512" fill="url(#bgGrad)"/>
+  <rect width="512" height="512" fill="url(#sunGlow)"/>
+  <rect width="512" height="512" fill="url(#skyGlow)"/>
+
+  <!-- Bold, rigid, 100% symmetrical diagonal 45 deg dumbbell strictly inside inner 58% safe zone -->
+  <g transform="translate(256, 256) rotate(-45)" filter="url(#drop)">
+    <!-- Solid rigid center grip bar -->
+    <rect x="-78" y="-19" width="156" height="38" rx="0" fill="#FFFFFF"/>
+
+    <!-- Left inner heavy weight plate -->
+    <rect x="-108" y="-76" width="38" height="152" rx="16" fill="#FFFFFF"/>
+    <!-- Left outer weight plate -->
+    <rect x="-152" y="-52" width="34" height="104" rx="14" fill="#FFFFFF" opacity="0.96"/>
+
+    <!-- Right inner heavy weight plate -->
+    <rect x="70" y="-76" width="38" height="152" rx="16" fill="#FFFFFF"/>
+    <!-- Right outer weight plate -->
+    <rect x="118" y="-52" width="34" height="104" rx="14" fill="#FFFFFF" opacity="0.96"/>
+  </g>
+</svg>

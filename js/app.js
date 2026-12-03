@@ -32,21 +32,54 @@ const TODAY_ISO = () => {
 };
 
 const QUOTES = [
-  { text: 'Tens poder sobre a tua mente — não sobre os acontecimentos externos. Percebe isto e encontrarás força.', author: 'Marco Aurélio', role: 'Imperador Romano & Filósofo Estóico' },
-  { text: 'Não é porque as coisas são difíceis que não ousamos; é porque não ousamos que elas são difíceis.', author: 'Séneca', role: 'Filósofo Estóico' },
-  { text: 'Primeiro diz a ti mesmo o que queres ser; depois faz o que tens de fazer.', author: 'Epiteto', role: 'Filósofo Grego' },
-  { text: 'Somos o que fazemos repetidamente. A excelência, portanto, não é um ato, mas um hábito.', author: 'Aristóteles', role: 'Filósofo Grego' },
-  { text: 'Faz o que puderes, com o que tens, onde estás.', author: 'Theodore Roosevelt', role: '26.º Presidente dos EUA' },
-  { text: 'Não conto os abdominais. Só começo a contar quando começa a doer, porque são esses que realmente contam.', author: 'Muhammad Ali', role: 'Tricampeão Mundial de Boxe' },
-  { text: 'Talento sem trabalho duro não é nada. A consistência diária constrói o que ninguém consegue tirar-te.', author: 'Cristiano Ronaldo', role: '5× Bola de Ouro' },
-  { text: 'A resistência que enfrentas no ginásio e a resistência que enfrentas na vida só podem construir um caráter mais forte.', author: 'Arnold Schwarzenegger', role: '7× Mr. Olympia' },
-  { text: 'Não rezes por uma vida fácil; reza pela força de suportar uma difícil.', author: 'Bruce Lee', role: 'Artista Marcial & Filósofo' },
-  { text: 'Parece sempre impossível até estar feito.', author: 'Nelson Mandela', role: 'Nobel da Paz' },
-  { text: 'O sucesso não é definitivo, o fracasso não é fatal: o que conta é a coragem de continuar.', author: 'Winston Churchill', role: 'Estadista Britânico' },
-  { text: 'Hoje vence o teu eu de ontem; amanhã vencerás obstáculos ainda maiores.', author: 'Miyamoto Musashi', role: 'Estrategista & Samurai' },
-  { text: 'No meio da dificuldade encontra-se a oportunidade.', author: 'Albert Einstein', role: 'Físico Teórico' },
-  { text: 'Aprende como se fosses viver para sempre; vive como se o dia de hoje importasse mesmo.', author: 'Leonardo da Vinci', role: 'Polímata Renascentista' },
-  { text: 'Entre o estímulo e a resposta existe um espaço. Nesse espaço reside o nosso poder de escolher a resposta e o nosso crescimento.', author: 'Viktor Frankl', role: 'Neurologista & Psiquiatra' }
+  { id: 'q01', text: 'Tens poder sobre a tua mente, não sobre os acontecimentos externos. Percebe isto e encontrarás força.', author: 'Marco Aurélio', role: 'Imperador Romano & Filósofo Estóico' },
+  { id: 'q02', text: 'Não é porque as coisas são difíceis que não ousamos, é porque não ousamos que elas são difíceis.', author: 'Séneca', role: 'Filósofo Estóico' },
+  { id: 'q03', text: 'Primeiro diz a ti mesmo o que queres ser, depois faz o que tens de fazer.', author: 'Epiteto', role: 'Filósofo Grego' },
+  { id: 'q04', text: 'Somos o que fazemos repetidamente. A excelência, portanto, não é um ato, mas um hábito.', author: 'Aristóteles', role: 'Filósofo Grego' },
+  { id: 'q05', text: 'Faz o que puderes, com o que tens, onde estás.', author: 'Theodore Roosevelt', role: '26.º Presidente dos EUA' },
+  { id: 'q06', text: 'Não conto os abdominais. Só começo a contar quando começa a doer, porque são esses que realmente contam.', author: 'Muhammad Ali', role: 'Tricampeão Mundial de Boxe' },
+  { id: 'q07', text: 'Talento sem trabalho duro não é nada.', author: 'Cristiano Ronaldo', role: '5× Bola de Ouro' },
+  { id: 'q08', text: 'A resistência que enfrentas no ginásio e a resistência que enfrentas na vida só podem construir um caráter mais forte.', author: 'Arnold Schwarzenegger', role: '7× Mr. Olympia' },
+  { id: 'q09', text: 'Não rezes por uma vida fácil, reza pela força de suportar uma difícil.', author: 'Bruce Lee', role: 'Artista Marcial & Filósofo' },
+  { id: 'q10', text: 'Parece sempre impossível até estar feito.', author: 'Nelson Mandela', role: 'Nobel da Paz' },
+  { id: 'q11', text: 'O sucesso não é definitivo, o fracasso não é fatal. O que conta é a coragem de continuar.', author: 'Winston Churchill', role: 'Estadista Britânico' },
+  { id: 'q12', text: 'Hoje vence o teu eu de ontem, amanhã vencerás obstáculos ainda maiores.', author: 'Miyamoto Musashi', role: 'Estrategista & Samurai' },
+  { id: 'q13', text: 'No meio da dificuldade encontra-se a oportunidade.', author: 'Albert Einstein', role: 'Físico Teórico' },
+  { id: 'q14', text: 'Entre o estímulo e a resposta existe um espaço. Nesse espaço reside o nosso poder de escolher a resposta e o nosso crescimento.', author: 'Viktor Frankl', role: 'Neurologista & Psiquiatra' },
+  { id: 'q15', text: 'A felicidade da tua vida depende da qualidade dos teus pensamentos.', author: 'Marco Aurélio', role: 'Imperador Romano & Filósofo Estóico' },
+  { id: 'q16', text: 'Sofremos mais frequentemente na imaginação do que na realidade.', author: 'Séneca', role: 'Filósofo Estóico' },
+  { id: 'q17', text: 'A sorte é o que acontece quando a preparação encontra a oportunidade.', author: 'Séneca', role: 'Filósofo Estóico' },
+  { id: 'q18', text: 'Não expliques a tua filosofia. Incorpora-a.', author: 'Epiteto', role: 'Filósofo Grego' },
+  { id: 'q19', text: 'A primeira e maior vitória é conquistar-se a si mesmo.', author: 'Platão', role: 'Filósofo Grego' },
+  { id: 'q20', text: 'É uma vergonha um homem envelhecer sem ver a beleza e a força de que o seu corpo é capaz.', author: 'Sócrates', role: 'Filósofo Grego' },
+  { id: 'q21', text: 'Uma jornada de mil milhas começa com um único passo.', author: 'Lao Tzu', role: 'Filósofo Chinês' },
+  { id: 'q22', text: 'Não importa quão devagar vás, desde que não pares.', author: 'Confúcio', role: 'Filósofo Chinês' },
+  { id: 'q23', text: 'Na vida nada há a temer, apenas a compreender. Agora é o momento de compreender mais, para temer menos.', author: 'Marie Curie', role: 'Duas Vezes Prémio Nobel' },
+  { id: 'q24', text: 'Há muito tempo que me apercebi de que as pessoas de sucesso raramente se sentam à espera que as coisas aconteçam. Elas saem e fazem acontecer.', author: 'Leonardo da Vinci', role: 'Polímata Renascentista' },
+  { id: 'q25', text: 'Pedras no caminho? Guardo todas, um dia vou construir um castelo.', author: 'Fernando Pessoa', role: 'Poeta Português' },
+  { id: 'q26', text: 'Para ser grande, sê inteiro. Nada teu exagera ou exclui.', author: 'Fernando Pessoa', role: 'Poeta Português' },
+  { id: 'q27', text: 'O que custa é dar o primeiro passo, depois o caminho faz-se caminhando.', author: 'Miguel Torga', role: 'Escritor & Médico Português' },
+  { id: 'q28', text: 'Mudam-se os tempos, mudam-se as vontades.', author: 'Luís de Camões', role: 'Poeta Português' },
+  { id: 'q29', text: 'A disciplina é escolher entre o que queres agora e o que mais queres na vida.', author: 'Abraham Lincoln', role: '16.º Presidente dos EUA' },
+  { id: 'q30', text: 'Energia e persistência conquistam todas as coisas.', author: 'Benjamin Franklin', role: 'Cientista & Estadista' },
+  { id: 'q31', text: 'Ninguém pode fazer-te sentir inferior sem o teu consentimento.', author: 'Eleanor Roosevelt', role: 'Diplomata & Ativista' },
+  { id: 'q32', text: 'Quer acredites que consegues, quer acredites que não consegues, tens razão.', author: 'Henry Ford', role: 'Industrial & Inventor' },
+  { id: 'q33', text: 'O génio é um por cento inspiração e noventa e nove por cento transpiração.', author: 'Thomas Edison', role: 'Inventor' },
+  { id: 'q34', text: 'O segredo de avançar é começar.', author: 'Mark Twain', role: 'Escritor Americano' },
+  { id: 'q35', text: 'Quem tem um porquê para viver consegue suportar quase qualquer como.', author: 'Friedrich Nietzsche', role: 'Filósofo Alemão' },
+  { id: 'q36', text: 'Mesmo a noite mais escura terminará e o sol nascerá.', author: 'Victor Hugo', role: 'Escritor Francês' },
+  { id: 'q37', text: 'Saber não é suficiente, devemos aplicar. Querer não é suficiente, devemos fazer.', author: 'Johann Wolfgang von Goethe', role: 'Escritor & Polímata Alemão' },
+  { id: 'q38', text: 'A ação é a chave fundamental para todo o sucesso.', author: 'Pablo Picasso', role: 'Pintor & Escultor' },
+  { id: 'q39', text: 'Grandes coisas são feitas por uma série de pequenas coisas reunidas.', author: 'Vincent van Gogh', role: 'Pintor Holandês' },
+  { id: 'q40', text: 'Se não consegues voar, corre. Se não consegues correr, anda. Se não consegues andar, rasteja, mas continua sempre em frente.', author: 'Martin Luther King Jr.', role: 'Líder dos Direitos Civis' },
+  { id: 'q41', text: 'A força não vem da capacidade física, vem de uma vontade indomável.', author: 'Mahatma Gandhi', role: 'Líder Indiano' },
+  { id: 'q42', text: 'Falhei mais de nove mil lançamentos na minha carreira. Falhei uma e outra vez na minha vida, e é por isso que tive sucesso.', author: 'Michael Jordan', role: '6× Campeão NBA' },
+  { id: 'q43', text: 'Os momentos mais importantes acontecem quando decides não desistir nos dias em que ninguém está a ver.', author: 'Kobe Bryant', role: '5× Campeão NBA' },
+  { id: 'q44', text: 'Começa onde estás, usa o que tens, faz o que podes.', author: 'Arthur Ashe', role: 'Campeão de Wimbledon' },
+  { id: 'q45', text: 'A caminhada é o melhor remédio para o ser humano.', author: 'Hipócrates', role: 'Pai da Medicina' },
+  { id: 'q46', text: 'A única constante na vida é a mudança.', author: 'Heráclito', role: 'Filósofo Grego' },
+  { id: 'q47', text: 'Conhece-te a ti mesmo e vencerás todas as batalhas.', author: 'Sun Tzu', role: 'General & Estrategista' },
+  { id: 'q48', text: 'O que está atrás de nós e o que está à nossa frente são pequenas coisas comparadas com o que está dentro de nós.', author: 'Ralph Waldo Emerson', role: 'Filósofo & Ensaísta' }
 ];
 
 const DEFAULT_IF_THEN = [
@@ -74,7 +107,7 @@ function buildDailyStaples(afternoonMode = 'pao') {
     breakfast: { id: 'stp_batido', slot: 'Pequeno-almoço', title: 'Batido matinal', sub: '30 g Whey + 1 banana + 36 g aveia + 250 ml água natural', kcal: 335, p: 30, c: 46, f: 4 },
     midMorning: { id: 'stp_manha', slot: 'Meio da manhã', title: 'Iogurte +Proteínas + 1 pacote bolachas de aveia', sub: '120 g +Proteínas + 1 pacote (4 bolachas ~44 g)', kcal: 272, p: 15, c: 33, f: 9 },
     afternoon,
-    night: { id: 'stp_creatina', slot: 'Noite', title: 'Creatina 5 g + Água ≥1,5 L (Stanley)', sub: '5 g num copo de água à noite — excelente! Atua por saturação diária.', kcal: 0, p: 0, c: 0, f: 0 }
+    night: { id: 'stp_creatina', slot: 'Noite', title: 'Creatina 5 g + Água ≥1,5 L (Stanley)', sub: '5 g num copo de água à noite', kcal: 0, p: 0, c: 0, f: 0 }
   };
 }
 
@@ -94,7 +127,8 @@ const DEFAULT_STATE = {
   tiredMode: false,
   afternoonSnack: 'pao',
   todayAutoSteps: null,
-  coachNote: 'Bem-vindo à v3 do Fitness Lab! Tens agora 60 receitas detalhadas com cálculo ao vivo das calorias do molho, gerador de receitas IA dentro da app, gráficos de evolução geral dos treinos e novo ícone vibrante.',
+  favoriteQuoteIds: [],
+  coachNote: 'Fitness Lab v4 pronta: 150 receitas detalhadas com pesquisa instantânea, molhos e extras dinâmicos, 75 alimentos reais na despensa, treinos estruturados e citações favoritas.',
   pantryIds: [],
   customIngredients: [],
   mealsByDate: {},
@@ -115,11 +149,12 @@ const APP = {
   recipeCategory: 'todas',
   quickOnly: false,
   recipeSearch: '',
+  recipePageLimit: 36,
   pantrySearch: '',
   selectedIngs: [],
   recipeOffset: 0,
   smartChefOffset: 0,
-  quoteIndex: new Date().getDate() % QUOTES.length,
+  quoteIndex: Math.floor(Math.random() * QUOTES.length),
   ifThenSuggestIdx: 0,
   catalog: null,
   flavorData: null,
@@ -583,6 +618,7 @@ function renderCozinha() {
     const pantryPickable = catalog.ingredients.filter((i) => st.pantryIds.includes(i.id) && i.role !== 'fat_spray');
     let list = [];
     let unlockSuggestions = [];
+    const q = APP.recipeSearch.trim().toLowerCase();
 
     if (APP.recipeCategory === 'dinamicas') {
       const gen = generateAppetizingRecipes(st.pantryIds, catalog, APP.flavorData, {
@@ -591,9 +627,11 @@ function renderCozinha() {
         targets: mainTarget,
         batch2x: true,
         quickOnly: APP.quickOnly,
-        limit: 12
+        limit: 18
       });
-      list = gen.recipes;
+      list = q.length >= 2
+        ? gen.recipes.filter((r) => `${r.title} ${r.tagline} ${r.protein?.name || ''} ${r.carb?.name || ''}`.toLowerCase().includes(q))
+        : gen.recipes;
       unlockSuggestions = gen.unlockSuggestions;
     } else {
       const curated = searchCuratedRecipes(APP.recipesLib, st.pantryIds, APP.flavorData, {
@@ -601,7 +639,7 @@ function renderCozinha() {
         category: APP.recipeCategory,
         quickOnly: APP.quickOnly,
         query: APP.recipeSearch,
-        limit: 65
+        limit: 160
       });
       if (APP.recipeMode === 'escolher' && APP.selectedIngs.length > 0) {
         const dyn = generateAppetizingRecipes(st.pantryIds, catalog, APP.flavorData, {
@@ -612,7 +650,10 @@ function renderCozinha() {
           quickOnly: APP.quickOnly,
           limit: 6
         });
-        list = [...curated, ...dyn.recipes];
+        const dynFiltered = q.length >= 2
+          ? dyn.recipes.filter((r) => `${r.title} ${r.protein?.name || ''} ${r.carb?.name || ''}`.toLowerCase().includes(q))
+          : dyn.recipes;
+        list = [...curated, ...dynFiltered];
       } else {
         list = curated;
       }
@@ -621,33 +662,33 @@ function renderCozinha() {
     }
 
     APP._lastRecipes = list;
+    const visibleList = q.length >= 2 ? list : list.slice(0, APP.recipePageLimit);
 
     body = `
       <div class="card">
-        <div class="subtabs" style="margin-bottom:12px">
-          <button class="subtab-btn ${APP.recipeMode === 'sugerir' ? 'active' : ''}" data-rmode="sugerir" type="button">Explorar (${APP.recipesLib.recipes.length} receitas)</button>
+        <div class="subtabs" style="margin-bottom:10px">
+          <button class="subtab-btn ${APP.recipeMode === 'sugerir' ? 'active' : ''}" data-rmode="sugerir" type="button">Explorar (${APP.recipesLib.recipes.length})</button>
           <button class="subtab-btn ${APP.recipeMode === 'escolher' ? 'active' : ''}" data-rmode="escolher" type="button">Escolher ingredientes</button>
         </div>
 
+        <input id="recipe-search" class="input" type="search" placeholder="🔎 Escreve um ingrediente ou prato (ex: frango, bacalhau, arroz, bolo...)" value="${esc(APP.recipeSearch)}" style="margin-bottom:10px" />
+
         ${APP.recipeMode === 'escolher' ? `
-          <p class="muted" style="margin-bottom:8px">Toca nos ingredientes que te apetecem hoje — filtramos logo receitas detalhadas e combinações à tua medida:</p>
-          <div class="chip-wrap">
+          <div class="chip-wrap" style="margin-bottom:6px">
             ${pantryPickable.map((ing) => `
               <button class="chip ${APP.selectedIngs.includes(ing.id) ? 'selected' : ''}" data-pick-ing="${ing.id}" type="button">${esc(ing.name.split('(')[0].trim())}</button>
             `).join('')}
           </div>
-          ${APP.selectedIngs.length ? `<div class="btn-row"><button class="btn btn-outline btn-xs" id="btn-clear-picks" type="button">Limpar seleção (${APP.selectedIngs.length})</button></div>` : ''}
-        ` : `
-          <input id="recipe-search" class="input" type="search" placeholder="Procurar: frango, carbonara, tacos, bacalhau, bolo caneca, cheesecake..." value="${esc(APP.recipeSearch)}" style="margin-bottom:10px" />
-        `}
+          ${APP.selectedIngs.length ? `<div class="btn-row" style="margin-top:4px;margin-bottom:6px"><button class="btn btn-outline btn-xs" id="btn-clear-picks" type="button">Limpar seleção (${APP.selectedIngs.length})</button></div>` : ''}
+        ` : ''}
 
-        <div class="chip-wrap" style="margin-top:8px">
+        <div class="chip-wrap" style="margin-top:6px">
           <button class="chip ${APP.recipeCategory === 'todas' ? 'selected' : ''}" data-rcat="todas" type="button">Todas (${APP.recipesLib.recipes.length})</button>
           <button class="chip ${APP.recipeCategory === 'jantar_almoco' ? 'selected' : ''}" data-rcat="jantar_almoco" type="button">Almoço &amp; Jantar</button>
           <button class="chip ${APP.recipeCategory === 'lanche_pre_treino' ? 'selected' : ''}" data-rcat="lanche_pre_treino" type="button">Lanches</button>
           <button class="chip ${APP.recipeCategory === 'pequeno_almoco' ? 'selected' : ''}" data-rcat="pequeno_almoco" type="button">Peq-almoço</button>
           <button class="chip ${APP.recipeCategory === 'sobremesa_fit' ? 'selected' : ''}" data-rcat="sobremesa_fit" type="button">Sobremesas Fit</button>
-          <button class="chip ${APP.recipeCategory === 'dinamicas' ? 'selected' : ''}" data-rcat="dinamicas" type="button">À tua medida (gramas)</button>
+          <button class="chip ${APP.recipeCategory === 'dinamicas' ? 'selected' : ''}" data-rcat="dinamicas" type="button">À tua medida</button>
           <button class="chip ${APP.quickOnly ? 'accent-on' : ''}" id="btn-toggle-quick" type="button">⚡ Só rápidas (≤15 min)</button>
         </div>
 
@@ -656,19 +697,22 @@ function renderCozinha() {
         </div>
       </div>
 
-      <div class="muted" style="padding:0 4px">A mostrar <strong>${list.length}</strong> receitas detalhadas (toca numa para escolher molhos e recalcular calorias ao vivo).</div>
+      <div class="muted" style="padding:0 4px"><strong>${list.length}</strong> receitas encontradas${visibleList.length < list.length ? ` (a mostrar ${visibleList.length})` : ''}</div>
 
       <div class="recipe-grid">
-        ${list.length ? list.map((r, idx) => renderRecipeCardHtml(r, idx)).join('') : `
-          <div class="card"><p class="muted">Sem receitas com esses filtros exatos. Experimenta desativar "Só rápidas" ou limpar a seleção de ingredientes.</p></div>
+        ${visibleList.length ? visibleList.map((r, idx) => renderRecipeCardHtml(r, idx)).join('') : `
+          <div class="card"><p class="muted">Sem receitas com esses filtros. Experimenta limpar a pesquisa ou desativar "Só rápidas".</p></div>
         `}
       </div>
+
+      ${visibleList.length < list.length ? `
+        <button class="btn btn-outline btn-full" id="btn-show-more-recipes" type="button">Ver mais receitas (${list.length - visibleList.length} restantes)</button>
+      ` : ''}
 
       ${unlockSuggestions.length ? `
         <div class="card card-subtle">
           <h3 style="font-size:14.5px;margin-bottom:5px">Desbloqueia ainda mais pratos</h3>
-          <p class="muted" style="margin-bottom:8px">Adiciona à despensa se já tiveres ou na próxima ida às compras:</p>
-          <div class="chip-wrap">
+          <div class="chip-wrap" style="margin-top:6px">
             ${unlockSuggestions.map((u) => `
               <button class="chip" data-quick-pantry="${u.id}" type="button">+ ${esc(u.name.split('(')[0].trim())} (${esc(u.store)})</button>
             `).join('')}
@@ -864,12 +908,12 @@ function renderTreino() {
             <div class="kpi-lbl">Dias treinados</div>
           </div>
           <div class="kpi-box">
-            <div class="kpi-val tabular">${overview.totalSets}</div>
-            <div class="kpi-lbl">Séries registadas</div>
+            <div class="kpi-val tabular">${overview.maxLoadKg ? `${overview.maxLoadKg} kg` : '—'}</div>
+            <div class="kpi-lbl">Carga máxima (1 série)</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-val tabular">${overview.totalTonnageKg.toLocaleString('pt-PT')} kg</div>
-            <div class="kpi-lbl">Volume total levantado</div>
+            <div class="kpi-lbl">Carga acumulada (kg × reps)</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-val tabular">${overview.improvingCount} / ${evo.length}</div>
@@ -879,19 +923,10 @@ function renderTreino() {
 
         ${overview.sessionsTimeline.length ? `
           <div style="margin-top:12px">
-            <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:6px">Volume levantado por sessão (kg × reps):</div>
+            <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:6px">Carga acumulada por sessão (soma de kg × reps):</div>
             <div class="chart-box">${buildTonnageChartSvg(overview.sessionsTimeline)}</div>
           </div>
         ` : ''}
-
-        <div class="card-info" style="margin-top:12px">
-          <strong>💡 Como funciona a evolução automática de cada exercício?</strong>
-          <ol class="steps-list" style="margin-top:5px">
-            <li><strong>Dupla Progressão:</strong> começas numa carga confortável (ex.: 3 × 8–12 reps). Treino após treino tentas somar <strong>+1 rep</strong> até fechares <strong>todas as séries no topo</strong> (ex.: 3×12).</li>
-            <li><strong>Subida automática de carga:</strong> assim que todas as séries baterem o topo das reps com boa técnica, a app sugere subir <strong>+2,5 kg</strong> (ou +1,25 kg em isolamentos / +5 kg em pernas pesadas) no treino seguinte!</li>
-            <li><strong>Progresso global (e1RM + Volume):</strong> mesmo antes de mudares a carga, o gráfico de <strong>e1RM (1RM estimado Epley)</strong> e o <strong>Volume Total</strong> provam se estás mais forte e a gerar mais estímulo muscular.</li>
-          </ol>
-        </div>
       </section>
 
       ${evo.length ? evo.map((ev) => {
@@ -913,17 +948,17 @@ function renderTreino() {
             </div>
             <div class="recipe-meta" style="margin-bottom:6px">
               <span class="tag tabular">PR e1RM: ${ev.prE1rm} kg</span>
-              <span>Última: <strong class="tabular">${ev.latest.topKg} kg × ${ev.latest.topReps}</strong></span>
-              <span>· Volume: <strong class="tabular">${ev.latest.tonnage} kg</strong></span>
+              <span>Melhor série: <strong class="tabular">${ev.latest.topKg} kg × ${ev.latest.topReps}</strong></span>
+              <span>· Acumulado: <strong class="tabular">${ev.latest.tonnage} kg</strong></span>
               ${ev.sessionsCount >= 2 ? `<span>· Global: <strong class="tabular">${ev.totalGainPct >= 0 ? '+' : ''}${ev.totalGainPct}%</strong></span>` : ''}
             </div>
             ${buildSparklineSvg(ev.sessions)}
             <div class="card-subtle" style="font-size:13px">
-              <strong>Como melhorar na próxima sessão:</strong> ${esc(ev.advice_pt)}
+              <strong>Próximo passo:</strong> ${esc(ev.advice_pt)}
             </div>
             ${ev.sessions.length > 1 ? `
               <div class="chip-wrap" style="margin-top:8px">
-                ${ev.sessions.map((s) => `<span class="chip tabular" style="min-height:26px;font-size:11.5px;padding:3px 8px">${esc(s.date.slice(5))}: ${s.topKg}×${s.topReps} (${s.bestE1rm})</span>`).join('')}
+                ${ev.sessions.map((s) => `<span class="chip tabular" style="min-height:26px;font-size:11.5px;padding:3px 8px">${esc(s.date.slice(5))}: ${s.topKg}×${s.topReps}</span>`).join('')}
               </div>
             ` : ''}
           </section>
@@ -931,7 +966,7 @@ function renderTreino() {
       }).join('') : `
         <section class="card">
           <h3 style="margin-bottom:6px">Ainda sem séries registadas</h3>
-          <p class="muted">Assim que registares as tuas primeiras séries no separador <strong>Treino de Hoje</strong>, aparece aqui automaticamente o gráfico de volume, o teu recorde (PR 🏆) em cada exercício e o próximo passo de progressão.</p>
+          <p class="muted">Regista as tuas séries em <strong>Treino de Hoje</strong> para acompanhar aqui recordes e evolução.</p>
         </section>
       `}
     `;
@@ -973,12 +1008,12 @@ function renderTreino() {
           <button class="btn btn-outline btn-sm" id="btn-rotate-queue-preview" type="button">Ver outro dia</button>
         </div>
         <div class="btn-row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);align-items:center">
-          <span class="muted" style="font-weight:600">⏱️ Cronómetro descanso:</span>
+          <span class="muted" style="font-weight:600">⏱️ Descanso rápido:</span>
           <button class="btn btn-outline btn-xs" data-quick-timer="60" type="button">60s</button>
           <button class="btn btn-outline btn-xs" data-quick-timer="90" type="button">90s</button>
           <button class="btn btn-outline btn-xs" data-quick-timer="120" type="button">2 min</button>
         </div>
-      ` : `<p class="muted" style="margin-top:6px">Hoje descansas porque tiras os pontos à noite. Podes dar uma caminhada leve (sem suar sobre o penso) ou clicar acima para pré-ver o treino completo de amanhã.</p>`}
+      ` : `<p class="muted" style="margin-top:6px">Dia de descanso da remoção dos pontos. Caminhada leve permitida.</p>`}
     </section>
 
     ${!session.isRestDay ? `
@@ -989,6 +1024,7 @@ function renderTreino() {
           const prevHist = allHist.filter((s) => s.date !== todayStr);
           const extraCount = (st.extraSetsByDate || {})[`${todayStr}:${ex.id}`] || 0;
           const totalRows = Math.max(ex.sets + extraCount, todayLogged.length);
+          const isDoneToday = todayLogged.length >= ex.sets;
           const defaultKg = ex.progression.nextKg || (prevHist.length ? prevHist[prevHist.length - 1].kg : '');
 
           return `
@@ -999,6 +1035,7 @@ function renderTreino() {
                   <span class="ex-play-badge">▶ Ver</span>
                 </button>
                 <div style="flex:1;min-width:0">
+                  ${ex.role_pt ? `<span class="role-pill">${esc(ex.role_pt)}</span>` : ''}
                   <h3 style="font-size:15.5px">${ex.superset ? `<span class="tag tag-accent" style="margin-right:4px">${ex.superset}</span>` : ''}${esc(ex.name_pt)}</h3>
                   <div class="ex-title-en">${esc(ex.muscle)} · ${esc(ex.name_en)}</div>
                   <div class="recipe-meta" style="margin-top:6px">
@@ -1011,7 +1048,14 @@ function renderTreino() {
               </div>
 
               ${ex.scarNote ? `<div class="card-warn" style="padding:9px 11px;font-size:12.5px">🛡️ ${esc(ex.scarNote)}</div>` : ''}
-              <div class="prog-hint">🎯 ${esc(ex.progression.suggestion)}</div>
+              ${isDoneToday ? `
+                <div class="prog-done">
+                  ✅ Exercício concluído hoje (${todayLogged.length}/${ex.sets} séries)
+                  <div style="font-weight:500;font-size:12.5px;margin-top:3px">Próximo treino: ${esc(ex.progression.suggestion)}</div>
+                </div>
+              ` : `
+                <div class="prog-hint">🎯 ${esc(ex.progression.suggestion)}</div>
+              `}
 
               <div class="set-table">
                 <div class="set-table-head">
@@ -1038,7 +1082,7 @@ function renderTreino() {
 
               <div class="ex-footer-bar">
                 <button class="btn btn-outline btn-xs" data-add-set="${ex.id}" type="button">+ Série</button>
-                <button class="btn btn-secondary btn-xs" data-quick-timer="${ex.rest_s}" type="button">⏱️ Descanso (${ex.rest_s}s)</button>
+                ${!isDoneToday ? `<button class="btn btn-secondary btn-xs" data-quick-timer="${ex.rest_s}" type="button">⏱️ Descanso (${ex.rest_s}s)</button>` : `<span class="tag">✓ Completo</span>`}
               </div>
             </article>
           `;
@@ -1070,17 +1114,6 @@ function renderTreino() {
         <button class="btn btn-primary btn-full" id="btn-finish-workout" type="button">✓ Concluir Treino e Avançar Fila</button>
       </section>
     ` : ''}
-
-    <details class="card card-subtle">
-      <summary>🔬 Base Científica &amp; Metodologia de Musculação deste Programa</summary>
-      <ul class="steps-list" style="margin-top:8px">
-        <li><strong>Divisão Upper/Lower 4× (frequência 2×/semana por músculo):</strong> considerada o padrão-ouro para naturais em défice calórico por <em>Dr. Brad Schoenfeld</em>, <em>Eric Helms (3DMJ)</em>, <em>Jeff Nippard</em> e <em>Dr. Mike Israetel (RP)</em> — maximiza síntese proteica e recuperação articular.</li>
-        <li><strong>Volume ótimo em défice (10–14 séries/músculo/sem):</strong> meta-regressão <em>Pelland et al. (2026)</em> mostra o melhor equilíbrio hipertrofia/fadiga sem sobrecarregar o sistema nervoso.</li>
-        <li><strong>Hipertrofia em comprimento alongado:</strong> Flexora Sentada (+55% vs deitada — <em>Maeo 2021</em>), Extensora + Prensa para reto femoral (<em>Kinoshita 2026</em>), Gémeos joelho estendido (<em>Kinoshita 2023</em>) e Tríceps Overhead na Fase 4 (+40% — <em>Maeo 2023</em>).</li>
-        <li><strong>Intensidade &amp; Descanso:</strong> RIR 1–2 compostos / 0–1 isolamentos (<em>Robinson 2024</em>) com 90–120 s em compostos (<em>Singer 2024</em>) + <strong>deload reativo</strong> apenas se houver fadiga real (<em>Coleman 2024</em>).</li>
-        <li><strong>Biomecânica da Fase 2 (cicatriz):</strong> substitui presses/flyes/cabos cruzados por remadas sem almofada, elevação lateral sentado 0°–80° no plano escapular e tríceps unilateral com tronco vertical — mantendo 100% do volume de costas, ombros, braços e pernas!</li>
-      </ul>
-    </details>
   `;
 }
 
@@ -1126,26 +1159,19 @@ function renderProgresso() {
       <div class="chart-box">${buildWeightChartSvg(ewma.slice(-30))}</div>
       <div class="recipe-meta" style="margin-top:10px">
         <span>Última balança: <strong class="tabular">${latest.kg} kg</strong></span>
-        <span>· Gasto est. (TDEE): <strong class="tabular">${st.tdeeEst} kcal</strong></span>
+        <span>· TDEE est.: <strong class="tabular">${st.tdeeEst} kcal</strong></span>
         <span>· Meta: <strong class="tabular">${st.targetKcal} kcal</strong></span>
       </div>
       <p class="muted" style="margin-top:5px">Calibração: ${esc(st.blendRule)}</p>
-
-      <div class="card-info" style="margin-top:12px">
-        <strong>💡 O que significa "Tendência Real" e como é calculado?</strong>
-        <p style="margin-top:5px">Os <strong>pontos laranja</strong> são o teu peso diário na balança (que oscila 0,5–1,5 kg por água, sal, treino ou jantar). A <strong>linha verde (Tendência Real / média EWMA)</strong> suaviza esse ruído dando mais peso aos últimos dias e ignorando picos isolados — é ela que mostra se estás mesmo a perder gordura.</p>
-        <p style="margin-top:6px"><strong>De onde vêm os dados?</strong> Quando importas o ficheiro CSV da <strong>RENPHO Health</strong> abaixo (ou sincronizas automaticamente via <em>Health Data Export</em> no Android), o peso e a % de gordura são preenchidos sozinhos. O registo manual em baixo serve apenas para anotações rápidas ou medida de cintura.</p>
-      </div>
     </section>
 
     <section class="card">
-      <h3 style="margin-bottom:8px">Importar Histórico da RENPHO Health (CSV)</h3>
-      <p class="muted" style="margin-bottom:10px">Na app RENPHO Health: <strong>History → Export data</strong>. Ao escolheres o CSV aqui, os pesos entram automaticamente e a app calibra a tua meta de calorias pela regra 60/40 Mifflin/Katch-McArdle.</p>
+      <h3 style="margin-bottom:8px">Importar Histórico RENPHO (CSV)</h3>
       <input type="file" id="renpho-csv-input" accept=".csv,text/csv" class="input" style="padding-top:8px" />
     </section>
 
     <section class="card">
-      <h3 style="margin-bottom:10px">Registo Manual / Cintura (opcional)</h3>
+      <h3 style="margin-bottom:10px">Registo Manual / Cintura</h3>
       <div class="form-grid">
         <div class="field">
           <label for="in-weight">Peso (kg)</label>
@@ -1180,6 +1206,8 @@ function renderRotina() {
   const syncCfg = APP._syncCfg || { webAppUrl: '', appToken: '', localGeminiKey: '' };
   const urlCheck = syncCfg.webAppUrl ? validateGasUrl(syncCfg.webAppUrl) : { ok: true };
   const quote = QUOTES[APP.quoteIndex % QUOTES.length];
+  const favIds = Array.isArray(st.favoriteQuoteIds) ? st.favoriteQuoteIds : [];
+  const isStarred = favIds.includes(quote.id);
   const cards = normalizeIfThenCards(st.ifThenCards);
   const autoSteps = st.todayAutoSteps;
   const stepsVal = (lastCheckin && lastCheckin.date === today && lastCheckin.steps)
@@ -1192,18 +1220,17 @@ function renderRotina() {
         <h2>Check-in Rápido (30 s)</h2>
         <span class="tag">Meta passos: 6.500 → 8.500</span>
       </div>
-      <p class="muted" style="margin-bottom:12px">Regra de ouro: <strong>nunca falhar dois dias seguidos</strong>. Consistência vence sempre a perfeição.</p>
       <div class="form-grid">
         <div class="field">
-          <label for="ck-bed">Hora de deitar</label>
+          <label for="ck-bed">Deitei-me (ontem à noite)</label>
           <input id="ck-bed" class="input" type="time" value="${lastCheckin?.bedtime || '00:45'}" />
         </div>
         <div class="field">
-          <label for="ck-wake">Hora de acordar</label>
+          <label for="ck-wake">Acordei (hoje)</label>
           <input id="ck-wake" class="input" type="time" value="${lastCheckin?.waketime || '08:00'}" />
         </div>
         <div class="field">
-          <label for="ck-steps">Passos de hoje ${autoSteps ? '(auto)' : ''}</label>
+          <label for="ck-steps">Passos de hoje</label>
           <input id="ck-steps" class="input tabular" type="number" step="100" placeholder="Ex: 6500" value="${stepsVal}" />
         </div>
         <div class="field">
@@ -1218,12 +1245,6 @@ function renderRotina() {
         </div>
       </div>
 
-      <details class="card-subtle" style="margin-top:10px">
-        <summary>ℹ️ Porquê 6.500 → 8.500 passos? &amp; Como preencher passos automaticamente</summary>
-        <p class="muted" style="margin-top:6px"><strong>Ciência dos passos:</strong> Meta-análises na <em>Lancet Public Health</em> (Paluch 2022, n = 47.471; Ding 2025) e <em>Eur J Prev Cardiol</em> (Banach 2023, n = 226.889) mostram que os maiores ganhos de saúde e queima de gordura (NEAT) acontecem entre <strong>7.000 e 8.500 passos/dia</strong> — o número «10.000» nasceu de um anúncio de pedómetro japonês em 1965! Subir gradualmente de ~5.000 → 6.500 → 8.500 soma ~140 kcal/dia de gasto extra sem prejudicar a recuperação das pernas.</p>
-        <p class="muted" style="margin-top:6px"><strong>Passos automáticos no Android:</strong> O Chrome/PWA não tem permissão do Android para ler o Samsung Health diretamente. Para preencher automaticamente: 1) Liga <em>Samsung Health → Health Connect</em>; 2) Instala a app grátis <strong>Health Data Export</strong> na Play Store e seleciona <em>Steps + Weight</em> para o teu Google Sheet <em>Fitness Committee — Dados</em> (abas <code>Activity</code> e <code>Body Measurements</code>); 3) Com o Apps Script <code>/exec</code> ligado abaixo, os passos aparecem logo aqui preenchidos e editáveis!</p>
-      </details>
-
       <label style="display:flex;align-items:center;gap:9px;margin-top:11px;font-size:14px;font-weight:500">
         <input type="checkbox" id="ck-caffeine" style="width:18px;height:18px;accent-color:var(--primary)" ${lastCheckin?.caffeineCutoffOk !== false ? 'checked' : ''} />
         Último café antes das 15h00
@@ -1234,26 +1255,26 @@ function renderRotina() {
     </section>
 
     <section class="quote-card">
-      <div class="section-head" style="margin-bottom:2px">
+      <div class="section-head" style="margin-bottom:2px;flex-wrap:wrap">
         <span class="tag">Dose Diária de Foco</span>
-        <button id="btn-next-quote" class="btn btn-outline btn-xs" type="button">🎲 Nova citação</button>
+        <div class="quote-actions">
+          <button id="btn-star-quote" class="btn btn-outline btn-xs star-btn ${isStarred ? 'starred' : ''}" type="button" title="Guardar citação favorita">${isStarred ? '⭐ Favorita' : '☆ Guardar'}</button>
+          <button id="btn-view-fav-quotes" class="btn btn-outline btn-xs" type="button">★ Favoritas (${favIds.length})</button>
+          <button id="btn-next-quote" class="btn btn-outline btn-xs" type="button">🎲 Nova</button>
+        </div>
       </div>
       <p class="quote-text">“${esc(quote.text)}”</p>
       <div class="quote-author">— ${esc(quote.author)} <span class="muted">· ${esc(quote.role)}</span></div>
     </section>
 
     <section class="card">
-      <div class="section-head" style="margin-bottom:6px">
-        <div>
-          <h3>Cartões «Se–Então»</h3>
-          <span class="muted">Piloto automático para hábitos (Gollwitzer)</span>
-        </div>
+      <div class="section-head" style="margin-bottom:10px">
+        <h3>Cartões «Se–Então»</h3>
         <div style="display:flex;gap:6px">
           <button id="btn-suggest-ifthen" class="btn btn-outline btn-xs" type="button">💡 Sugerir</button>
           <button id="btn-add-ifthen" class="btn btn-secondary btn-xs" type="button">+ Novo</button>
         </div>
       </div>
-      <p class="muted" style="margin-bottom:10px;font-size:12.5px"><strong>O que são?</strong> Regras decididas à partida («Se acontecer X, faço Y») que duplicam a consistência em dias cansativos. Podes marcar quando cumprires, editar, apagar ou pedir novas sugestões quando um hábito já for automático!</p>
       <div class="check-list">
         ${cards.map((c) => {
           const doneToday = c.doneDates.includes(today);
@@ -1278,24 +1299,24 @@ function renderRotina() {
     <section class="card">
       <h3 style="margin-bottom:8px">Ligação ao Google Sheet, IA &amp; Cicatriz</h3>
       <div class="field" style="margin-bottom:10px">
-        <label for="cfg-url">URL da Aplicação Web (tem de terminar em <code>/exec</code>)</label>
+        <label for="cfg-url">URL da Aplicação Web (<code>.../exec</code>)</label>
         <input id="cfg-url" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(syncCfg.webAppUrl)}" />
       </div>
       ${syncCfg.webAppUrl && !urlCheck.ok ? `
         <div class="card-warn" style="margin-bottom:10px;font-size:12.5px">
-          ⚠️ <strong>URL incorreto detetado!</strong> ${esc(urlCheck.msg)}
+          ⚠️ ${esc(urlCheck.msg)}
         </div>
       ` : ''}
       <div class="field" style="margin-bottom:10px">
-        <label for="cfg-token">APP_TOKEN (guardado apenas neste telemóvel)</label>
-        <input id="cfg-token" class="input" type="password" placeholder="A senha que criaste nas Propriedades do Script" value="${esc(syncCfg.appToken)}" />
+        <label for="cfg-token">APP_TOKEN</label>
+        <input id="cfg-token" class="input" type="password" placeholder="Token configurado no Apps Script" value="${esc(syncCfg.appToken)}" />
       </div>
       <div class="field" style="margin-bottom:10px">
-        <label for="cfg-gemini-key">Chave API Gemini direta (opcional — gera receitas IA aqui dentro)</label>
-        <input id="cfg-gemini-key" class="input" type="password" placeholder="AIza... (grátis em aistudio.google.com/apikey)" value="${esc(syncCfg.localGeminiKey || '')}" />
+        <label for="cfg-gemini-key">Chave API Gemini (opcional)</label>
+        <input id="cfg-gemini-key" class="input" type="password" placeholder="AIza..." value="${esc(syncCfg.localGeminiKey || '')}" />
       </div>
       <div class="field" style="margin-bottom:10px">
-        <label for="cfg-scar-override">Fase da cicatriz (automática por data, ou indicação médica)</label>
+        <label for="cfg-scar-override">Fase da cicatriz</label>
         <select id="cfg-scar-override" class="input">
           <option value="" ${!st.scarOverride ? 'selected' : ''}>Automática por data (Recomendado)</option>
           <option value="1" ${st.scarOverride === '1' ? 'selected' : ''}>Fase 1 — Descanso</option>
@@ -1309,43 +1330,75 @@ function renderRotina() {
         <button id="btn-pull-sheet" class="btn btn-secondary" type="button">Sincronizar agora</button>
         <button id="btn-run-nightly" class="btn btn-outline btn-sm" type="button">⚡ Testar Motor</button>
       </div>
-      <details style="margin-top:12px" class="card-subtle" ${syncCfg.webAppUrl && !urlCheck.ok ? 'open' : ''}>
-        <summary>▸ Como obter o URL <code>/exec</code> correto em 30 segundos</summary>
-        <ol class="steps-list" style="margin-top:8px">
-          <li>Abre o teu projeto no <strong>Apps Script</strong> (não copies o link da barra de endereços do navegador!).</li>
-          <li>Clica no botão azul <strong>Implementar</strong> (canto superior direito) → <strong>Nova implementação</strong> → clica na roda dentada → <strong>Aplicação Web</strong>.</li>
-          <li>Em <em>Executar como</em> escolhe <strong>Eu</strong>, em <em>Quem tem acesso</em> escolhe <strong>Qualquer pessoa</strong> e clica em <strong>Implementar</strong>.</li>
-          <li>Copia o <strong>URL da aplicação web</strong> (começa por <code>https://script.google.com/macros/s/AKfy...</code> e termina em <code>/exec</code>), cola acima, guarda e toca em <strong>⚡ Testar Motor</strong>!</li>
-        </ol>
-      </details>
     </section>
   `;
 }
 
 /* ---------------- MODAL HELPERS ---------------- */
+function openFavoriteQuotesModal() {
+  const favIds = Array.isArray(APP.state.favoriteQuoteIds) ? APP.state.favoriteQuoteIds : [];
+  const favs = QUOTES.filter((q) => favIds.includes(q.id));
+
+  openModal(`
+    <div class="section-head" style="margin-bottom:0">
+      <h2>⭐ Citações Favoritas (${favs.length})</h2>
+      <button class="btn btn-outline btn-sm" id="modal-close" type="button">Fechar</button>
+    </div>
+    ${favs.length ? `
+      <div class="check-list">
+        ${favs.map((q) => `
+          <div class="card-subtle" style="display:flex;flex-direction:column;gap:6px">
+            <p style="font-weight:700;font-size:14.5px;line-height:1.4">“${esc(q.text)}”</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="muted" style="font-size:12.5px">— ${esc(q.author)} · ${esc(q.role)}</span>
+              <button class="btn btn-outline btn-xs" data-unstar-quote="${esc(q.id)}" type="button">Remover ★</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    ` : `
+      <p class="muted">Ainda não guardaste citações favoritas. Toca no botão <strong>☆ Guardar</strong> em qualquer citação para a guardar aqui.</p>
+    `}
+  `, (el) => {
+    el.querySelector('#modal-close').onclick = closeModal;
+    el.querySelectorAll('[data-unstar-quote]').forEach((btn) => {
+      btn.onclick = async () => {
+        const qid = btn.dataset.unstarQuote;
+        APP.state.favoriteQuoteIds = (APP.state.favoriteQuoteIds || []).filter((id) => id !== qid);
+        await saveState();
+        render();
+        openFavoriteQuotesModal();
+      };
+    });
+  });
+}
+
 function openRecipeModal(recipe) {
   const compat = Array.isArray(recipe.compatibleFlavors) && recipe.compatibleFlavors.length
     ? recipe.compatibleFlavors
     : (recipe.flavor ? [recipe.flavor] : []);
+  const extras = Array.isArray(recipe.optional_extras) ? recipe.optional_extras : [];
+
   let activeFlavor = recipe.flavor || compat[0] || null;
-  let liveMacros = computeRecipeMacrosWithFlavor(recipe, activeFlavor);
+  const activeExtras = new Set(extras.filter((e) => e.default_on).map((e) => e.id));
+  let liveMacros = computeRecipeMacrosWithFlavor(recipe, activeFlavor, activeExtras);
 
   const renderMacrosHtml = (m, fl) => `
     <span class="tag tabular">${m.kcal} kcal</span>
     <span class="tag tag-accent tabular">${m.p} g Proteína</span>
     <span class="tabular">${m.c} g HC · ${m.f} g Gordura</span>
-    ${fl ? `<span class="tag tag-sky tabular">Molho: +${fl.kcal_per_serving || 0} kcal</span>` : `<span class="tag tag-sky">Sem molho (+0 kcal)</span>`}
+    ${compat.length ? (fl ? `<span class="tag tag-sky tabular">Molho: +${fl.kcal_per_serving || 0} kcal</span>` : `<span class="tag tag-sky">Sem molho (+0 kcal)</span>`) : ''}
   `;
 
   const renderSauceBox = (fl) => {
     if (!fl) {
-      return `<p class="muted" style="margin-top:6px">Tempero simples (sal, pimenta, ervas secas, sumo de limão) — <strong>0 kcal adicionais</strong>. As calorias acima já foram atualizadas!</p>`;
+      return `<p class="muted" style="margin-top:4px">Sem molho adicional (apenas sal, pimenta, limão ou ervas secas) — <strong>+0 kcal</strong>.</p>`;
     }
     return `
-      <p style="font-size:13px;margin-top:6px"><strong>Ingredientes do molho (+${fl.kcal_per_serving || 0} kcal · ${fl.p || 0}g P · ${fl.c || 0}g HC · ${fl.f || 0}g G):</strong> ${esc(fl.ingredients_pt)}</p>
+      <div style="font-size:13px;margin-top:4px"><strong>Ingredientes do molho (+${fl.kcal_per_serving || 0} kcal · ${fl.p || 0}g P · ${fl.c || 0}g HC · ${fl.f || 0}g G):</strong> ${esc(fl.ingredients_pt)}</div>
       ${Array.isArray(fl.prep_steps_pt) && fl.prep_steps_pt.length ? `
-        <div style="margin-top:7px">
-          <strong style="font-size:13px">Como fazer este molho:</strong>
+        <div style="margin-top:6px">
+          <strong style="font-size:12.5px;color:var(--sky)">Passos do molho (à parte):</strong>
           <ol class="steps-list" style="margin-top:4px">${fl.prep_steps_pt.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
         </div>
       ` : ''}
@@ -1365,30 +1418,51 @@ function openRecipeModal(recipe) {
       <button class="btn btn-outline btn-sm" id="modal-close" type="button">Fechar</button>
     </div>
     ${recipe.image ? `<img class="modal-photo" src="./${recipe.image}" alt="${esc(recipe.title)}" />` : ''}
-    <p class="muted">${esc(recipe.tagline)} · ⏱ ${recipe.prep_min} min ${recipe.batch_2x_safe !== false ? '· Boa para fazer 2 doses (jantar + marmita)' : ''}</p>
+    <p class="muted">${esc(recipe.tagline)} · ⏱ ${recipe.prep_min} min${recipe.batch_2x_safe !== false ? ' · Ideal 2 doses (jantar + marmita)' : ''}</p>
     <div class="recipe-meta" id="modal-macros">${renderMacrosHtml(liveMacros, activeFlavor)}</div>
 
     <div>
-      <strong>Ingredientes (por dose):</strong>
+      <strong>1. Ingredientes Base (por dose):</strong>
       ${ingListHtml}
     </div>
 
+    ${extras.length ? `
+      <div class="extras-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <strong style="font-size:13.5px">⚡ Ingredientes Opcionais (recalculam macros)</strong>
+        </div>
+        ${extras.map((ex) => {
+          const checked = activeExtras.has(ex.id);
+          const pPart = ex.p ? ` · +${ex.p}g P` : '';
+          return `
+            <label class="extra-toggle">
+              <span class="extra-toggle-left">
+                <input type="checkbox" data-extra-id="${esc(ex.id)}" ${checked ? 'checked' : ''} />
+                <span>${esc(ex.label)}</span>
+              </span>
+              <span class="extra-delta tabular">+${ex.kcal} kcal${pPart}</span>
+            </label>
+          `;
+        }).join('')}
+      </div>
+    ` : ''}
+
     ${compat.length ? `
-      <div class="card-subtle">
+      <div class="sauce-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <strong>🥣 Molho &amp; Tempero (atualiza calorias!)</strong>
+          <strong>2. 🥣 Molho &amp; Tempero (separado do prato)</strong>
           <span class="tag tag-sky">${compat.length + 1} opções</span>
         </div>
-        <select id="modal-flavor-sel" class="input" style="margin-top:8px">
+        <select id="modal-flavor-sel" class="input">
           ${compat.map((fl) => `<option value="${esc(fl.id)}" ${activeFlavor && fl.id === activeFlavor.id ? 'selected' : ''}>${esc(fl.name)} (+${fl.kcal_per_serving || 0} kcal)</option>`).join('')}
-          <option value="__NONE__">Sem molho / Tempero simples (+0 kcal)</option>
+          <option value="__NONE__" ${!activeFlavor ? 'selected' : ''}>Sem molho / Tempero simples (+0 kcal)</option>
         </select>
         <div id="modal-sauce-details">${renderSauceBox(activeFlavor)}</div>
       </div>
     ` : ''}
 
     <div>
-      <strong>👨‍🍳 Preparação passo a passo:</strong>
+      <strong>${compat.length ? '3.' : '2.'} 👨‍🍳 Preparação do Prato:</strong>
       <ol class="steps-list">${(recipe.steps_pt || []).map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
     </div>
 
@@ -1400,15 +1474,35 @@ function openRecipeModal(recipe) {
     el.querySelector('#modal-close').onclick = closeModal;
     const sel = el.querySelector('#modal-flavor-sel');
     const eatBtn = el.querySelector('#modal-eat-recipe');
+    const macrosEl = el.querySelector('#modal-macros');
+    const sauceEl = el.querySelector('#modal-sauce-details');
+
+    const recalc = () => {
+      liveMacros = computeRecipeMacrosWithFlavor(recipe, activeFlavor, activeExtras);
+      macrosEl.innerHTML = renderMacrosHtml(liveMacros, activeFlavor);
+      macrosEl.classList.remove('macro-flash');
+      void macrosEl.offsetWidth;
+      macrosEl.classList.add('macro-flash');
+      if (sauceEl) sauceEl.innerHTML = renderSauceBox(activeFlavor);
+      eatBtn.textContent = `✓ Registar (${liveMacros.kcal} kcal · ${liveMacros.p}g P)`;
+    };
+
     if (sel) {
       sel.onchange = () => {
         activeFlavor = sel.value === '__NONE__' ? null : (compat.find((f) => f.id === sel.value) || null);
-        liveMacros = computeRecipeMacrosWithFlavor(recipe, activeFlavor);
-        el.querySelector('#modal-macros').innerHTML = renderMacrosHtml(liveMacros, activeFlavor);
-        el.querySelector('#modal-sauce-details').innerHTML = renderSauceBox(activeFlavor);
-        eatBtn.textContent = `✓ Registar (${liveMacros.kcal} kcal · ${liveMacros.p}g P)`;
+        recalc();
       };
     }
+
+    el.querySelectorAll('[data-extra-id]').forEach((cb) => {
+      cb.onchange = () => {
+        const eid = cb.dataset.extraId;
+        if (cb.checked) activeExtras.add(eid);
+        else activeExtras.delete(eid);
+        recalc();
+      };
+    });
+
     eatBtn.onclick = async () => {
       const sauceTag = activeFlavor ? ` (${activeFlavor.name})` : (compat.length ? ' (s/ molho)' : '');
       await logMeal({
@@ -1599,11 +1693,14 @@ function bindViewEvents() {
 
   // COZINHA events
   main.querySelectorAll('[data-ksub]').forEach((b) => { b.onclick = () => { APP.kitchenSub = b.dataset.ksub; render(); }; });
-  main.querySelectorAll('[data-rmode]').forEach((b) => { b.onclick = () => { APP.recipeMode = b.dataset.rmode; render(); }; });
-  main.querySelectorAll('[data-rcat]').forEach((b) => { b.onclick = () => { APP.recipeCategory = b.dataset.rcat; render(); }; });
+  main.querySelectorAll('[data-rmode]').forEach((b) => { b.onclick = () => { APP.recipeMode = b.dataset.rmode; APP.recipePageLimit = 36; render(); }; });
+  main.querySelectorAll('[data-rcat]').forEach((b) => { b.onclick = () => { APP.recipeCategory = b.dataset.rcat; APP.recipePageLimit = 36; render(); }; });
+
+  const btnShowMore = main.querySelector('#btn-show-more-recipes');
+  if (btnShowMore) btnShowMore.onclick = () => { APP.recipePageLimit += 40; render(); };
 
   const btnQuick = main.querySelector('#btn-toggle-quick');
-  if (btnQuick) btnQuick.onclick = () => { APP.quickOnly = !APP.quickOnly; render(); };
+  if (btnQuick) btnQuick.onclick = () => { APP.quickOnly = !APP.quickOnly; APP.recipePageLimit = 36; render(); };
 
   const recSearch = main.querySelector('#recipe-search');
   if (recSearch) {
@@ -1790,9 +1887,18 @@ function bindViewEvents() {
         setNum: sIdx + 1,
         kg, reps, rir: ex.rir, scarDiscomfort: 0
       });
-      startRestTimer(ex.rest_s);
+      const todayCountAfter = APP.state.exerciseHistory[ex.id].filter((s) => s.date === todayStr).length;
+      const extraCount = (APP.state.extraSetsByDate || {})[`${todayStr}:${ex.id}`] || 0;
+      const targetSetsToday = ex.sets + extraCount;
       const prTxt = prevBest > 0 && newE1rm > prevBest ? ` · 🏆 Novo PR (${newE1rm} kg e1RM)!` : '';
-      toast(`Série ${sIdx + 1} guardada: ${kg} kg × ${reps}${prTxt}`);
+
+      if (todayCountAfter >= targetSetsToday) {
+        stopRestTimer();
+        toast(`✅ Exercício concluído hoje (${todayCountAfter}/${targetSetsToday})!${prTxt}`);
+      } else {
+        startRestTimer(ex.rest_s);
+        toast(`Série ${sIdx + 1} guardada: ${kg} kg × ${reps}${prTxt}`);
+      }
       render();
     };
   });
@@ -1873,15 +1979,40 @@ function bindViewEvents() {
       APP.state.checkins.push(payload);
       await saveState();
       await queueAndTrySync('checkin', payload);
-      toast('Check-in guardado! Consistência > perfeição.');
+      toast('Check-in guardado!');
       render();
     };
+  }
+
+  const btnStarQuote = main.querySelector('#btn-star-quote');
+  if (btnStarQuote) {
+    btnStarQuote.onclick = async () => {
+      const q = QUOTES[APP.quoteIndex % QUOTES.length];
+      const cur = Array.isArray(APP.state.favoriteQuoteIds) ? [...APP.state.favoriteQuoteIds] : [];
+      if (cur.includes(q.id)) {
+        APP.state.favoriteQuoteIds = cur.filter((id) => id !== q.id);
+        toast('Removida das citações favoritas.');
+      } else {
+        cur.push(q.id);
+        APP.state.favoriteQuoteIds = cur;
+        toast('⭐ Citação guardada nas Favoritas!');
+      }
+      await saveState();
+      render();
+    };
+  }
+
+  const btnViewFavQuotes = main.querySelector('#btn-view-fav-quotes');
+  if (btnViewFavQuotes) {
+    btnViewFavQuotes.onclick = () => openFavoriteQuotesModal();
   }
 
   const btnQuote = main.querySelector('#btn-next-quote');
   if (btnQuote) {
     btnQuote.onclick = () => {
-      APP.quoteIndex = (APP.quoteIndex + 1) % QUOTES.length;
+      let next = Math.floor(Math.random() * QUOTES.length);
+      if (next === APP.quoteIndex && QUOTES.length > 1) next = (next + 1) % QUOTES.length;
+      APP.quoteIndex = next;
       render();
     };
   }

@@ -361,6 +361,8 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
         }
 
         const compatFlavors = flavorData.flavor_systems.filter(fl => fl.compatible_proteins.includes(pIng.id));
+        if (!compatFlavors.length) continue;
+
         const compatFlavorBriefs = compatFlavors.map(f => ({
           id: f.id,
           name: f.name,
@@ -374,11 +376,15 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
           add_after_reheat: !!f.add_after_reheat
         }));
 
-        for (const fl of compatFlavors) {
-          const key = `${tpl.id}|${pIng.id}|${cIng.id}|${fl.id}`;
-          if (seenKeys.has(key)) continue;
-          seenKeys.add(key);
+        // Strictly deduplicate by dish (template + protein + carb) — all compatible sauces live inside the single recipe selector!
+        const dishKey = `${tpl.id}|${pIng.id}|${cIng.id}`;
+        if (seenKeys.has(dishKey)) continue;
+        seenKeys.add(dishKey);
 
+        // Pick best-scoring default flavor for this dish based on recent history
+        let bestFl = compatFlavors[0];
+        let bestScore = -Infinity;
+        for (const fl of compatFlavors) {
           let penalty = 0;
           for (const h of history) {
             if (h.daysAgo >= 1 && h.daysAgo <= 5) {
@@ -389,49 +395,54 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
               if (h.proteinId === pIng.id && h.flavorId === fl.id) penalty += 1.5 * decay;
             }
           }
-
-          const solved = solveMealGrams(pIng, cIng, fl, targets, tpl.method);
           const likingBonus = pIng.liking === 'love' ? 0.5 : pIng.liking === 'tolerate' ? -0.3 : 0.1;
-          const score = 2.0 + likingBonus + (pIng.reheat_moisture_score ?? 0.8) - penalty;
-
-          const title = tpl.title_pattern
-            .replace('{protein_short}', shortName(pIng.name))
-            .replace('{carb_short}', shortName(cIng.name))
-            .replace('{flavor_name}', fl.name);
-
-          candidates.push({
-            id: key,
-            source: 'dynamic_solver',
-            templateId: tpl.id,
-            image: tpl.image || 'assets/recipes/wok.jpg',
-            style_tag: 'À tua medida',
-            title,
-            tagline: tpl.tagline,
-            prep_min: tpl.prep_min,
-            batch_2x: batch2x,
-            score: Number(score.toFixed(3)),
-            protein: solved.protein,
-            carb: solved.carb,
-            flavor: {
-              id: fl.id,
-              name: fl.name,
-              profile: fl.profile,
-              kcal_per_serving: fl.kcal_per_serving,
-              p: fl.p || 0,
-              c: fl.c || 0,
-              f: fl.f || 0,
-              ingredients_pt: fl.ingredients_pt,
-              prep_steps_pt: fl.prep_steps_pt || [],
-              add_after_reheat: !!fl.add_after_reheat
-            },
-            compatibleFlavors: compatFlavorBriefs,
-            macros: solved.macros,
-            steps_pt: tpl.steps_pt,
-            reheat_tip: batch2x
-              ? 'Marmita de amanhã: 1 c. sopa de água no canto, tampa entreaberta, micro-ondas a 65% de potência (2×60 s).'
-              : null
-          });
+          const sc = 2.0 + likingBonus + (pIng.reheat_moisture_score ?? 0.8) - penalty;
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestFl = fl;
+          }
         }
+
+        const solved = solveMealGrams(pIng, cIng, bestFl, targets, tpl.method);
+        const title = tpl.title_pattern
+          .replace(' com {flavor_name}', '')
+          .replace(' ({flavor_name})', '')
+          .replace('{protein_short}', shortName(pIng.name))
+          .replace('{carb_short}', shortName(cIng.name))
+          .replace('{flavor_name}', bestFl.name);
+
+        candidates.push({
+          id: dishKey,
+          source: 'dynamic_solver',
+          templateId: tpl.id,
+          image: tpl.image || 'assets/recipes/wok.jpg',
+          style_tag: 'À tua medida',
+          title,
+          tagline: tpl.tagline,
+          prep_min: tpl.prep_min,
+          batch_2x: batch2x,
+          score: Number(bestScore.toFixed(3)),
+          protein: solved.protein,
+          carb: solved.carb,
+          flavor: {
+            id: bestFl.id,
+            name: bestFl.name,
+            profile: bestFl.profile,
+            kcal_per_serving: bestFl.kcal_per_serving,
+            p: bestFl.p || 0,
+            c: bestFl.c || 0,
+            f: bestFl.f || 0,
+            ingredients_pt: bestFl.ingredients_pt,
+            prep_steps_pt: bestFl.prep_steps_pt || [],
+            add_after_reheat: !!bestFl.add_after_reheat
+          },
+          compatibleFlavors: compatFlavorBriefs,
+          macros: solved.macros,
+          steps_pt: tpl.steps_pt,
+          reheat_tip: batch2x
+            ? 'Marmita de amanhã: 1 c. sopa de água no canto, tampa entreaberta, micro-ondas a 65% de potência (2×60 s).'
+            : null
+        });
       }
     }
   }
@@ -475,18 +486,43 @@ export function generateAppetizingRecipes(pantryIds, catalogData, flavorData, op
 }
 
 /**
- * 4b. Curated Viral & Portuguese Recipe Library Search + Live Sauce Macro Recalculation
+ * 4b. Curated Viral & Portuguese Recipe Library Search + Live Sauce & Optional Extras Macro Recalculation
  */
-export function computeRecipeMacrosWithFlavor(recipe, selectedFlavor) {
+export function computeRecipeMacrosWithFlavor(recipe, selectedFlavor, activeExtraIds = null) {
   const base = recipe?.macros || { kcal: 0, p: 0, c: 0, f: 0 };
   const defFlv = recipe?.flavor || { kcal_per_serving: 0, p: 0, c: 0, f: 0 };
   const curFlv = selectedFlavor || { kcal_per_serving: 0, p: 0, c: 0, f: 0 };
 
+  let kcal = base.kcal - (defFlv.kcal_per_serving || 0) + (curFlv.kcal_per_serving || 0);
+  let p = base.p - (defFlv.p || 0) + (curFlv.p || 0);
+  let c = base.c - (defFlv.c || 0) + (curFlv.c || 0);
+  let f = base.f - (defFlv.f || 0) + (curFlv.f || 0);
+
+  const extras = Array.isArray(recipe?.optional_extras) ? recipe.optional_extras : [];
+  if (extras.length && activeExtraIds !== null && activeExtraIds !== undefined) {
+    const activeSet = activeExtraIds instanceof Set ? activeExtraIds : new Set(activeExtraIds);
+    for (const ex of extras) {
+      const defOn = !!ex.default_on;
+      const curOn = activeSet.has(ex.id);
+      if (defOn && !curOn) {
+        kcal -= (ex.kcal || 0);
+        p -= (ex.p || 0);
+        c -= (ex.c || 0);
+        f -= (ex.f || 0);
+      } else if (!defOn && curOn) {
+        kcal += (ex.kcal || 0);
+        p += (ex.p || 0);
+        c += (ex.c || 0);
+        f += (ex.f || 0);
+      }
+    }
+  }
+
   return {
-    kcal: Math.max(0, Math.round(base.kcal - (defFlv.kcal_per_serving || 0) + (curFlv.kcal_per_serving || 0))),
-    p: Math.max(0, Math.round(base.p - (defFlv.p || 0) + (curFlv.p || 0))),
-    c: Math.max(0, Math.round(base.c - (defFlv.c || 0) + (curFlv.c || 0))),
-    f: Math.max(0, Math.round(base.f - (defFlv.f || 0) + (curFlv.f || 0)))
+    kcal: Math.max(0, Math.round(kcal)),
+    p: Math.max(0, Math.round(p)),
+    c: Math.max(0, Math.round(c)),
+    f: Math.max(0, Math.round(f))
   };
 }
 
@@ -496,7 +532,7 @@ export function searchCuratedRecipes(recipesLib, pantryIds, flavorData, opts = {
     category = 'todas',
     quickOnly = false,
     query = '',
-    limit = 65
+    limit = 160
   } = opts;
 
   const list = Array.isArray(recipesLib?.recipes) ? recipesLib.recipes : [];
@@ -517,7 +553,7 @@ export function searchCuratedRecipes(recipesLib, pantryIds, flavorData, opts = {
     }
 
     if (q.length >= 2) {
-      const hay = `${rec.title} ${rec.tagline} ${rec.style_tag || ''} ${(rec.ingredients_list_pt || []).join(' ')}`.toLowerCase();
+      const hay = `${rec.title} ${rec.tagline} ${rec.style_tag || ''} ${(rec.ingredients_list_pt || []).join(' ')} ${(rec.optional_extras || []).map(e => e.label).join(' ')}`.toLowerCase();
       if (!hay.includes(q)) continue;
     }
 
@@ -862,6 +898,7 @@ export function computeWorkoutOverview(exerciseHistory, programData) {
   const byDate = {};
   let totalSets = 0;
   let totalTonnageKg = 0;
+  let maxLoadKg = 0;
 
   for (const [exId, sets] of Object.entries(hist)) {
     for (const s of (sets || [])) {
@@ -876,6 +913,7 @@ export function computeWorkoutOverview(exerciseHistory, programData) {
       byDate[d].exercises.add(exId);
       totalSets += 1;
       totalTonnageKg += t;
+      if (kg > maxLoadKg) maxLoadKg = kg;
     }
   }
 
@@ -900,6 +938,7 @@ export function computeWorkoutOverview(exerciseHistory, programData) {
     totalLoggedDays: Object.keys(byDate).length,
     totalSets,
     totalTonnageKg: Math.round(totalTonnageKg),
+    maxLoadKg: Number(maxLoadKg.toFixed(1)),
     avgStrengthGainPct,
     improvingCount: evo.filter(e => e.trend === 'improving').length,
     prsCount: evo.filter(e => e.isPrToday).length,
@@ -964,6 +1003,7 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
     resolved.push({
       id: exId,
       originalId: item.ex,
+      role_pt: item.role_pt || null,
       name_pt: displayNamePt,
       name_en: displayNameEn,
       muscle: exDef.muscle,
