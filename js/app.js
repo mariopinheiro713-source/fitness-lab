@@ -13,7 +13,7 @@ import {
   parseRenphoCsv,
   mergeWeightHistory,
   analyzeBodyComposition
-} from './engine.js?v=4.3';
+} from './engine.js?v=4.4';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
@@ -25,7 +25,7 @@ import {
   lookupOpenFoodFactsEan
 } from './api.js';
 
-const APP_VERSION = '4.3';
+const APP_VERSION = '4.4';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -151,6 +151,7 @@ const DEFAULT_STATE = {
   weights: [{ date: '2026-12-01', day: Math.floor(Date.parse('2026-12-01') / 86400000), kg: 69.0, bfPct: null, waistCm: null }],
   exerciseHistory: {},
   extraSetsByDate: {},
+  workoutDrafts: {},
   weeklyWorkoutLog: [],
   workoutSessionsCompleted: 0,
   checkins: [],
@@ -1000,9 +1001,34 @@ function renderTreino() {
       .filter((w) => w.weekKey === curWeek)
       .map((w) => w.sessionKey)
   );
+  // Auto-backfill from exerciseHistory for workouts logged in this ISO week (e.g. before v4.1 or synced from Sheet)
+  for (const sets of Object.values(normHist)) {
+    for (const s of sets || []) {
+      if (!s.date) continue;
+      const dObj = new Date(`${s.date}T12:00:00`);
+      if (!Number.isNaN(dObj.getTime()) && getIsoWeekKey(dObj) === curWeek && s.sessionKey) {
+        weekDoneSet.add(s.sessionKey);
+      }
+    }
+  }
+  const orderKeys = APP.program.queue_order;
+  for (const key of orderKeys) {
+    if (weekDoneSet.has(key)) continue;
+    const sessDef = APP.program.sessions?.[key];
+    const exList = sessDef?.phase2_safe_exercises || sessDef?.exercises || [];
+    let matchedExThisWeek = 0;
+    for (const exId of exList) {
+      const hasThisWeek = (normHist[exId] || []).some((s) => {
+        if (!s.date) return false;
+        const dObj = new Date(`${s.date}T12:00:00`);
+        return !Number.isNaN(dObj.getTime()) && getIsoWeekKey(dObj) === curWeek;
+      });
+      if (hasThisWeek) matchedExThisWeek++;
+    }
+    if (matchedExThisWeek >= 2) weekDoneSet.add(key);
+  }
   const weekDoneCount = weekDoneSet.size;
   const weekComplete = weekDoneCount >= 4;
-  const orderKeys = APP.program.queue_order;
 
   return `
     ${subBar}
@@ -1049,8 +1075,11 @@ function renderTreino() {
       </div>
       ${isPeeking ? `
         <div class="peek-bar">
-          <span>👁️ A pré-ver <strong>${QUEUE_SHORT_LABELS[displayQueueIdx]}</strong> · O teu próximo real é <strong>${QUEUE_SHORT_LABELS[realQueueIdx]}</strong></span>
-          <button class="btn btn-primary btn-xs" id="btn-return-real-day" type="button">↩ Voltar ao real</button>
+          <span>👁️ A pré-ver <strong>${QUEUE_SHORT_LABELS[displayQueueIdx]}</strong> · Próximo real: <strong>${QUEUE_SHORT_LABELS[realQueueIdx]}</strong></span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-xs" id="btn-set-real-day" data-set-idx="${displayQueueIdx}" type="button">📌 Definir como real</button>
+            <button class="btn btn-primary btn-xs" id="btn-return-real-day" type="button">↩ Voltar ao real</button>
+          </div>
         </div>
       ` : ''}
     </section>
@@ -1130,13 +1159,15 @@ function renderTreino() {
                 ${Array.from({ length: totalRows }, (_, sIdx) => {
                   const logged = todayLogged[sIdx];
                   const prevRef = prevHist[sIdx] || prevHist[prevHist.length - 1];
-                  const kgVal = logged ? logged.kg : (prevRef?.kg ?? defaultKg);
-                  const repVal = logged ? logged.reps : '';
+                  const draftKey = `${todayStr}:${ex.id}:${sIdx}`;
+                  const draft = (st.workoutDrafts || {})[draftKey];
+                  const kgVal = logged ? logged.kg : (draft?.kg !== undefined && draft.kg !== '' ? draft.kg : (prevRef?.kg ?? defaultKg));
+                  const repVal = logged ? logged.reps : (draft?.reps !== undefined ? draft.reps : '');
                   return `
                     <div class="set-row ${logged ? 'set-done' : ''}">
                       <span class="set-num tabular">S${sIdx + 1}</span>
-                      <input class="input input-sm tabular" type="number" step="0.5" min="0" placeholder="${prevRef ? prevRef.kg : 'kg'}" id="kg-${ex.id}-${sIdx}" value="${kgVal !== '' && kgVal !== undefined ? kgVal : ''}" />
-                      <input class="input input-sm tabular" type="number" step="1" min="1" placeholder="${ex.rep_min}-${ex.rep_max}" id="reps-${ex.id}-${sIdx}" value="${repVal}" />
+                      <input class="input input-sm tabular" type="number" step="0.5" min="0" placeholder="${prevRef ? prevRef.kg : 'kg'}" id="kg-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="kg" value="${kgVal !== '' && kgVal !== undefined ? kgVal : ''}" />
+                      <input class="input input-sm tabular" type="number" step="1" min="1" placeholder="${ex.rep_min}-${ex.rep_max}" id="reps-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="reps" value="${repVal}" />
                       <button class="set-check-btn" data-log-set="${idx}" data-set-idx="${sIdx}" type="button" title="Registar série ${sIdx + 1}">${logged ? '✓' : '○'}</button>
                     </div>
                   `;
@@ -1315,9 +1346,22 @@ function renderProgresso() {
     }
     if (bc.metrics.waist.latest !== null) {
       tiles.push({
-        label: 'Cintura',
+        label: 'Cintura & WHtR',
         val: `${bc.metrics.waist.latest} cm`,
-        sub: fmtDelta(bc.metrics.waist.delta, ' cm')
+        sub: [
+          bc.whtr !== null ? `WHtR ${bc.whtr.toFixed(2)}` : '',
+          bc.rfmBfPct !== null ? `RFM ${bc.rfmBfPct}%` : '',
+          fmtDelta(bc.metrics.waist.delta, ' cm')
+        ].filter(Boolean).join(' · '),
+        zone: bc.zones.whtr
+      });
+    }
+    if (bc.lmri !== null) {
+      tiles.push({
+        label: 'Retenção Muscular (LMRI)',
+        val: `${Math.round(bc.lmri * 100)}%`,
+        sub: 'da perda em gordura',
+        zone: bc.lmri >= 0.85 ? { label: 'Excelente', tone: 'good' } : bc.lmri >= 0.70 ? { label: 'Aceitável', tone: 'neutral' } : { label: 'Atenção', tone: 'warn' }
       });
     }
   }
@@ -1348,7 +1392,7 @@ function renderProgresso() {
       <section class="card">
         <div class="section-head" style="margin-bottom:10px">
           <h2>Composição Corporal RENPHO</h2>
-          <span class="pill-badge">${bc.recompActive ? '✨ Recomp' : `${bc.count} dias`}</span>
+          <span class="pill-badge">${bc.recompActive ? '✨ Recomp' : `BIA ${bc.biaConfidenceLabel} (${bc.biaConfidence}/100)`}</span>
         </div>
         ${tiles.length ? `
           <div class="bc-grid">
@@ -2095,6 +2139,31 @@ function bindViewEvents() {
   const btnReturnReal = main.querySelector('#btn-return-real-day');
   if (btnReturnReal) btnReturnReal.onclick = () => { APP.workoutPreviewIdx = null; render(); };
 
+  const btnSetReal = main.querySelector('#btn-set-real-day');
+  if (btnSetReal) {
+    btnSetReal.onclick = async () => {
+      const idx = Number(btnSetReal.dataset.setIdx);
+      if (Number.isFinite(idx) && idx >= 0 && idx < 4) {
+        APP.state.queueIndex = idx;
+        APP.workoutPreviewIdx = null;
+        await saveState();
+        toast(`📌 Próximo treino real definido para ${QUEUE_SHORT_LABELS[idx]} (nenhum dado perdido).`);
+        render();
+      }
+    };
+  }
+
+  main.querySelectorAll('[data-draft-key]').forEach((inp) => {
+    inp.oninput = () => {
+      const k = inp.dataset.draftKey;
+      const f = inp.dataset.draftField;
+      if (!APP.state.workoutDrafts) APP.state.workoutDrafts = {};
+      if (!APP.state.workoutDrafts[k]) APP.state.workoutDrafts[k] = {};
+      APP.state.workoutDrafts[k][f] = inp.value;
+      saveState();
+    };
+  });
+
   const btnRotQ = main.querySelector('#btn-rotate-queue-preview');
   if (btnRotQ) {
     btnRotQ.onclick = () => {
@@ -2133,6 +2202,7 @@ function bindViewEvents() {
       const kg = Number(kgEl?.value) || 0;
       const reps = Number(repsEl?.value) || ex.rep_min;
       const todayStr = TODAY_ISO();
+      const sessKey = APP._currentSession?.sessionKey || '';
 
       // Normalize legacy history on write so everything stays clean
       APP.state.exerciseHistory = normalizeExerciseHistory(APP.state.exerciseHistory);
@@ -2142,12 +2212,14 @@ function bindViewEvents() {
 
       const todayIndices = [];
       APP.state.exerciseHistory[ex.id].forEach((s, i) => { if (s.date === todayStr) todayIndices.push(i); });
+      const entry = { kg, reps, date: todayStr, setNum: sIdx + 1, sessionKey: sessKey };
       if (todayIndices[sIdx] !== undefined) {
-        APP.state.exerciseHistory[ex.id][todayIndices[sIdx]] = { kg, reps, date: todayStr, setNum: sIdx + 1 };
+        APP.state.exerciseHistory[ex.id][todayIndices[sIdx]] = entry;
       } else {
-        APP.state.exerciseHistory[ex.id].push({ kg, reps, date: todayStr, setNum: sIdx + 1 });
+        APP.state.exerciseHistory[ex.id].push(entry);
       }
       APP.state.exerciseHistory[ex.id] = APP.state.exerciseHistory[ex.id].slice(-80);
+      if (APP.state.workoutDrafts) delete APP.state.workoutDrafts[`${todayStr}:${ex.id}:${sIdx}`];
       await saveState();
       await queueAndTrySync('workout_set', {
         date: todayStr,
@@ -2561,9 +2633,61 @@ async function doFullSync() {
     if (Array.isArray(boot.weights) && boot.weights.length) {
       APP.state.weights = mergeWeightHistory(APP.state.weights, boot.weights.map((w) => ({ ...w, source: 'sheet' }))).merged;
     }
+    // Restore & merge workout sets from Google Sheet Treinos tab (lossless across devices/updates!)
+    if (boot.exerciseHistory && typeof boot.exerciseHistory === 'object') {
+      const localNorm = normalizeExerciseHistory(APP.state.exerciseHistory);
+      const remoteNorm = normalizeExerciseHistory(boot.exerciseHistory);
+      for (const [exId, sets] of Object.entries(remoteNorm)) {
+        const cur = localNorm[exId] ? [...localNorm[exId]] : [];
+        const seen = new Set(cur.map((s) => `${s.date}|${s.setNum || 0}|${s.kg}|${s.reps}`));
+        for (const rs of sets || []) {
+          const sig = `${rs.date}|${rs.setNum || 0}|${rs.kg}|${rs.reps}`;
+          if (!seen.has(sig)) {
+            cur.push(rs);
+            seen.add(sig);
+          }
+        }
+        cur.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.setNum || 0) - (b.setNum || 0));
+        localNorm[exId] = cur.slice(-80);
+      }
+      APP.state.exerciseHistory = localNorm;
+    }
+    if (Array.isArray(boot.weeklyWorkoutLog) && boot.weeklyWorkoutLog.length) {
+      const curLog = Array.isArray(APP.state.weeklyWorkoutLog) ? [...APP.state.weeklyWorkoutLog] : [];
+      const seenWk = new Set(curLog.map((w) => `${w.date}|${w.sessionKey}`));
+      for (const rw of boot.weeklyWorkoutLog) {
+        const sig = `${rw.date}|${rw.sessionKey}`;
+        if (rw.date && rw.sessionKey && !seenWk.has(sig)) {
+          curLog.push(rw);
+          seenWk.add(sig);
+        }
+      }
+      curLog.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      APP.state.weeklyWorkoutLog = curLog.slice(-60);
+    }
+    if (Array.isArray(boot.meals) && boot.meals.length) {
+      if (!APP.state.mealsByDate) APP.state.mealsByDate = {};
+      for (const rm of boot.meals) {
+        if (!rm.date || !rm.title) continue;
+        if (!APP.state.mealsByDate[rm.date]) APP.state.mealsByDate[rm.date] = [];
+        const exists = APP.state.mealsByDate[rm.date].some((m) => m.title === rm.title && Math.abs((m.kcal || 0) - (rm.kcal || 0)) <= 2);
+        if (!exists) {
+          APP.state.mealsByDate[rm.date].push({
+            id: `sheet_${rm.date}_${APP.state.mealsByDate[rm.date].length}`,
+            slot: rm.slot || 'refeicao',
+            title: rm.title,
+            kcal: rm.kcal,
+            proteinG: rm.proteinG || 0,
+            carbsG: rm.carbsG || 0,
+            fatG: rm.fatG || 0,
+            fiberG: rm.fiberG || 0
+          });
+        }
+      }
+    }
     await saveState();
     await updateSyncBadge();
-    toast(`✓ Sincronizado com o Google Sheet! (${flush.flushed || 0} enviados)`);
+    toast(`✓ Sincronizado com o Google Sheet! (${flush.flushed || 0} enviados · histórico restaurado)`);
     render();
   } else {
     toast(boot?.detail || `Erro de sincronização: ${boot?.error}`);
