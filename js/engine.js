@@ -1757,4 +1757,489 @@ export function analyzeBodyComposition(weights = [], profile = {}) {
   };
 }
 
+function stableHashInt(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+function isoWeekKeySimple(dateStr) {
+  const parts = String(dateStr || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const wk = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(wk).padStart(2, '0')}`;
+}
+
+function calcSleepHoursFromTimes(bedtime, waketime) {
+  if (!bedtime || !waketime) return null;
+  const b = String(bedtime).split(':').map(Number);
+  const w = String(waketime).split(':').map(Number);
+  if (b.length < 2 || w.length < 2 || b.some(Number.isNaN) || w.some(Number.isNaN)) return null;
+  let diff = (w[0] * 60 + w[1]) - (b[0] * 60 + b[1]);
+  if (diff <= 0) diff += 1440;
+  if (diff < 120 || diff > 960) return null;
+  return Number((diff / 60).toFixed(1));
+}
+
+const COACH_QUEUE_LABELS = ['Upper A', 'Lower A', 'Upper B', 'Lower B'];
+
+/**
+ * 12. Elite Performance Coach Engine (14-Scenario Cross-Domain State Machine)
+ * Grounded in Self-Determination Theory (Deci & Ryan / Teixeira 2012), Motivational Interviewing
+ * (Miller & Rollnick), Feedback Intervention Theory (Kluger & DeNisi 1996), Implementation Intentions
+ * (Gollwitzer), and Helms / Israetel / Nuckols / Norton evidence-based coaching principles.
+ */
+export function computeEliteCoach(state, macros, activeDate, program, opts = {}) {
+  const st = state || {};
+  const m = macros || { kcal: 0, p: 0, c: 0, f: 0 };
+  const todayIso = opts.todayIso || activeDate;
+  const isToday = activeDate === todayIso;
+  const hour = typeof opts.hour === 'number' ? opts.hour : new Date().getHours();
+  const [ay, am, ad] = String(activeDate).split('-').map(Number);
+  const dow = Number.isFinite(ay) ? new Date(Date.UTC(ay, am - 1, ad)).getUTCDay() : 1; // 0=Sun..6=Sat
+  const weekDaysLeft = dow === 0 ? 1 : (8 - dow);
+
+  const targetKcal = Number(st.targetKcal) || 2000;
+  const targetP = Number(st.proteinG) || 140;
+  const lowProtFloor = Number(st.proteinLowFloorG) || 110;
+  const remKcal = targetKcal - (m.kcal || 0);
+  const overKcal = (m.kcal || 0) - targetKcal;
+  const remP = Math.max(0, targetP - (m.p || 0));
+  const protHit = (m.p || 0) >= (targetP - 5);
+  const fatFloor = 45;
+  const remFatFloor = Math.max(0, fatFloor - (m.f || 0));
+  const fatFloorRisk = remFatFloor >= 12 && (hour >= 17 || remKcal <= 450);
+
+  const dayMeals = (st.mealsByDate && st.mealsByDate[activeDate]) || [];
+  const creatineLogged = dayMeals.some((x) => x.refId === 'stp_creatina' || /creatina/i.test(String(x.title || '')));
+
+  // Scale & Body Composition signals
+  const weightsSorted = [...(st.weights || [])].filter((w) => w && w.date && typeof w.kg === 'number').sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const bc = weightsSorted.length ? analyzeBodyComposition(weightsSorted, { heightCm: 165, age: 31, sex: 'male', targetKcal }) : null;
+  const todayWeight = weightsSorted.find((w) => w.date === activeDate) || null;
+  const priorWeights = weightsSorted.filter((w) => w.date < activeDate);
+  const prevWeight = priorWeights.length ? priorWeights[priorWeights.length - 1] : null;
+  const deltaVsPrev = (todayWeight && prevWeight) ? Number((todayWeight.kg - prevWeight.kg).toFixed(2)) : null;
+  const ewmaTrend = bc?.latest?.trend ?? null;
+  const deltaVsEwma = (todayWeight && ewmaTrend !== null) ? Number((todayWeight.kg - ewmaTrend).toFixed(2)) : null;
+  const recent14Weights = weightsSorted.slice(-14);
+  const minRecentKg = recent14Weights.length ? Math.min(...recent14Weights.map((w) => w.kg)) : null;
+  const isFreshLow14d = Boolean(todayWeight && prevWeight && todayWeight.kg <= minRecentKg && deltaVsPrev !== null && deltaVsPrev <= -0.25);
+  const isScaleSpike = Boolean(todayWeight && ((deltaVsPrev !== null && deltaVsPrev >= 0.45) || (deltaVsEwma !== null && deltaVsEwma >= 0.45)));
+
+  // Training & Scar signals
+  const realQueueIdx = (((Number(st.queueIndex) || 0) % 4) + 4) % 4;
+  const nextWorkoutLbl = COACH_QUEUE_LABELS[realQueueIdx];
+  const normHist = normalizeExerciseHistory(st.exerciseHistory || {});
+  const curWeek = isoWeekKeySimple(activeDate);
+  const weekDoneSet = new Set((st.weeklyWorkoutLog || []).filter((w) => w.weekKey === curWeek).map((w) => w.sessionKey));
+  let todaySetsCount = 0;
+  let todayTonnageKg = 0;
+  for (const sets of Object.values(normHist)) {
+    for (const s of sets || []) {
+      if (s.date === activeDate) {
+        todaySetsCount++;
+        todayTonnageKg += (Number(s.kg) || 0) * (Number(s.reps) || 0);
+      }
+      if (s.date && s.sessionKey && isoWeekKeySimple(s.date) === curWeek) weekDoneSet.add(s.sessionKey);
+    }
+  }
+  const orderKeys = program?.queue_order || ['UPPER_A', 'LOWER_A', 'UPPER_B', 'LOWER_B'];
+  for (const key of orderKeys) {
+    if (weekDoneSet.has(key)) continue;
+    const sessDef = program?.sessions?.[key];
+    const exList = sessDef?.phase2_safe_exercises || sessDef?.exercises || [];
+    let matched = 0;
+    for (const exId of exList) {
+      if ((normHist[exId] || []).some((s) => s.date && isoWeekKeySimple(s.date) === curWeek)) matched++;
+    }
+    if (matched >= 2) weekDoneSet.add(key);
+  }
+  const weekDoneCount = weekDoneSet.size;
+  const trainedToday = todaySetsCount > 0 || (st.weeklyWorkoutLog || []).some((w) => w.date === activeDate);
+  const overview = program ? computeWorkoutOverview(normHist, program) : { exercises: [] };
+  const todayPrs = (overview.exercises || []).filter((e) => e.isPrToday && e.latest?.date === activeDate);
+  const nextSess = program ? getNextWorkoutSession(realQueueIdx, program, { dateStr: activeDate, scarOverride: st.scarOverride || null, tiredMode: st.tiredMode, block: st.trainingBlock || 1, exerciseHistory: normHist }) : null;
+  const scarPhase = nextSess?.phase || getScarPhase(activeDate, st.scarOverride || null);
+  const isUpperNext = String(nextSess?.sessionKey || orderKeys[realQueueIdx] || '').toUpperCase().startsWith('UPPER');
+  const lastScarDiscomfort = Number(st.lastScarDiscomfort) || 0;
+
+  // Recovery & Sleep/Steps signals
+  const checkins = Array.isArray(st.checkins) ? st.checkins : [];
+  const todayCheckin = [...checkins].reverse().find((c) => c.date === activeDate) || null;
+  const sleepHours = todayCheckin ? calcSleepHoursFromTimes(todayCheckin.bedtime, todayCheckin.waketime) : null;
+  const mood = todayCheckin?.mood ? Number(todayCheckin.mood) : null;
+  const steps = todayCheckin?.steps ? Number(todayCheckin.steps) : (Number(st.todayAutoSteps) || null);
+  const lowRecovery = Boolean((sleepHours !== null && sleepHours < 6.2) || (mood !== null && mood <= 2) || st.tiredMode);
+
+  // Weekly nutrition average (for Sunday review & AI snapshot)
+  let weekKcalSum = 0, weekProtSum = 0, weekFoodDays = 0;
+  for (const [dStr, list] of Object.entries(st.mealsByDate || {})) {
+    if (isoWeekKeySimple(dStr) === curWeek && Array.isArray(list) && list.length) {
+      const dk = list.reduce((a, x) => a + (Number(x.kcal) || 0), 0);
+      const dp = list.reduce((a, x) => a + (Number(x.p ?? x.proteinG) || 0), 0);
+      if (dk >= 400) { weekKcalSum += dk; weekProtSum += dp; weekFoodDays++; }
+    }
+  }
+  const avgWeekKcal = weekFoodDays ? Math.round(weekKcalSum / weekFoodDays) : null;
+  const avgWeekProt = weekFoodDays ? Math.round(weekProtSum / weekFoodDays) : null;
+
+  const snapshot = {
+    date: activeDate,
+    hour,
+    kcal: m.kcal || 0,
+    target_kcal: targetKcal,
+    rem_kcal: remKcal,
+    protein_g: m.p || 0,
+    protein_target_g: targetP,
+    carbs_g: m.c || 0,
+    fat_g: m.f || 0,
+    fat_floor_g: fatFloor,
+    today_weight_kg: todayWeight?.kg ?? null,
+    delta_vs_prev_kg: deltaVsPrev,
+    ewma_trend_kg: ewmaTrend,
+    water_pct: todayWeight?.waterPct ?? null,
+    hydration_low: Boolean(todayWeight?.waterPct && todayWeight.waterPct < 50),
+    weekly_rate_kg: bc?.weeklyRateKg ?? null,
+    week_workouts_done: weekDoneCount,
+    next_workout: nextWorkoutLbl,
+    trained_today: trainedToday,
+    today_sets: todaySetsCount,
+    today_tonnage_kg: Math.round(todayTonnageKg),
+    today_pr_name: todayPrs[0]?.name_pt || null,
+    scar_phase: scarPhase,
+    scar_discomfort: lastScarDiscomfort,
+    sleep_hours: sleepHours,
+    mood_1_5: mood,
+    steps: steps,
+    creatine_logged: creatineLogged
+  };
+
+  const pick = (scenarioId, variants) => {
+    const idx = stableHashInt(`${activeDate}|${scenarioId}|${Math.floor((m.kcal || 0) / 300)}`) % variants.length;
+    return { scenarioId, snapshot, ...variants[idx] };
+  };
+
+  // 1. Past-date review mode
+  if (!isToday) {
+    return {
+      scenarioId: 'S00_PAST_DATE',
+      tone: 'review',
+      badge: `Registo · ${activeDate}`,
+      observation: (m.kcal || 0) === 0
+        ? `Sem refeições registadas em ${activeDate}.`
+        : `Neste dia fechaste ${m.kcal}/${targetKcal} kcal (${m.p} g P · ${m.c} g HC · ${m.f} g G).`,
+      priorityTitle: (m.kcal || 0) === 0
+        ? 'Adiciona em baixo o que comeste nesse dia para manter o cálculo do TDEE real afiado.'
+        : 'Podes ajustar ou completar qualquer refeição em falta diretamente na lista abaixo.',
+      whyItMatters: 'Quanto mais completo o registo dos últimos 14–21 dias, mais exata fica a calibração automática das tuas calorias.',
+      nextStepText: 'Quando terminares, volta ao dia de hoje.',
+      cta: { id: 'btn-coach-today', label: '↩ Voltar a hoje', style: 'btn-outline' },
+      snapshot
+    };
+  }
+
+  // 2. Scar discomfort safety override
+  if (lastScarDiscomfort > 0) {
+    return {
+      scenarioId: 'S11_SCAR_ALERT',
+      tone: 'caution',
+      badge: 'Segurança Cicatriz',
+      observation: `Foi sinalizado desconforto (${lastScarDiscomfort}/10) na cicatriz do peito na última sessão.`,
+      priorityTitle: 'Recua imediatamente carga e amplitude em qualquer exercício de peito/tração — regra absoluta: 0/10 repuxo.',
+      whyItMatters: 'Forçar tensão cutânea antes da maturação dos tecidos atrasa semanas de recuperação sem ganho muscular real.',
+      nextStepText: 'Se houver dor, vermelhidão ou repuxo persistente, confirma com o médico antes do próximo Upper.',
+      cta: { id: 'btn-coach-treino', label: '🛡️ Rever fase da cicatriz', style: 'btn-outline' },
+      snapshot
+    };
+  }
+
+  // 3. Over-target day: adherence-neutral calm reset (zero guilt!)
+  if (overKcal > 200) {
+    return pick('S12_OVER_TARGET', [
+      {
+        tone: 'recovery',
+        badge: `Reset Calmo · +${overKcal} kcal`,
+        observation: `Fechaste +${overKcal} kcal acima da meta hoje (${m.kcal}/${targetKcal} kcal · ${m.p} g de proteína).`,
+        priorityTitle: `Fecha o registo com honestidade e volta exatamente às ${targetKcal} kcal amanhã — zero cortes de castigo.`,
+        whyItMatters: `+${overKcal} kcal isoladas valem apenas ~${Math.round(overKcal / 7)} kcal/dia na média semanal; tentar compensar amanhã é o que dispara ciclos de descontrolo.`,
+        nextStepText: `Toma a creatina${!creatineLogged ? ' (marca abaixo)' : ''} e aplica a regra de ouro: nunca falhar dois dias seguidos.`,
+        cta: null
+      },
+      {
+        tone: 'recovery',
+        badge: `Reset Calmo · +${overKcal} kcal`,
+        observation: `Dia mais alto em energia (+${overKcal} kcal) com ${m.p} g de proteína — o motor adaptativo absorve isto sem drama.`,
+        priorityTitle: `Usa esse glicogénio extra para treinar forte em ${nextWorkoutLbl} em vez de entrar em modo culpa.`,
+        whyItMatters: 'A aderência média ao longo de 30 dias decide os resultados infinitamente mais do que um dia perfeito.',
+        nextStepText: 'Dorme bem hoje e retoma o batido matinal amanhã normalmente.',
+        cta: null
+      }
+    ]);
+  }
+
+  // 4. Sunday weekly review (Sunday >= 17h)
+  if (dow === 0 && hour >= 17) {
+    return {
+      scenarioId: 'S14_SUNDAY_REVIEW',
+      tone: 'review',
+      badge: 'Síntese da Semana',
+      observation: `Fecho de semana: ${weekDoneCount}/4 treinos concluídos${avgWeekKcal ? ` · média de ${avgWeekKcal} kcal (${avgWeekProt} g P/dia)` : ''}${bc?.weeklyRateKg !== null && bc?.weeklyRateKg !== undefined ? ` · tendência ${bc.weeklyRateKg > 0 ? '+' : ''}${bc.weeklyRateKg} kg/sem` : ''}.`,
+      priorityTitle: weekDoneCount >= 4
+        ? 'Semana fechada a 4/4 — replica esta estrutura limpa na segunda-feira.'
+        : 'Define já 4 janelas fixas na agenda da próxima semana para fechar os 4/4 sem atrito.',
+      whyItMatters: 'Rever uma semana de cada vez permite corrigir a rota com dados frios em vez de impressões do dia.',
+      nextStepText: 'Confirma a despensa/compras e faz a medição semanal de cintura em jejum se ainda não fizeste.',
+      cta: { id: 'btn-coach-progresso', label: '📊 Abrir balanço em Progresso', style: 'btn-secondary' },
+      snapshot
+    };
+  }
+
+  // 5. Day cleanly closed
+  if (protHit && remKcal >= -150 && remKcal <= 200 && remFatFloor <= 5) {
+    return pick('S13_DAY_CLOSED', [
+      {
+        tone: 'positive',
+        badge: 'Dia Fechado ✓',
+        observation: `Execução limpa: ${m.kcal}/${targetKcal} kcal, ${m.p}/${targetP} g de proteína e ${m.f} g de gordura${trainedToday ? ' + treino concluído' : ''}${todayWeight ? ` (${todayWeight.kg} kg de manhã)` : ''}.`,
+        priorityTitle: !creatineLogged ? 'Falta só os 5 g de creatina de hoje e fechar a cozinha.' : 'Cozinha fechada e creatina feita — agora o trabalho é dormir ≥7 h.',
+        whyItMatters: 'São dias consistentemente limpos como este que constroem a recomposição corporal em 12 semanas.',
+        nextStepText: !creatineLogged ? 'Marca a Creatina no plano abaixo e prepara o descanso.' : 'Desliga ecrãs cedo e deixa a recuperação consolidar o dia.',
+        cta: todayCheckin ? null : { id: 'btn-coach-rotina', label: '🌙 Check-in rápido', style: 'btn-outline' }
+      }
+    ]);
+  }
+
+  // 6. CRITICAL FIX: Protein ALREADY hit, still >200 kcal left -> carbs & recovery, ZERO extra protein!
+  if (protHit && remKcal > 200) {
+    return pick('S01_PROT_HIT_CARBS_LEFT', [
+      {
+        tone: 'positive',
+        badge: 'Hidratos & Recuperação',
+        observation: `Proteína já está no saco (${m.p}/${targetP} g) e ainda tens ${remKcal} kcal livres${todayWeight ? `, com a balança hoje em ${todayWeight.kg} kg` : ''}.`,
+        priorityTitle: `Usa estas ${remKcal} kcal em hidratos${remFatFloor > 5 ? ' e gordura boa' : ''} — zero necessidade de forçar mais proteína.`,
+        whyItMatters: `Acima de ~2,0 g/kg a síntese muscular já está saturada; hidratos agora enchem glicogénio para ${nextWorkoutLbl} e evitam fadiga.`,
+        nextStepText: remFatFloor > 5
+          ? `Garante primeiro +${remFatFloor} g de gordura boa (azeite, frutos secos ou chocolate negro) e fecha o resto com fruta, pão ou arroz.`
+          : 'Fruta, arroz, batata, tosta ou aveia fecham a energia do dia de forma leve.',
+        cta: !trainedToday && weekDoneCount < 4
+          ? { id: 'btn-coach-treino', label: `🏋️ Abrir ${nextWorkoutLbl}`, style: 'btn-secondary' }
+          : (remKcal >= 300 ? { id: 'btn-coach-kitchen', label: '📖 Ideias na Cozinha', style: 'btn-secondary' } : null)
+      },
+      {
+        tone: 'positive',
+        badge: 'Hidratos & Recuperação',
+        observation: `Alvo proteico cumprido (${m.p} g) com margem de ${remKcal} kcal${remFatFloor > 5 ? ` e +${remFatFloor} g até ao piso de gordura (45 g)` : ''}.`,
+        priorityTitle: `Esquece o peito de frango extra: dirige estas ${remKcal} kcal para combustível muscular (hidratos${remFatFloor > 5 ? ' + gordura boa' : ''}).`,
+        whyItMatters: 'Em défice, poupar hidratos quando a proteína já está fechada só rouba rendimento ao treino e qualidade ao sono.',
+        nextStepText: `Encosta às ${targetKcal} kcal com hidratos limpos e garante a creatina à noite.`,
+        cta: !trainedToday && weekDoneCount < 4
+          ? { id: 'btn-coach-treino', label: `🏋️ Abrir ${nextWorkoutLbl}`, style: 'btn-secondary' }
+          : null
+      }
+    ]);
+  }
+
+  // 7. Hormonal fat floor risk late in the day
+  if (fatFloorRisk && remP <= 25) {
+    return {
+      scenarioId: 'S03_FAT_FLOOR',
+      tone: 'caution',
+      badge: 'Piso Hormonal · 45 g',
+      observation: `Estás apenas com ${m.f} g de gordura hoje (piso mínimo: 45 g), com ${Math.max(0, remKcal)} kcal livres e ${m.p}/${targetP} g de proteína.`,
+      priorityTitle: `Inclui +${remFatFloor} g de gordura boa antes de fechar o dia — 1 c. sopa de azeite (~10 g), ovos inteiros, salmão ou 20 g de frutos secos.`,
+      whyItMatters: 'Descer repetidamente abaixo de 45 g de gordura penaliza testosterona, saciedade e recuperação articular.',
+      nextStepText: 'Tempera o prato com azeite medido ou escolhe uma fonte com gordura saudável.',
+      cta: { id: 'btn-coach-kitchen', label: '📖 Ver opções na Cozinha', style: 'btn-secondary' },
+      snapshot
+    };
+  }
+
+  // 8. Post-workout recognition
+  if (trainedToday && hour >= 12) {
+    return pick('S08_POST_WORKOUT', [
+      {
+        tone: 'positive',
+        badge: todayPrs.length ? `PR Hoje · ${todayPrs.length}×` : 'Treino Concluído',
+        observation: `Sessão de hoje registada${todaySetsCount ? ` (${todaySetsCount} séries · ${Math.round(todayTonnageKg).toLocaleString('pt-PT')} kg acumulados)` : ''}${todayPrs.length ? ` com novo PR em ${todayPrs[0].name_pt}` : ''} · ${weekDoneCount}/4 esta semana.`,
+        priorityTitle: remP > 20
+          ? `Fecha os ${remP} g de proteína em falta + hidratos (${Math.max(0, remKcal)} kcal livres) para consolidar o estímulo.`
+          : `Proteína encaminhada — usa as ${Math.max(0, remKcal)} kcal livres em hidratos para repor glicogénio.`,
+        whyItMatters: 'Manter ou subir força em défice é a prova mais fiável de que a massa magra está protegida.',
+        nextStepText: 'Jantar sólido, 5 g de creatina à noite e foco em ≥7 h de sono.',
+        cta: remP > 20 ? { id: 'btn-coach-kitchen', label: '📖 Escolher jantar pós-treino', style: 'btn-secondary' } : null
+      }
+    ]);
+  }
+
+  // 9. Pre-workout window (16:00–18:59)
+  if (hour >= 16 && hour < 19 && !trainedToday && weekDoneCount < 4) {
+    const scarLine = (scarPhase === '2' && isUpperNext) ? ' Cicatriz Fase 2: controlo total e 0/10 repuxo.' : '';
+    return {
+      scenarioId: 'S07_PRE_WORKOUT',
+      tone: 'focus',
+      badge: `Pré-Treino · ${nextWorkoutLbl}`,
+      observation: `Janela pré-treino com ${m.c || 0} g de hidratos e ${m.p || 0} g de proteína registados hoje (${weekDoneCount}/4 sessões esta semana).`,
+      priorityTitle: (m.c || 0) < 90
+        ? `Fecha o lanche com 30–40 g de hidratos antes de arrancares para ${nextWorkoutLbl}.${scarLine}`
+        : `Combustível garantido (${m.c} g HC) — foco total na execução limpa de ${nextWorkoutLbl}.${scarLine}`,
+      whyItMatters: 'Treinar com glicogénio disponível mantém a tensão mecânica alta em défice, que é o principal sinal para preservar músculo.',
+      nextStepText: lowRecovery
+        ? 'Com fadiga acumulada hoje, ativa o Modo Express (~32 min) em vez de faltar.'
+        : `Revê as cargas da sessão anterior em ${nextWorkoutLbl} e ataca o topo das reps.`,
+      cta: lowRecovery
+        ? { id: 'btn-coach-express', label: `⚡ Abrir ${nextWorkoutLbl} (Express)`, style: 'btn-primary' }
+        : { id: 'btn-coach-treino', label: `🏋️ Abrir ${nextWorkoutLbl}`, style: 'btn-primary' },
+      snapshot
+    };
+  }
+
+  // 10. Low recovery / fatigue guard
+  if (lowRecovery && hour < 21) {
+    return {
+      scenarioId: 'S10_LOW_RECOVERY',
+      tone: 'recovery',
+      badge: 'Gestão de Fadiga',
+      observation: `${sleepHours !== null && sleepHours < 6.2 ? `Sono curto (${sleepHours} h)` : 'Energia reportada em baixo'}${steps !== null ? ` · ${steps.toLocaleString('pt-PT')} passos` : ''} · proteína em ${m.p}/${targetP} g.`,
+      priorityTitle: !trainedToday && weekDoneCount < 4
+        ? `Não faltes nem forces PR: usa o Modo Express (~32 min) em ${nextWorkoutLbl} mantendo técnica limpa.`
+        : `Reduz atrito hoje: garante pelo menos ${lowProtFloor} g de proteína e aponta para ≥7,5 h de sono.`,
+      whyItMatters: 'Sono curto eleva a fome (grelina) e reduz recuperação neuromuscular; gerir a fadiga hoje salva o resto da semana.',
+      nextStepText: 'Zero cafeína depois das 15h e 15 min de caminhada leve para baixar o stress.',
+      cta: !trainedToday && weekDoneCount < 4
+        ? { id: 'btn-coach-express', label: '⚡ Ativar Modo Express', style: 'btn-secondary' }
+        : { id: 'btn-coach-rotina', label: '🌙 Atualizar Check-in', style: 'btn-outline' },
+      snapshot
+    };
+  }
+
+  // 11. Late afternoon / evening low protein
+  if (hour >= 17 && remP >= 35) {
+    return pick('S02_LATE_LOW_PROT', [
+      {
+        tone: 'focus',
+        badge: 'Fechar Proteína',
+        observation: `São ${hour}h e faltam ${remP} g de proteína dentro das ${Math.max(0, remKcal)} kcal livres${remFatFloor > 5 ? ` (+${remFatFloor} g até ao piso de 45 g de gordura)` : ''}.`,
+        priorityTitle: `Constrói o jantar à volta da proteína principal (${remP > 55 ? '180–200 g cozinhados de carne/peixe + Skyr/ovos' : '150–170 g cozinhados de carne, peixe ou ovos'}).`,
+        whyItMatters: 'Cumprir proteína em défice é a alavanca #1 que separa perder gordura de perder massa muscular.',
+        nextStepText: 'Escolhe já o prato para evitar improvisar com fome mais tarde.',
+        cta: { id: 'btn-coach-kitchen', label: '📖 Escolher jantar na Cozinha', style: 'btn-primary' }
+      },
+      {
+        tone: 'focus',
+        badge: 'Fechar Proteína',
+        observation: `Levas ${m.p}/${targetP} g de proteína com ${Math.max(0, remKcal)} kcal livres para fechar o dia.`,
+        priorityTitle: `Prioriza fontes proteicas limpas no jantar (frango, peru, pescada, atum ou Skyr) para fechar acima de ${lowProtFloor}–${targetP} g.`,
+        whyItMatters: 'A retenção muscular durante o défice depende muito mais da consistência proteica diária do que de qualquer suplemento.',
+        nextStepText: 'Se cozinhares 2 doses, já deixas o almoço de amanhã resolvido.',
+        cta: { id: 'btn-coach-kitchen', label: '📖 Ver receitas proteicas', style: 'btn-primary' }
+      }
+    ]);
+  }
+
+  // 12. Sudden scale spike vs EWMA (disarm anxiety!)
+  if (isScaleSpike && hour < 16) {
+    return pick('S05_SCALE_SPIKE', [
+      {
+        tone: 'focus',
+        badge: 'Ruído Hídrico · Calma',
+        observation: `A balança subiu para ${todayWeight.kg} kg (+${Math.max(deltaVsPrev || 0, deltaVsEwma || 0).toFixed(2)} kg), mas a tua tendência real EWMA está em ${ewmaTrend?.toFixed(2)} kg${bc?.hydrationFlag ? ' com oscilação hídrica detetada' : ''}.`,
+        priorityTitle: `Ignora o número isolado de hoje e cumpre exatamente as ${targetKcal} kcal — zero cortes reativos.`,
+        whyItMatters: 'Ninguém ganha meio quilo de gordura numa noite (seriam +3 850 kcal de excedente). É água, sódio, glicogénio ou digestão.',
+        nextStepText: 'Segue o plano normal hoje e deixa a média dos próximos 3–4 dias falar.',
+        cta: { id: 'btn-coach-progresso', label: '📈 Ver curva EWMA', style: 'btn-outline' }
+      }
+    ]);
+  }
+
+  // 13. Fresh scale low (validate without euphoria or over-cutting!)
+  if (isFreshLow14d && hour < 16) {
+    return pick('S04_FRESH_LOW', [
+      {
+        tone: 'positive',
+        badge: `Novo Mínimo · ${todayWeight.kg} kg`,
+        observation: `Balança a ceder para ${todayWeight.kg} kg (${deltaVsPrev} kg vs anterior · tendência EWMA ${ewmaTrend?.toFixed(2)} kg)${todayWeight.waterPct ? `, água corporal estável (${todayWeight.waterPct}%)` : ''}.`,
+        priorityTitle: `Não mexas nas calorias nem cortes mais comida — mantém exatamente as ${targetKcal} kcal e ${targetP} g de proteína.`,
+        whyItMatters: 'Uma descida limpa prova que o défice atual está a trabalhar; acelerar demasiado agora só aumenta fome e risco de perda muscular.',
+        nextStepText: !trainedToday && weekDoneCount < 4
+          ? `Mantém o ritmo fechando ${nextWorkoutLbl} (${weekDoneCount}/4 esta semana).`
+          : 'Mantém a rotina normal de refeições e passos.',
+        cta: { id: 'btn-coach-progresso', label: '📊 Ver tendência em Progresso', style: 'btn-outline' }
+      }
+    ]);
+  }
+
+  // 14. Clean morning start (<12h)
+  if (hour < 12 && (m.kcal || 0) < 500) {
+    return {
+      scenarioId: 'S06_MORNING_START',
+      tone: 'focus',
+      badge: todayWeight ? `Arranque · ${todayWeight.kg} kg` : 'Arranque do Dia',
+      observation: `${todayWeight ? `Pesagem em jejum feita (${todayWeight.kg} kg)` : 'Ainda sem pesagem hoje'} · semana em ${weekDoneCount}/4 treinos (${nextWorkoutLbl} na fila${scarPhase === '2' && isUpperNext ? ', Fase 2 cicatriz' : ''}).`,
+      priorityTitle: !todayWeight
+        ? 'Se ainda estás em jejum, faz a pesagem RENPHO antes de comer; depois garante ~45 g de proteína no bloco matinal.'
+        : 'Fecha o bloco matinal (batido + meio da manhã) para deixares ~45 g de proteína feitas antes do almoço.',
+      whyItMatters: `Distribuir proteína desde cedo controla a fome à tarde e torna simples fechar os ${targetP} g sem esforço ao jantar.`,
+      nextStepText: !todayWeight
+        ? 'Importa o CSV em Progresso assim que te pesares.'
+        : (weekDoneCount < 4 ? `Define já a hora para fechar ${nextWorkoutLbl} hoje.` : 'Semana de treinos fechada — foco em passos e alimentação.'),
+      cta: !todayWeight
+        ? { id: 'btn-coach-renpho', label: '⚖️ Importar RENPHO', style: 'btn-outline' }
+        : (weekDoneCount < 4 ? { id: 'btn-coach-treino', label: `🏋️ Ver ${nextWorkoutLbl}`, style: 'btn-secondary' } : null),
+      snapshot
+    };
+  }
+
+  // 15. Midday smart momentum (0/4 vs 2/4 vs 4/4 weekly training cadence + macro trajectory)
+  if (weekDoneCount >= 4) {
+    return {
+      scenarioId: 'S09_WEEK_COMPLETE',
+      tone: 'positive',
+      badge: 'Semana 4/4 Fechada',
+      observation: `Treinos da semana cumpridos (4/4) · hoje vais em ${m.kcal}/${targetKcal} kcal e ${m.p}/${targetP} g de proteína${todayWeight ? ` (${todayWeight.kg} kg)` : ''}.`,
+      priorityTitle: `Dia de recuperação ativa: fecha os ${remP} g de proteína em falta (${Math.max(0, remKcal)} kcal livres) e cumpre os passos.`,
+      whyItMatters: 'O músculo consolida-se na recuperação entre sessões, não a acumular volume extra sem necessidade.',
+      nextStepText: 'Mantém a alimentação limpa e uma boa noite de sono.',
+      cta: todayCheckin ? null : { id: 'btn-coach-rotina', label: '🌙 Registar passos & sono', style: 'btn-outline' },
+      snapshot
+    };
+  }
+
+  if (weekDoneCount === 0 && (dow >= 3 || dow === 0)) {
+    return {
+      scenarioId: 'S09_ZERO_OF_FOUR',
+      tone: 'focus',
+      badge: 'Semana 0/4 · Arranque',
+      observation: `Ainda vais em 0/4 treinos esta semana (restam ${weekDaysLeft} ${weekDaysLeft === 1 ? 'dia' : 'dias'}) · hoje levas ${m.kcal}/${targetKcal} kcal e ${m.p}/${targetP} g de proteína.`,
+      priorityTitle: `Quebra a inércia hoje com ${nextWorkoutLbl} — se o tempo apertar, usa o Modo Express (~32 min).`,
+      whyItMatters: 'Arrancar a primeira sessão da semana vale mais do que esperar pelo dia perfeito e perder ritmo.',
+      nextStepText: `Mantém ~${Math.min(45, Math.max(25, Math.round(remP / 2)))} g de proteína por refeição principal e abre o treino.`,
+      cta: { id: 'btn-coach-treino', label: `🏋️ Preparar ${nextWorkoutLbl}`, style: 'btn-primary' },
+      snapshot
+    };
+  }
+
+  return pick('S09_MIDDAY_MOMENTUM', [
+    {
+      tone: 'focus',
+      badge: `Ritmo ${weekDoneCount}/4 · Em Dia`,
+      observation: `Semana em ${weekDoneCount}/4 treinos (${nextWorkoutLbl} na fila${scarPhase === '2' && isUpperNext ? ' · Fase 2 cicatriz' : ''}) · hoje estás em ${m.kcal}/${targetKcal} kcal e ${m.p}/${targetP} g de proteína${todayWeight ? ` (${todayWeight.kg} kg)` : ''}.`,
+      priorityTitle: remP > 20
+        ? `Foco no próximo prato: ~${Math.min(48, Math.max(25, Math.round(remP / (remKcal > 800 ? 2 : 1))))} g de proteína dentro das ${Math.max(0, remKcal)} kcal livres.`
+        : `Proteína controlada — mantém a distribuição de hidratos e passos até ao fim do dia.`,
+      whyItMatters: 'Consistência em 4/4 sessões semanais com défice moderado entrega mais recomposição do que qualquer semana extrema.',
+      nextStepText: !trainedToday ? `Deixa a mochila pronta para ${nextWorkoutLbl} hoje ou amanhã.` : 'Fecha o resto do dia dentro das macros.',
+      cta: !trainedToday ? { id: 'btn-coach-treino', label: `🏋️ Ver ${nextWorkoutLbl}`, style: 'btn-secondary' } : null
+    }
+  ]);
+}
+
+
 

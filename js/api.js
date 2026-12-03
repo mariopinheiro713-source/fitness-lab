@@ -135,6 +135,55 @@ export async function generateRecipeWithGeminiDirect(apiKey, ingredientNames, ta
   return { ok: false, error: 'GEMINI_DIRECT_FAILED' };
 }
 
+export async function generateLiveCoachWithGeminiDirect(apiKey, snapshot) {
+  if (!apiKey || !navigator.onLine) return { ok: false, error: 'NO_LOCAL_KEY' };
+  const schema = {
+    type: 'object',
+    properties: {
+      badge: { type: 'string' },
+      tone: { type: 'string', enum: ['positive', 'focus', 'caution', 'recovery', 'review'] },
+      observation: { type: 'string' },
+      priority_title: { type: 'string' },
+      why_it_matters: { type: 'string' },
+      next_step: { type: 'string' }
+    },
+    required: ['badge', 'tone', 'observation', 'priority_title', 'why_it_matters', 'next_step']
+  };
+  const prompt =
+    'És o Head Coach de força e recomposição corporal (PT-PT, trata por tu, estilo Eric Helms / Greg Nuckols / Mike Israetel: leitura cruzada real dos dados primeiro, 1 única prioridade tática para as próximas horas, autonomia sem culpa). ' +
+    'Regras invioláveis: (1) Cruza ≥2 domínios reais do JSON com números exatos em "observation". (2) Se protein_g >= protein_target_g - 5 e rem_kcal > 200, NUNCA peças mais proteína — orienta para hidratos/glicogénio e gordura boa até 45g. (3) ZERO leite líquido. (4) PROIBIDO clichés ("bebe água", "trabalha nos bastidores", "força campeão", "sem dados da balança hoje"). (5) Total dos 4 textos <= 75 palavras. Snapshot ao vivo: ' +
+    JSON.stringify(snapshot || {});
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  for (const modelId of models) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 16000);
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.45 }
+        })
+      });
+      clearTimeout(timer);
+      if (resp.ok) {
+        const parsed = await resp.json();
+        const txt = parsed?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+        if (txt) {
+          const briefing = JSON.parse(txt);
+          if (briefing && briefing.observation) return { ok: true, model: modelId, briefing };
+        }
+      }
+    } catch {
+      clearTimeout(timer);
+    }
+  }
+  return { ok: false, error: 'GEMINI_COACH_FAILED' };
+}
+
 export async function flushOutbox() {
   const items = await getOutbox();
   if (!items.length) return { ok: true, flushed: 0, remaining: 0 };

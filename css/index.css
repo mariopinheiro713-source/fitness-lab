@@ -1046,6 +1046,43 @@ details summary::-webkit-details-marker { display: none; }
   background: var(--surface-alt);
 }
 
+/* Elite 4-Block Coach Card */
+.coach-card {
+  border-left: 4px solid var(--primary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.coach-card.positive { border-left-color: var(--primary); }
+.coach-card.focus { border-left-color: var(--sky); }
+.coach-card.caution { border-left-color: #F59E0B; }
+.coach-card.recovery { border-left-color: #8B5CF6; }
+.coach-card.review { border-left-color: var(--accent); }
+.coach-obs {
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+.coach-priority {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.coach-why {
+  font-size: 12.5px;
+  color: var(--ink);
+  background: var(--surface-alt);
+  border-radius: 10px;
+  padding: 8px 10px;
+  line-height: 1.45;
+}
+.coach-next {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
 @media (min-width: 720px) {
   .main-content { padding: 22px 20px 32px; gap: 18px; }
   .modal-backdrop { align-items: center; }

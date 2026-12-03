@@ -12,20 +12,22 @@ import {
   normalizeExerciseHistory,
   parseRenphoCsv,
   mergeWeightHistory,
-  analyzeBodyComposition
-} from './engine.js?v=4.5';
+  analyzeBodyComposition,
+  computeEliteCoach
+} from './engine.js?v=4.6';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
   validateGasUrl,
   postGas,
   generateRecipeWithGeminiDirect,
+  generateLiveCoachWithGeminiDirect,
   flushOutbox,
   requestBackgroundSync,
   lookupOpenFoodFactsEan
-} from './api.js';
+} from './api.js?v=4.6';
 
-const APP_VERSION = '4.5';
+const APP_VERSION = '4.6';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -138,12 +140,13 @@ const DEFAULT_STATE = {
   queueIndex: 0,
   trainingBlock: 1,
   scarOverride: '',
+  lastScarDiscomfort: 0,
   previewPhase2: false,
   tiredMode: false,
   afternoonSnack: 'pao',
   todayAutoSteps: null,
   favoriteQuoteIds: [],
-  coachNote: 'Fitness Lab v4 pronta: 150 receitas detalhadas com pesquisa instantânea, molhos e extras dinâmicos, 75 alimentos reais na despensa, treinos estruturados e citações favoritas.',
+  coachNote: '',
   pantryIds: [],
   customIngredients: [],
   mealsByDate: {},
@@ -175,6 +178,10 @@ const APP = {
   smartChefOffset: 0,
   quoteIndex: Math.floor(Math.random() * QUOTES.length),
   ifThenSuggestIdx: 0,
+  aiCoachBriefing: null,
+  aiCoachSig: null,
+  lastCoachSnapshot: null,
+  lastCoachSig: null,
   catalog: null,
   flavorData: null,
   recipesLib: null,
@@ -484,74 +491,6 @@ async function generateRecipeInsideApp(btnEl) {
   }
 }
 
-function computeLiveCoach(st, m, activeDate) {
-  const isToday = activeDate === TODAY_ISO();
-  const remKcal = st.targetKcal - m.kcal;
-  const remP = Math.max(0, st.proteinG - m.p);
-  const remF = Math.max(0, 45 - m.f);
-  const hour = new Date().getHours();
-
-  const latestWeight = (st.weights || []).find((w) => w.date === activeDate);
-  const curWeek = getIsoWeekKey();
-  const normHist = normalizeExerciseHistory(st.exerciseHistory);
-  const trainedToday = Object.values(normHist).some((sets) => (sets || []).some((s) => s.date === activeDate));
-  const weekDoneSet = new Set((st.weeklyWorkoutLog || []).filter((w) => w.weekKey === curWeek).map((w) => w.sessionKey));
-  for (const sets of Object.values(normHist)) {
-    for (const s of sets || []) {
-      if (s.date && s.sessionKey && getIsoWeekKey(new Date(`${s.date}T12:00:00`)) === curWeek) weekDoneSet.add(s.sessionKey);
-    }
-  }
-  const realQueueIdx = (((Number(st.queueIndex) || 0) % 4) + 4) % 4;
-  const nextWorkoutLbl = QUEUE_SHORT_LABELS[realQueueIdx];
-
-  const actions = [];
-  let badge = isToday ? 'Em tempo real' : `Registo · ${formatDateChipPt(activeDate)}`;
-  let headline = '';
-  let body = '';
-
-  if (!isToday) {
-    headline = `A rever ${formatDateChipPt(activeDate)} (${activeDate})`;
-    body = m.kcal === 0
-      ? 'Ainda sem refeições registadas neste dia. Podes adicionar abaixo qualquer refeição que te tenhas esquecido para manter o cálculo do motor adaptativo exato.'
-      : `Total registado: ${m.kcal} / ${st.targetKcal} kcal (${m.p}g proteína · ${m.c}g hidratos · ${m.f}g gordura). Podes acrescentar ou corrigir registos abaixo.`;
-    actions.push({ id: 'btn-coach-manual', label: '+ Adicionar refeição em falta', style: 'btn-primary' });
-    actions.push({ id: 'btn-coach-today', label: '↩ Voltar a hoje', style: 'btn-outline' });
-    return { badge, headline, body, actions };
-  }
-
-  if (m.kcal > st.targetKcal + 200) {
-    headline = 'Dia acima da meta — zero stress';
-    body = `Ficaste +${m.kcal - st.targetKcal} kcal acima hoje (proteína: ${m.p} g). Não compensa cortar amanhã: mantém a rotina normal e cumpre os teus passos.`;
-  } else if (remP <= 10 && remKcal >= -150 && remKcal <= 250) {
-    headline = 'Dia fechado na perfeição!';
-    body = `Proteína cumprida (${m.p}/${st.proteinG} g) e calorias no alvo (${m.kcal}/${st.targetKcal} kcal).${latestWeight ? ` Pesagem de hoje registada (${latestWeight.kg} kg).` : ''}`;
-  } else if (hour >= 18 && remP > 35) {
-    headline = `Faltam ${remP} g de proteína para fechar o dia`;
-    body = `Tens ${Math.max(0, remKcal)} kcal livres para o jantar${remF > 0 ? ` (inclui pelo menos ${remF} g de gordura saudável: azeite, ovos ou salmão)` : ''}. Um prato com 150–180 g de carne/peixe + acompanhamento fecha a meta!`;
-    actions.push({ id: 'btn-coach-manual', label: '✎ Registar prato manual', style: 'btn-primary' });
-    actions.push({ id: 'btn-coach-kitchen', label: '📖 Sugerir jantar', style: 'btn-secondary' });
-  } else {
-    const mealsLeft = (m.kcal < 700) ? 2 : 1;
-    const protPerMeal = Math.min(50, Math.max(25, Math.round(remP / Math.max(mealsLeft, remP > 95 ? 3 : mealsLeft))));
-    const foodTip = m.kcal === 0
-      ? `O teu plano base (batido + lanches) garante logo ~60 g P; junta 2 pratos principais (~40 g P cada) para fechar os ${st.proteinG} g.`
-      : `Aponta para ~${protPerMeal} g de proteína nas próximas refeições.`;
-    headline = latestWeight
-      ? `Balança de hoje OK (${latestWeight.kg} kg) · Foco nas refeições`
-      : `Faltam ${Math.max(0, remKcal)} kcal e ${remP} g de proteína hoje`;
-    body = `${foodTip}${!trainedToday && weekDoneSet.size < 4 ? ` Treino da fila: ${nextWorkoutLbl} (${weekDoneSet.size}/4 esta semana).` : (trainedToday ? ' Treino de hoje já registado!' : ' Semana de treinos 4/4 concluída!')}`;
-    actions.push({ id: 'btn-coach-manual', label: '✎ Prato manual', style: 'btn-primary' });
-    if (!trainedToday && weekDoneSet.size < 4) {
-      actions.push({ id: 'btn-coach-treino', label: `🏋️ Abrir ${nextWorkoutLbl}`, style: 'btn-secondary' });
-    }
-    if (!latestWeight) {
-      actions.push({ id: 'btn-coach-renpho', label: '⚖️ Importar RENPHO', style: 'btn-outline' });
-    }
-  }
-
-  return { badge, headline, body, actions };
-}
-
 /* ---------------- VIEW 1: HOJE ---------------- */
 function renderHoje() {
   const activeDate = getActiveDateIso();
@@ -563,14 +502,34 @@ function renderHoje() {
   const dayMeals = getMealsForDate(activeDate);
   const loggedIds = new Set(dayMeals.map((x) => x.refId));
   const staples = buildDailyStaples(st.afternoonSnack);
-  const coach = computeLiveCoach(st, m, activeDate);
+
+  const baseCoach = computeEliteCoach(st, m, activeDate, APP.program, { todayIso });
+  const todayWeightObj = (st.weights || []).find((w) => w.date === activeDate);
+  const coachSig = `${activeDate}|${m.kcal}|${m.p}|${todayWeightObj?.kg ?? 'none'}|${baseCoach.snapshot.week_workouts_done}`;
+  APP.lastCoachSnapshot = baseCoach.snapshot;
+  APP.lastCoachSig = coachSig;
+
+  const aiLive = isToday && APP.aiCoachBriefing && APP.aiCoachSig === coachSig ? APP.aiCoachBriefing : null;
+  const validTones = ['positive', 'focus', 'caution', 'recovery', 'review'];
+  const coach = aiLive ? {
+    ...baseCoach,
+    tone: validTones.includes(aiLive.tone) ? aiLive.tone : baseCoach.tone,
+    badge: aiLive.badge ? `${aiLive.badge} · IA` : `${baseCoach.badge} · IA`,
+    observation: aiLive.observation || baseCoach.observation,
+    priorityTitle: aiLive.priorityTitle || baseCoach.priorityTitle,
+    whyItMatters: aiLive.whyItMatters || baseCoach.whyItMatters,
+    nextStepText: aiLive.nextStepText || baseCoach.nextStepText
+  } : baseCoach;
+  const canLiveAi = isToday && Boolean(APP._syncCfg?.localGeminiKey || validateGasUrl(APP._syncCfg?.webAppUrl).ok);
 
   const curatedMains = searchCuratedRecipes(APP.recipesLib, st.pantryIds, APP.flavorData, { category: 'jantar_almoco', limit: 25 });
   const featured = curatedMains.length ? curatedMains[APP.recipeOffset % curatedMains.length] : null;
   APP._featuredHoje = featured;
 
-  const lunchLogged = dayMeals.find((x) => x.slot === 'Almoço');
-  const dinnerLogged = dayMeals.find((x) => x.slot === 'Jantar' || x.slot === 'Refeição principal');
+  const lunchIdx = dayMeals.findIndex((x) => x.slot === 'Almoço');
+  const dinnerIdx = dayMeals.findIndex((x) => x.slot === 'Jantar' || x.slot === 'Refeição principal');
+  const lunchLogged = lunchIdx >= 0 ? dayMeals[lunchIdx] : null;
+  const dinnerLogged = dinnerIdx >= 0 ? dayMeals[dinnerIdx] : null;
 
   const renderStapleRow = (s) => {
     const done = loggedIds.has(s.id);
@@ -625,23 +584,22 @@ function renderHoje() {
       <p class="muted" style="margin-top:11px;font-size:12.5px">Piso proteico em dias difíceis: <strong>${st.proteinLowFloorG} g</strong> · Mínimo gordura hormonal: <strong>45 g</strong></p>
     </section>
 
-    <section class="card card-subtle">
-      <div class="section-head" style="margin-bottom:6px">
+    <section class="card coach-card ${esc(coach.tone)}">
+      <div class="section-head" style="margin-bottom:0">
         <h3>Coach do Dia</h3>
-        <span class="tag tag-sky">${esc(coach.badge)}</span>
-      </div>
-      <p style="font-weight:700;font-size:14px;margin-bottom:4px">${esc(coach.headline)}</p>
-      <p style="font-size:13.5px;line-height:1.45">${esc(coach.body)}</p>
-      ${coach.actions.length ? `
-        <div class="btn-row" style="margin-top:10px">
-          ${coach.actions.map((a) => `<button id="${a.id}" class="btn ${a.style} btn-xs" type="button">${esc(a.label)}</button>`).join('')}
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          <span class="tag tag-sky">${esc(coach.badge)}</span>
+          ${canLiveAi ? `<button id="btn-coach-ai" class="btn btn-outline btn-xs" type="button" title="Pedir leitura ao vivo à IA">✨ IA</button>` : ''}
         </div>
-      ` : ''}
-      ${st.coachNote && !st.coachNote.includes('Fitness Lab v4 pronta') ? `
-        <details style="margin-top:9px;padding-top:8px;border-top:1px solid var(--border)">
-          <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--ink-muted)">Ver resumo automático das 03:00</summary>
-          <p class="muted" style="margin-top:5px;font-size:12.5px;line-height:1.45">${esc(st.coachNote)}</p>
-        </details>
+      </div>
+      <p class="coach-obs">${esc(coach.observation)}</p>
+      <p class="coach-priority">${esc(coach.priorityTitle)}</p>
+      <div class="coach-why">${esc(coach.whyItMatters)}</div>
+      <p class="coach-next">${esc(coach.nextStepText)}</p>
+      ${coach.cta ? `
+        <div class="btn-row" style="margin-top:2px">
+          <button id="${coach.cta.id}" class="btn ${coach.cta.style} btn-xs" type="button">${esc(coach.cta.label)}</button>
+        </div>
       ` : ''}
     </section>
 
@@ -654,14 +612,16 @@ function renderHoje() {
         ${renderStapleRow(staples.breakfast)}
         ${renderStapleRow(staples.midMorning)}
 
-        <div class="check-row ${lunchLogged ? 'done' : ''}">
-          <div style="min-width:0;flex:1">
+        <div class="check-row ${lunchLogged ? 'done' : ''}" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div style="min-width:0">
             <span class="slot-pill">Almoço</span>
             <div class="row-title">${lunchLogged ? esc(lunchLogged.title) : (featured ? esc(featured.title) : 'Escolher almoço')}</div>
             <div class="row-sub">${lunchLogged ? `${lunchLogged.kcal} kcal · ${lunchLogged.p ?? lunchLogged.proteinG ?? 0}g P` : (featured ? `Sugestão · ${featured.macros.kcal} kcal · ${featured.macros.p}g P` : 'Escolhe receita ou introduz manualmente')}</div>
           </div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0">
-            ${!lunchLogged && featured ? `<button class="btn btn-primary btn-xs" id="btn-log-lunch-feat" type="button">✓ Comi</button>` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${lunchLogged
+              ? `<button class="btn btn-outline btn-xs" data-del-meal="${lunchIdx}" type="button" title="Desmarcar almoço">✕ Desmarcar</button>`
+              : (featured ? `<button class="btn btn-primary btn-xs" id="btn-log-lunch-feat" type="button">✓ Comi</button>` : '')}
             <button class="btn btn-secondary btn-xs" data-manual-meal="Almoço" type="button">✎ Manual</button>
             <button class="btn btn-outline btn-xs" data-goto-kitchen="jantar_almoco" type="button">Receitas</button>
           </div>
@@ -669,14 +629,16 @@ function renderHoje() {
 
         ${renderStapleRow(staples.afternoon)}
 
-        <div class="check-row ${dinnerLogged ? 'done' : ''}">
-          <div style="min-width:0;flex:1">
+        <div class="check-row ${dinnerLogged ? 'done' : ''}" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div style="min-width:0">
             <span class="slot-pill">Jantar</span>
             <div class="row-title">${dinnerLogged ? esc(dinnerLogged.title) : (featured ? esc(featured.title) : 'Escolher jantar')}</div>
             <div class="row-sub">${dinnerLogged ? `${dinnerLogged.kcal} kcal · ${dinnerLogged.p ?? dinnerLogged.proteinG ?? 0}g P` : (featured ? `Sugestão · ${featured.macros.kcal} kcal · ${featured.macros.p}g P` : 'Escolhe receita ou introduz manualmente')}</div>
           </div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0">
-            ${!dinnerLogged && featured ? `<button class="btn btn-primary btn-xs" id="btn-log-dinner-feat" type="button">✓ Comi</button>` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${dinnerLogged
+              ? `<button class="btn btn-outline btn-xs" data-del-meal="${dinnerIdx}" type="button" title="Desmarcar jantar">✕ Desmarcar</button>`
+              : (featured ? `<button class="btn btn-primary btn-xs" id="btn-log-dinner-feat" type="button">✓ Comi</button>` : '')}
             <button class="btn btn-secondary btn-xs" data-manual-meal="Jantar" type="button">✎ Manual</button>
             <button class="btn btn-outline btn-xs" data-goto-kitchen="jantar_almoco" type="button">Receitas</button>
           </div>
@@ -2305,16 +2267,61 @@ function bindViewEvents() {
     if (v) { APP.selectedDate = v >= TODAY_ISO() ? null : v; render(); }
   };
 
-  const btnCoachManual = main.querySelector('#btn-coach-manual');
-  if (btnCoachManual) btnCoachManual.onclick = () => openCustomMealModal('Almoço', activeDate);
   const btnCoachToday = main.querySelector('#btn-coach-today');
   if (btnCoachToday) btnCoachToday.onclick = () => { APP.selectedDate = null; render(); };
   const btnCoachKitchen = main.querySelector('#btn-coach-kitchen');
   if (btnCoachKitchen) btnCoachKitchen.onclick = () => { APP.tab = 'cozinha'; APP.kitchenSub = 'receitas'; APP.recipeCategory = 'jantar_almoco'; window.scrollTo(0, 0); render(); };
   const btnCoachTreino = main.querySelector('#btn-coach-treino');
   if (btnCoachTreino) btnCoachTreino.onclick = () => { APP.tab = 'treino'; window.scrollTo(0, 0); render(); };
+  const btnCoachExpress = main.querySelector('#btn-coach-express');
+  if (btnCoachExpress) {
+    btnCoachExpress.onclick = async () => {
+      APP.state.tiredMode = true;
+      await saveState();
+      APP.tab = 'treino';
+      window.scrollTo(0, 0);
+      render();
+    };
+  }
+  const btnCoachProgresso = main.querySelector('#btn-coach-progresso');
+  if (btnCoachProgresso) btnCoachProgresso.onclick = () => { APP.tab = 'progresso'; window.scrollTo(0, 0); render(); };
   const btnCoachRenpho = main.querySelector('#btn-coach-renpho');
   if (btnCoachRenpho) btnCoachRenpho.onclick = () => { APP.tab = 'progresso'; window.scrollTo(0, 0); render(); };
+  const btnCoachRotina = main.querySelector('#btn-coach-rotina');
+  if (btnCoachRotina) btnCoachRotina.onclick = () => { APP.tab = 'rotina'; window.scrollTo(0, 0); render(); };
+
+  const btnCoachAi = main.querySelector('#btn-coach-ai');
+  if (btnCoachAi) {
+    btnCoachAi.onclick = async () => {
+      const cfg = await getSyncConfig();
+      const snap = APP.lastCoachSnapshot;
+      if (!snap) return;
+      btnCoachAi.disabled = true;
+      btnCoachAi.textContent = 'A ler...';
+      try {
+        let res = null;
+        if (cfg.localGeminiKey) {
+          res = await generateLiveCoachWithGeminiDirect(cfg.localGeminiKey, snap);
+        } else if (validateGasUrl(cfg.webAppUrl).ok) {
+          res = await postGas('generateLiveCoach', { snapshot: snap }, 25000);
+        }
+        if (res && res.ok && res.briefing) {
+          APP.aiCoachBriefing = res.briefing;
+          APP.aiCoachSig = APP.lastCoachSig;
+          toast('✨ Leitura do Coach atualizada com IA!');
+          render();
+        } else {
+          toast('IA indisponível agora — mantida a leitura determinística ao vivo.');
+          btnCoachAi.disabled = false;
+          btnCoachAi.textContent = '✨ IA';
+        }
+      } catch {
+        toast('Sem resposta da IA — mantida a leitura determinística ao vivo.');
+        btnCoachAi.disabled = false;
+        btnCoachAi.textContent = '✨ IA';
+      }
+    };
+  }
 
   main.querySelectorAll('[data-manual-meal]').forEach((b) => {
     b.onclick = () => openCustomMealModal(b.dataset.manualMeal || 'Almoço', activeDate);
@@ -2728,6 +2735,7 @@ function bindViewEvents() {
       }
 
       APP.state.queueIndex = nextIdx;
+      APP.state.lastScarDiscomfort = disc;
       APP.workoutPreviewIdx = null;
       APP.state.workoutSessionsCompleted = (APP.state.workoutSessionsCompleted || 0) + 1;
       if (APP.state.workoutSessionsCompleted > 0 && APP.state.workoutSessionsCompleted % 20 === 0) {

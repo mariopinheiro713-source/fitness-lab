@@ -1,12 +1,12 @@
-const CACHE_NAME = 'fitness-lab-v4-5';
+const CACHE_NAME = 'fitness-lab-v4-6';
 const APP_SHELL = [
   './',
   './index.html',
-  './css/index.css?v=4.5',
-  './js/engine.js?v=4.5',
+  './css/index.css?v=4.6',
+  './js/engine.js?v=4.6',
   './js/db.js',
-  './js/api.js',
-  './js/app.js?v=4.5',
+  './js/api.js?v=4.6',
+  './js/app.js?v=4.6',
   './data/pt_products.json',
   './data/flavor_systems.json',
   './data/recipes_library.json',
