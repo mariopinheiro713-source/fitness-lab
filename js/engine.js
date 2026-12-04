@@ -593,7 +593,8 @@ export function searchCuratedRecipes(recipesLib, pantryIds, flavorData, opts = {
   const list = Array.isArray(recipesLib?.recipes) ? recipesLib.recipes : [];
   const pantrySet = new Set(pantryIds || []);
   const selectedArr = (selectedIds || []).filter(Boolean);
-  const q = String(query || '').trim().toLowerCase();
+  const normTxt = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const q = normTxt(String(query || '').trim());
   const flavorMap = Object.fromEntries((flavorData?.flavor_systems || []).map(f => [f.id, f]));
 
   const scored = [];
@@ -608,7 +609,7 @@ export function searchCuratedRecipes(recipesLib, pantryIds, flavorData, opts = {
     }
 
     if (q.length >= 2) {
-      const hay = `${rec.title} ${rec.tagline} ${rec.style_tag || ''} ${(rec.ingredients_list_pt || []).join(' ')} ${(rec.optional_extras || []).map(e => e.label).join(' ')}`.toLowerCase();
+      const hay = normTxt(`${rec.title} ${rec.tagline} ${rec.style_tag || ''} ${(rec.ingredients_list_pt || []).join(' ')} ${(rec.optional_extras || []).map(e => e.label).join(' ')}`);
       if (!hay.includes(q)) continue;
     }
 
@@ -795,6 +796,13 @@ export function computeSessionDurationMin(exercises, tiredMode = false) {
   return Math.round(totalSec / 60);
 }
 
+function roundGymWeight(kg) {
+  const v = Number(kg) || 0;
+  if (v <= 0) return 0;
+  const step = v >= 40 ? 5 : 2.5;
+  return Math.max(step, Math.round(v / step) * step);
+}
+
 export function computeDoubleProgression(lastSets, rule) {
   if (rule?.lockLoadIncrease) {
     return {
@@ -803,22 +811,83 @@ export function computeDoubleProgression(lastSets, rule) {
       suggestion: `Fase 3 (proteção cicatriz): usa 50–60% da carga habitual, amplitude controlada (RIR ${rule.rir}) — sem subir carga esta semana.`
     };
   }
-  if (!lastSets || !lastSets.length) {
-    return { action: 'baseline', suggestion: `Escolhe carga para ${rule.rep_min}–${rule.rep_max} reps (RIR ${rule.rir})` };
+  const workingAll = (lastSets || []).filter(s => !s.isWarmup && Number(s.reps) > 0);
+  if (!workingAll.length) {
+    return {
+      action: 'baseline',
+      suggestion: rule?.bodyweight
+        ? `Começa em Peso Corporal (0 kg extra) para ${rule.rep_min}–${rule.rep_max} reps controladas (RIR ${rule.rir}).`
+        : `Faz 1–2 séries de aquecimento em "+ Aquec." e escolhe carga de trabalho para ${rule.rep_min}–${rule.rep_max} reps (RIR ${rule.rir}).`
+    };
   }
 
   // Evaluate only the most recent session date if dates are present
-  const dated = lastSets.filter(s => s.date);
-  let sessionSets = lastSets;
+  const dated = workingAll.filter(s => s.date);
+  let sessionSets = workingAll;
   if (dated.length) {
     const latestDate = dated.map(s => s.date).sort().slice(-1)[0];
-    sessionSets = lastSets.filter(s => s.date === latestDate);
+    sessionSets = workingAll.filter(s => s.date === latestDate);
   }
 
-  const working = sessionSets.filter(s => Number(s.reps) > 0);
+  const working = sessionSets.filter(s => !s.isWarmup && Number(s.reps) > 0);
   if (!working.length) return { action: 'baseline', suggestion: 'Sem séries válidas anteriores' };
 
-  const targetKg = Math.max(...working.map(s => Number(s.kg) || 0));
+  const loads = working.map(s => Number(s.kg) || 0);
+  const maxKg = Math.max(...loads);
+  const firstKg = loads[0];
+  const isBW = Boolean(rule?.bodyweight && maxKg === 0) || loads.every(k => k === 0);
+
+  // MODE A: Bodyweight exercise (never say "Mantém 0 kg"!)
+  if (isBW) {
+    const allHitTop = working.length >= rule.sets && working.every(s => Number(s.reps) >= rule.rep_max);
+    if (allHitTop) {
+      return {
+        action: 'add_load',
+        nextKg: 4,
+        isBodyweight: true,
+        suggestion: `Todas as ${rule.sets} séries bateram ${rule.rep_max} reps em Peso Corporal! Adiciona +4 a +6 kg (halter junto à anca) no próximo treino.`
+      };
+    }
+    return {
+      action: 'hold_bw',
+      nextKg: 0,
+      isBodyweight: true,
+      suggestion: `Peso Corporal: tenta +1 rep em pelo menos 1 série até completares ${rule.sets}×${rule.rep_max} limpas.`
+    };
+  }
+
+  // MODE B: Ascending pyramid / warm-up mixed into working sets (load jumps >=15% across sets)
+  const isRamp = working.length >= 2 && firstKg > 0 && ((maxKg - firstKg) / firstKg) >= 0.15;
+  if (isRamp) {
+    const topSets = working.filter(s => (Number(s.kg) || 0) >= maxKg * 0.95);
+    const topHitMax = topSets.some(s => Number(s.reps) >= rule.rep_max);
+    const inc = rule.incrementKg ?? (rule.isIsolation ? 1.25 : maxKg >= 60 ? 5 : 2.5);
+    const nextTop = Number((maxKg + inc).toFixed(2));
+    const w1 = roundGymWeight(maxKg * 0.5);
+    const w2 = roundGymWeight(maxKg * 0.75);
+    const warmupCue = `${w1} kg×10 → ${w2} kg×5`;
+    if (topHitMax) {
+      return {
+        action: 'increase_top_set',
+        nextKg: nextTop,
+        workingBaseKg: maxKg,
+        rampDetected: true,
+        warmupCue,
+        suggestion: `Aquece em "+ Aquec." (${warmupCue}) e faz ${rule.sets} séries válidas: tenta ${nextTop} kg na 1.ª série (ou ${rule.sets}×${maxKg} kg).`
+      };
+    }
+    return {
+      action: 'convert_to_working',
+      nextKg: maxKg,
+      workingBaseKg: maxKg,
+      rampDetected: true,
+      warmupCue,
+      suggestion: `Faz o aquecimento em "+ Aquec." (${warmupCue}) e trabalha S1–S${rule.sets} a ${maxKg} kg (tenta +1 rep até ${rule.rep_max}).`
+    };
+  }
+
+  // MODE C: Straight sets (Dynamic Double Progression)
+  const targetKg = maxKg;
   const allHitTop = working.length >= rule.sets && working.every(s => (Number(s.kg) || 0) >= targetKg && Number(s.reps) >= rule.rep_max);
   const allBelowMin = working.every(s => Number(s.reps) < rule.rep_min);
 
@@ -828,7 +897,7 @@ export function computeDoubleProgression(lastSets, rule) {
     return {
       action: 'increase',
       nextKg: next,
-      suggestion: `Sobe para ${next} kg (todas as ${rule.sets} séries bateram ${rule.rep_max} reps a ${targetKg} kg!)`
+      suggestion: `Sobe para ${next} kg nas séries válidas (todas as ${rule.sets} séries bateram ${rule.rep_max} reps a ${targetKg} kg!)`
     };
   }
   if (allBelowMin && targetKg > 5) {
@@ -840,10 +909,17 @@ export function computeDoubleProgression(lastSets, rule) {
       suggestion: `Ajusta para ${next} kg para voltar confortavelmente a ${rule.rep_min}–${rule.rep_max} reps`
     };
   }
+  if (working.length < rule.sets) {
+    return {
+      action: 'hold_push_reps',
+      nextKg: targetKg,
+      suggestion: `Mantém ${targetKg} kg nas séries válidas e completa ${rule.sets}×${rule.rep_max} (aquece antes em "+ Aquec." se precisares).`
+    };
+  }
   return {
     action: 'hold_push_reps',
     nextKg: targetKg,
-    suggestion: `Mantém ${targetKg} kg e tenta +1 rep em pelo menos 1 série (meta: ${rule.sets}×${rule.rep_max})`
+    suggestion: `Mantém ${targetKg} kg nas séries válidas e tenta +1 rep em pelo menos 1 série (meta: ${rule.sets}×${rule.rep_max}).`
   };
 }
 
@@ -867,7 +943,8 @@ export function analyzeExerciseEvolution(exerciseHistory, programData) {
   const hist = normalizeExerciseHistory(exerciseHistory);
 
   for (const [exId, rawSets] of Object.entries(hist)) {
-    const valid = (rawSets || []).filter(s => Number(s.reps) > 0 && Number(s.kg) >= 0);
+    // Always exclude warm-up sets from evolution, tonnage, and PRs
+    const valid = (rawSets || []).filter(s => !s.isWarmup && Number(s.reps) > 0 && Number(s.kg) >= 0);
     if (!valid.length) continue;
 
     // Group by date
@@ -885,8 +962,15 @@ export function analyzeExerciseEvolution(exerciseHistory, programData) {
       let tonnage = 0;
       for (const s of sets) {
         const e1 = computeEpleyE1rm(s.kg, s.reps);
-        if (e1 >= bestE1rm) { bestE1rm = e1; topSet = s; }
-        tonnage += (Number(s.kg) || 0) * (Number(s.reps) || 0);
+        const sKg = Number(s.kg) || 0;
+        const sReps = Number(s.reps) || 0;
+        const curTopKg = Number(topSet.kg) || 0;
+        const curTopReps = Number(topSet.reps) || 0;
+        if (e1 > bestE1rm || (e1 === bestE1rm && (sKg > curTopKg || (sKg === curTopKg && sReps >= curTopReps)))) {
+          bestE1rm = e1;
+          topSet = s;
+        }
+        tonnage += sKg * sReps;
       }
       return {
         date,
@@ -932,6 +1016,7 @@ export function analyzeExerciseEvolution(exerciseHistory, programData) {
       name_pt: exDef?.name_pt || exId,
       muscle: exDef?.muscle || 'Geral',
       anchor: !!exDef?.anchor,
+      bodyweight: !!exDef?.bodyweight,
       sessionsCount: sessions.length,
       prE1rm,
       latest,
@@ -957,6 +1042,7 @@ export function computeWorkoutOverview(exerciseHistory, programData) {
 
   for (const [exId, sets] of Object.entries(hist)) {
     for (const s of (sets || [])) {
+      if (s.isWarmup) continue;
       const kg = Number(s.kg) || 0;
       const reps = Number(s.reps) || 0;
       if (reps <= 0) continue;
@@ -1007,7 +1093,7 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
     scarOverride = null,
     tiredMode = false,
     block = 1,
-    exerciseHistory = {} // { exId: [{ kg, reps, date }, ...] }
+    exerciseHistory = {} // { exId: [{ kg, reps, date, isWarmup? }, ...] }
   } = opts;
 
   const phase = getScarPhase(dateStr, programData, scarOverride);
@@ -1049,11 +1135,30 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
     const displayNameEn = useBlock2 ? exDef.block2_alt.name_en : exDef.name_en;
     const mediaId = useBlock2 ? exDef.block2_alt.media_id : exDef.media_id;
 
-    const progRule = { ...item, isIsolation: !!exDef.isIsolation };
+    const isBW = !!exDef.bodyweight;
+    const progRule = { ...item, isIsolation: !!exDef.isIsolation, bodyweight: isBW };
     const prog = computeDoubleProgression(normHist[exId], progRule);
 
-    const hist = normHist[exId] || [];
-    const bestE1rm = hist.length ? Math.max(...hist.map(s => computeEpleyE1rm(s.kg, s.reps))) : 0;
+    const workingHist = (normHist[exId] || []).filter(s => !s.isWarmup && Number(s.reps) > 0);
+    let bestE1rm = 0;
+    let bestWorkingSet = null;
+    for (const s of workingHist) {
+      const kg = Number(s.kg) || 0;
+      const reps = Number(s.reps) || 0;
+      const e1 = computeEpleyE1rm(kg, reps);
+      if (!bestWorkingSet) {
+        bestE1rm = e1;
+        bestWorkingSet = { kg, reps };
+      } else if (e1 > bestE1rm || (e1 === bestE1rm && (kg > bestWorkingSet.kg || (kg === bestWorkingSet.kg && reps > bestWorkingSet.reps)))) {
+        bestE1rm = e1;
+        bestWorkingSet = { kg, reps };
+      }
+    }
+
+    const refWorkKg = prog.workingBaseKg || prog.nextKg || bestWorkingSet?.kg || 0;
+    const warmupCue = !isBW && refWorkKg >= 20 && (exDef.anchor || resolved.length === 0)
+      ? `${roundGymWeight(refWorkKg * 0.5)} kg×10 → ${roundGymWeight(refWorkKg * 0.75)} kg×5`
+      : null;
 
     resolved.push({
       id: exId,
@@ -1064,6 +1169,7 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       muscle: exDef.muscle,
       anchor: !!exDef.anchor,
       isIsolation: !!exDef.isIsolation,
+      bodyweight: isBW,
       media_id: mediaId,
       images: [`assets/exercises/${mediaId}/0.jpg`, `assets/exercises/${mediaId}/1.jpg`],
       sets: item.sets,
@@ -1076,6 +1182,8 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       steps_pt: exDef.steps_pt,
       scarNote: item.scarNote || null,
       bestE1rm,
+      bestWorkingSet,
+      warmupCue,
       progression: prog
     });
   }

@@ -1,7 +1,12 @@
 {
-  "version": "2.0-bodybuilding-audit",
+  "version": "3.0-science-audit",
   "program_name": "Upper / Lower 4× (Fila Contínua)",
-  "queue_order": ["UPPER_A", "LOWER_A", "UPPER_B", "LOWER_B"],
+  "queue_order": [
+    "UPPER_A",
+    "LOWER_A",
+    "UPPER_B",
+    "LOWER_B"
+  ],
   "scar_dates": {
     "excision_date": "2026-11-18",
     "suture_removal_date": "2026-12-01",
@@ -21,19 +26,19 @@
     "2": {
       "label": "Fase 2 — Especialização Costas, Ombros, Braços & Pernas",
       "dates": "2 Dez – 15 Dez 2026",
-      "summary": "Treinos completos de 6 exercícios (16 séries, ~48–52 min) sem comprometer a cicatriz! ZERO estiramento peitoral, ZERO almofada no peito, ZERO cruzamento à frente do corpo (elevação lateral em cabo trocada por halteres sentado 0°–80°) e ZERO braços acima da cabeça. Regra: 0/10 repuxo.",
+      "summary": "Treinos completos de 6 exercícios (18–19 séries de trabalho, excluindo aquecimento · ~52–55 min) sem comprometer a cicatriz! ZERO estiramento peitoral, ZERO almofada no peito, ZERO cruzamento à frente e ZERO braços acima da cabeça. Regra: 0/10 repuxo.",
       "care_tip": "Fita Micropore/Steri-Strips perpendicular 24/7. Duche logo após o treino; remover fita AO LONGO da cicatriz."
     },
     "3": {
       "label": "Fase 3 — Regresso Controlado do Peito & Puxadas",
       "dates": "16 Dez – 29 Dez 2026",
-      "summary": "Sessões completas de 6 exercícios (16 séries, ~50 min). Reintroduz Supino Máquina leve (50–60% carga, RIR 3–4, amplitude parcial) e puxadas controladas. Ainda SEM aberturas/flyes, dips, overhead tríceps nem almofada peitoral.",
+      "summary": "Sessões completas de 6 exercícios (18–19 séries de trabalho · ~52–55 min). Reintroduz Supino Máquina leve (50–60% carga, RIR 3–4, amplitude parcial) e puxadas controladas. Lower mantém proteção total da cicatriz (Prensa pés baixos e Pallof Press, ainda SEM Hack Squat nem Crunch em cabo).",
       "care_tip": "Manter fita Micropore nos treinos. Parar imediatamente qualquer exercício se houver repuxo."
     },
     "4": {
       "label": "Fase 4 — Programa Pleno Upper/Lower",
       "dates": "A partir de 30 Dez 2026",
-      "summary": "Programa completo de hipertrofia (6 exercícios · 16–17 séries · ~52 min). Aberturas/Pec Deck reentram de forma progressiva nas semanas 7–8 (~6 Jan). Manter fita até ~10 Fev 2027 e SPF ≥30 por 1 ano.",
+      "summary": "Programa completo de hipertrofia (6 exercícios · 19–20 séries de trabalho · ~53–56 min, excluindo aquecimento). Aberturas/Pec Deck reentram de forma progressiva nas semanas 7–8 (~6 Jan). Manter fita até ~10 Fev 2027 e SPF ≥30 por 1 ano.",
       "care_tip": "Continuar fita Micropore/silicone até 12 semanas pós-op e aplicar SPF ≥30 ao sol."
     }
   },
@@ -67,7 +72,11 @@
       "name_en": "Incline Machine Chest Press",
       "muscle": "Peito Superior",
       "media_id": "Leverage_Incline_Chest_Press",
-      "block2_alt": { "name_pt": "Supino Inclinado com Halteres 30°", "name_en": "Incline Dumbbell Press", "media_id": "Incline_Dumbbell_Press" },
+      "block2_alt": {
+        "name_pt": "Supino Inclinado com Halteres 30°",
+        "name_en": "Incline Dumbbell Press",
+        "media_id": "Incline_Dumbbell_Press"
+      },
       "steps_pt": [
         "Ajusta o banco para empurrar na linha do peito superior (clavícula).",
         "Mantém cotovelos a ~45° do tronco e controla a descida 2 segundos."
@@ -135,7 +144,11 @@
       "muscle": "Ombro Lateral",
       "media_id": "Cable_Seated_Lateral_Raise",
       "isIsolation": true,
-      "block2_alt": { "name_pt": "Elevação Lateral Sentado com Halteres", "name_en": "Seated Side Lateral Raise", "media_id": "Seated_Side_Lateral_Raise" },
+      "block2_alt": {
+        "name_pt": "Elevação Lateral Sentado com Halteres",
+        "name_en": "Seated Side Lateral Raise",
+        "media_id": "Seated_Side_Lateral_Raise"
+      },
       "steps_pt": [
         "Polia à altura do punho; eleva o braço lateralmente até à altura do ombro.",
         "Controla 2 segundos na descida."
@@ -234,7 +247,11 @@
       "muscle": "Peito",
       "media_id": "Butterfly",
       "isIsolation": true,
-      "block2_alt": { "name_pt": "Cruzamento de Cabos", "name_en": "Cable Crossover", "media_id": "Cable_Crossover" },
+      "block2_alt": {
+        "name_pt": "Cruzamento de Cabos",
+        "name_en": "Cable Crossover",
+        "media_id": "Cable_Crossover"
+      },
       "steps_pt": [
         "Cotovelos ligeiramente fletidos; fecha as mãos à frente espremendo o peito e abre só até alinhar com o tronco."
       ]
@@ -244,7 +261,11 @@
       "name_en": "Single-Arm Cable Lat Pulldown",
       "muscle": "Costas (Dorsal)",
       "media_id": "One_Arm_Lat_Pulldown",
-      "block2_alt": { "name_pt": "Puxada Aberta Pronada", "name_en": "Wide-Grip Lat Pulldown", "media_id": "Wide-Grip_Lat_Pulldown" },
+      "block2_alt": {
+        "name_pt": "Puxada Aberta Pronada",
+        "name_en": "Wide-Grip Lat Pulldown",
+        "media_id": "Wide-Grip_Lat_Pulldown"
+      },
       "steps_pt": [
         "Puxa o cotovelo em direção à anca mantendo o ombro baixo e tronco estável."
       ]
@@ -255,7 +276,11 @@
       "muscle": "Ombro Posterior",
       "media_id": "Reverse_Machine_Flyes",
       "isIsolation": true,
-      "block2_alt": { "name_pt": "Face Pull em Cabo", "name_en": "Cable Face Pull", "media_id": "Face_Pull" },
+      "block2_alt": {
+        "name_pt": "Face Pull em Cabo",
+        "name_en": "Cable Face Pull",
+        "media_id": "Face_Pull"
+      },
       "steps_pt": [
         "Abre os braços para trás focando a parte posterior do ombro, mantendo os ombros longe das orelhas."
       ]
@@ -266,7 +291,11 @@
       "muscle": "Bíceps",
       "media_id": "Standing_Biceps_Cable_Curl",
       "isIsolation": true,
-      "block2_alt": { "name_pt": "Curl em Máquina Scott (Preacher)", "name_en": "Machine Preacher Curl", "media_id": "Machine_Preacher_Curls" },
+      "block2_alt": {
+        "name_pt": "Curl em Máquina Scott (Preacher)",
+        "name_en": "Machine Preacher Curl",
+        "media_id": "Machine_Preacher_Curls"
+      },
       "steps_pt": [
         "Ligeiro passo à frente da polia baixa para alongar a cabeça longa do bíceps; sobe sem balançar e desce em 2 s."
       ]
@@ -287,7 +316,11 @@
       "muscle": "Quadríceps / Glúteo",
       "media_id": "Leg_Press",
       "anchor": true,
-      "block2_alt": { "name_pt": "Prensa Pés Mais Baixos/Estreitos", "name_en": "Narrow Stance Leg Press", "media_id": "Narrow_Stance_Leg_Press" },
+      "block2_alt": {
+        "name_pt": "Prensa Pés Mais Baixos/Estreitos",
+        "name_en": "Narrow Stance Leg Press",
+        "media_id": "Narrow_Stance_Leg_Press"
+      },
       "steps_pt": [
         "Pés na metade média/baixa da plataforma; desce o máximo SEM levantar a lombar do encosto e empurra forte."
       ]
@@ -307,10 +340,15 @@
       "name_en": "45° Back Extension (Glute/Ham)",
       "muscle": "Glúteo / Isquiotibiais",
       "media_id": "Hyperextensions_Back_Extensions",
-      "block2_alt": { "name_pt": "Hip Thrust em Máquina/Barra", "name_en": "Barbell Hip Thrust", "media_id": "Barbell_Hip_Thrust" },
+      "block2_alt": {
+        "name_pt": "Hip Thrust em Máquina/Barra",
+        "name_en": "Barbell Hip Thrust",
+        "media_id": "Barbell_Hip_Thrust"
+      },
       "steps_pt": [
         "Almofada abaixo da anca; dobra na anca sentindo alongar atrás da coxa e sobe contraindo glúteos (na Fase 2 usa peso corporal ou halter junto à anca, nunca disco contra o peito)."
-      ]
+      ],
+      "bodyweight": true
     },
     "calf_raise_extended": {
       "name_pt": "Gémeos na Prensa ou em Pé (Joelho Estendido)",
@@ -318,7 +356,11 @@
       "muscle": "Gémeos",
       "media_id": "Calf_Press_On_The_Leg_Press_Machine",
       "isIsolation": true,
-      "block2_alt": { "name_pt": "Gémeos em Pé na Máquina", "name_en": "Standing Calf Raises", "media_id": "Standing_Calf_Raises" },
+      "block2_alt": {
+        "name_pt": "Gémeos em Pé na Máquina",
+        "name_en": "Standing Calf Raises",
+        "media_id": "Standing_Calf_Raises"
+      },
       "steps_pt": [
         "Joelho sempre estendido (Kinoshita 2023). Desce até alongamento máximo, pausa 1 segundo em baixo e sobe em bicos de pé."
       ]
@@ -360,7 +402,11 @@
       "muscle": "Isquiotibiais / Glúteos",
       "media_id": "Stiff-Legged_Dumbbell_Deadlift",
       "anchor": true,
-      "block2_alt": { "name_pt": "Flexora Deitada", "name_en": "Lying Leg Curl", "media_id": "Lying_Leg_Curls" },
+      "block2_alt": {
+        "name_pt": "Flexora Deitada",
+        "name_en": "Lying Leg Curl",
+        "media_id": "Lying_Leg_Curls"
+      },
       "steps_pt": [
         "Joelhos ligeiramente destrancados; empurra a anca para trás com halteres rente às pernas até meio da canela e sobe contraindo glúteos."
       ]
@@ -371,7 +417,11 @@
       "muscle": "Glúteo Médio / Adutores",
       "media_id": "Thigh_Abductor",
       "isIsolation": true,
-      "block2_alt": { "name_pt": "Cadeira Adutora", "name_en": "Thigh Adductor", "media_id": "Thigh_Adductor" },
+      "block2_alt": {
+        "name_pt": "Cadeira Adutora",
+        "name_en": "Thigh Adductor",
+        "media_id": "Thigh_Adductor"
+      },
       "steps_pt": [
         "Costas apoiadas, pausa 1 segundo na contração máxima."
       ]
@@ -382,85 +432,490 @@
       "UPPER_A": {
         "title": "Upper A (Fase 2) — Costas, Ombros & Braços",
         "normal": [
-          { "ex": "seated_cable_row_narrow", "role_pt": "1. Composto Base Dorsal", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120, "scarNote": "Fase 2: sem almofada no peito; controlar o retorno à frente sem repuxar a cicatriz." },
-          { "ex": "seated_cable_row_wide", "role_pt": "2. Espessura Costas Superiores", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "1–2", "rest_s": 90, "scarNote": "Fase 2: foco costas superiores sem apoio peitoral." },
-          { "ex": "seated_db_lateral_raise", "role_pt": "3. Largura Ombro (Estável)", "sets": 3, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60, "scarNote": "Fase 2: halteres sentado 0°–80° no plano escapular (sem cruzar à frente do peito)." },
-          { "ex": "face_pull", "role_pt": "4. Deltoide Posterior & Postura", "sets": 3, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60, "scarNote": "Polia à altura do peito/rosto (cotovelos ≤80°)." },
-          { "ex": "front_cable_curl", "role_pt": "5. Isolamento Bíceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 75, "scarNote": "De frente para a polia, cotovelos colados às costelas." },
-          { "ex": "unilateral_triceps_pushdown", "role_pt": "6. Acabamento Tríceps Unilateral", "sets": 2, "rep_min": 12, "rep_max": 15, "rir": "1–2", "rest_s": 60, "scarNote": "Unilateral com tronco reto (elimina tensão peitoral). Parar se >0/10 repuxo." }
+          {
+            "ex": "seated_cable_row_narrow",
+            "role_pt": "1. Composto Base Dorsal",
+            "sets": 3,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 120,
+            "scarNote": "Fase 2: sem almofada no peito; controlar o retorno à frente sem repuxar a cicatriz."
+          },
+          {
+            "ex": "seated_cable_row_wide",
+            "role_pt": "2. Espessura Costas Superiores",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 90,
+            "scarNote": "Fase 2: foco costas superiores sem apoio peitoral."
+          },
+          {
+            "ex": "seated_db_lateral_raise",
+            "role_pt": "3. Largura Ombro (Estável)",
+            "sets": 3,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60,
+            "scarNote": "Fase 2: halteres sentado 0°–80° no plano escapular (sem cruzar à frente do peito)."
+          },
+          {
+            "ex": "face_pull",
+            "role_pt": "4. Deltoide Posterior & Postura",
+            "sets": 3,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60,
+            "scarNote": "Polia à altura do peito/rosto (cotovelos ≤80°)."
+          },
+          {
+            "ex": "front_cable_curl",
+            "role_pt": "5. Isolamento Bíceps",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 75,
+            "scarNote": "De frente para a polia, cotovelos colados às costelas."
+          },
+          {
+            "ex": "unilateral_triceps_pushdown",
+            "role_pt": "6. Acabamento Tríceps Unilateral",
+            "sets": 3,
+            "rep_min": 12,
+            "rep_max": 15,
+            "rir": "1–2",
+            "rest_s": 60,
+            "scarNote": "Unilateral com tronco reto (elimina tensão peitoral). Parar se >0/10 repuxo."
+          }
         ],
         "express": [
-          { "ex": "seated_cable_row_narrow", "role_pt": "1. Composto Base", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 75, "superset": "A1" },
-          { "ex": "seated_db_lateral_raise", "role_pt": "2. Ombro Lateral", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60, "superset": "A2" },
-          { "ex": "seated_cable_row_wide", "role_pt": "3. Costas Superiores", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1", "rest_s": 75, "superset": "B1" },
-          { "ex": "face_pull", "role_pt": "4. Ombro Posterior", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60, "superset": "B2" },
-          { "ex": "front_cable_curl", "role_pt": "5. Bíceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "C1" }
+          {
+            "ex": "seated_cable_row_narrow",
+            "role_pt": "1. Composto Base",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1",
+            "rest_s": 75,
+            "superset": "A1"
+          },
+          {
+            "ex": "seated_db_lateral_raise",
+            "role_pt": "2. Ombro Lateral",
+            "sets": 2,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "A2"
+          },
+          {
+            "ex": "seated_cable_row_wide",
+            "role_pt": "3. Costas Superiores",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1",
+            "rest_s": 75,
+            "superset": "B1"
+          },
+          {
+            "ex": "face_pull",
+            "role_pt": "4. Ombro Posterior",
+            "sets": 2,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "B2"
+          },
+          {
+            "ex": "front_cable_curl",
+            "role_pt": "5. Bíceps",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "C1"
+          }
         ],
         "omitted": [
-          { "name_pt": "Supino Máquina & Press Inclinado", "reason": "Fase 2 (2–15 Dez): pausa de 14 dias em presses de peito enquanto a cicatriz tem <30% força tênsil." },
-          { "name_pt": "Puxada Vertical & Tríceps Overhead", "reason": "Fase 2: braços acima da cabeça esticam a pele peitoral; substituídos por remadas e trabalho unilateral seguro." }
+          {
+            "name_pt": "Supino Máquina & Press Inclinado",
+            "reason": "Fase 2 (2–15 Dez): pausa de 14 dias em presses de peito enquanto a cicatriz tem <30% força tênsil."
+          },
+          {
+            "name_pt": "Puxada Vertical & Tríceps Overhead",
+            "reason": "Fase 2: braços acima da cabeça esticam a pele peitoral; substituídos por remadas e trabalho unilateral seguro."
+          }
         ]
       },
       "LOWER_A": {
         "title": "Lower A — Pernas Completo (Sequência Meadows / CBum)",
         "normal": [
-          { "ex": "seated_leg_curl", "role_pt": "1. Pré-Ativação Posterior (Meadows)", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "0–1", "rest_s": 90 },
-          { "ex": "leg_press", "role_pt": "2. Composto Base Quadríceps", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120, "scarNote": "Respira normalmente (evita prender a respiração em esforço máximo)." },
-          { "ex": "leg_extension", "role_pt": "3. Isolamento Reto Femoral", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90 },
-          { "ex": "back_extension_45", "role_pt": "4. Cadeia Posterior & Glúteo", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1–2", "rest_s": 90, "scarNote": "Peso corporal ou halter junto à anca (nunca disco abraçado contra o peito)." },
-          { "ex": "calf_raise_extended", "role_pt": "5. Gémeos (Joelho Estendido)", "sets": 3, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 75, "scarNote": "Fazer na PRENSA (evita almofadas de ombro junto ao peito)." },
-          { "ex": "pallof_press", "role_pt": "6. Core Anti-Rotação", "sets": 2, "rep_min": 12, "rep_max": 15, "rir": "1", "rest_s": 60, "scarNote": "Substitui crunch em cabo na Fase 2: core forte sem dobrar/comprimir o tórax." }
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "1. Pré-Ativação Posterior (Meadows)",
+            "sets": 3,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "0–1",
+            "rest_s": 90
+          },
+          {
+            "ex": "leg_press",
+            "role_pt": "2. Composto Base Quadríceps",
+            "sets": 4,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 120,
+            "scarNote": "Respira normalmente (evita prender a respiração em esforço máximo)."
+          },
+          {
+            "ex": "leg_extension",
+            "role_pt": "3. Isolamento Reto Femoral",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 90
+          },
+          {
+            "ex": "back_extension_45",
+            "role_pt": "4. Cadeia Posterior & Glúteo",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 90,
+            "scarNote": "Peso corporal ou halter junto à anca (nunca disco abraçado contra o peito)."
+          },
+          {
+            "ex": "calf_raise_extended",
+            "role_pt": "5. Gémeos (Joelho Estendido)",
+            "sets": 4,
+            "rep_min": 10,
+            "rep_max": 15,
+            "rir": "0–1",
+            "rest_s": 75,
+            "scarNote": "Fazer na PRENSA (evita almofadas de ombro junto ao peito)."
+          },
+          {
+            "ex": "pallof_press",
+            "role_pt": "6. Core Anti-Rotação",
+            "sets": 3,
+            "rep_min": 12,
+            "rep_max": 15,
+            "rir": "1",
+            "rest_s": 60,
+            "scarNote": "Substitui crunch em cabo na Fase 2: core forte sem dobrar/comprimir o tórax."
+          }
         ],
         "express": [
-          { "ex": "seated_leg_curl", "role_pt": "1. Pré-Ativação", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 75, "superset": "A1" },
-          { "ex": "leg_press", "role_pt": "2. Composto Base", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 90, "superset": "A2" },
-          { "ex": "leg_extension", "role_pt": "3. Isolamento Quad", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "B1" },
-          { "ex": "calf_raise_extended", "role_pt": "4. Gémeos", "sets": 2, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 60, "superset": "B2" },
-          { "ex": "pallof_press", "role_pt": "5. Core", "sets": 2, "rep_min": 12, "rep_max": 15, "rir": "1", "rest_s": 60, "superset": "C1" }
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "1. Pré-Ativação",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1",
+            "rest_s": 75,
+            "superset": "A1"
+          },
+          {
+            "ex": "leg_press",
+            "role_pt": "2. Composto Base",
+            "sets": 3,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 90,
+            "superset": "A2"
+          },
+          {
+            "ex": "leg_extension",
+            "role_pt": "3. Isolamento Quad",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "B1"
+          },
+          {
+            "ex": "calf_raise_extended",
+            "role_pt": "4. Gémeos",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 15,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "B2"
+          },
+          {
+            "ex": "pallof_press",
+            "role_pt": "5. Core",
+            "sets": 2,
+            "rep_min": 12,
+            "rep_max": 15,
+            "rir": "1",
+            "rest_s": 60,
+            "superset": "C1"
+          }
         ],
         "omitted": []
       },
       "UPPER_B": {
         "title": "Upper B (Fase 2) — Dorsal Unilateral, Ombros & Braços",
         "normal": [
-          { "ex": "single_arm_cable_row", "role_pt": "1. Dorsal Unilateral (Foco CBum)", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "1–2", "rest_s": 90, "scarNote": "Substitui puxada vertical sem elevar o braço acima de 85°; tronco alinhado." },
-          { "ex": "cable_rear_delt_row", "role_pt": "2. Costas Superiores & Deltoide Post.", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "1–2", "rest_s": 90, "scarNote": "Polia à altura do peito, zero almofada peitoral." },
-          { "ex": "seated_db_lateral_raise", "role_pt": "3. Largura Ombro (2.º estímulo/sem)", "sets": 3, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60, "scarNote": "2×/semana para largura de ombros com 0% tensão peitoral (0°–80°)." },
-          { "ex": "hammer_curl_cable", "role_pt": "4. Braquial & Antebraço", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 75 },
-          { "ex": "concentration_curl", "role_pt": "5. Pico de Bíceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "scarNote": "Cotovelo apoiado na coxa — zero almofada no peito." },
-          { "ex": "unilateral_triceps_pushdown", "role_pt": "6. Tríceps Unilateral", "sets": 2, "rep_min": 12, "rep_max": 15, "rir": "1–2", "rest_s": 60, "scarNote": "Manutenção segura (4 séries/sem). Parar se >0/10 desconforto." }
+          {
+            "ex": "single_arm_cable_row",
+            "role_pt": "1. Dorsal Unilateral (Foco CBum)",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 90,
+            "scarNote": "Substitui puxada vertical sem elevar o braço acima de 85°; tronco alinhado."
+          },
+          {
+            "ex": "cable_rear_delt_row",
+            "role_pt": "2. Costas Superiores & Deltoide Post.",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 90,
+            "scarNote": "Polia à altura do peito, zero almofada peitoral."
+          },
+          {
+            "ex": "seated_db_lateral_raise",
+            "role_pt": "3. Largura Ombro (2.º estímulo/sem)",
+            "sets": 3,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60,
+            "scarNote": "2×/semana para largura de ombros com 0% tensão peitoral (0°–80°)."
+          },
+          {
+            "ex": "hammer_curl_cable",
+            "role_pt": "4. Braquial & Antebraço",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 75
+          },
+          {
+            "ex": "concentration_curl",
+            "role_pt": "5. Pico de Bíceps",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60,
+            "scarNote": "Cotovelo apoiado na coxa — zero almofada no peito."
+          },
+          {
+            "ex": "unilateral_triceps_pushdown",
+            "role_pt": "6. Tríceps Unilateral",
+            "sets": 3,
+            "rep_min": 12,
+            "rep_max": 15,
+            "rir": "1–2",
+            "rest_s": 60,
+            "scarNote": "Manutenção segura (4 séries/sem). Parar se >0/10 desconforto."
+          }
         ],
         "express": [
-          { "ex": "single_arm_cable_row", "role_pt": "1. Dorsal Unilateral", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1", "rest_s": 75, "superset": "A1" },
-          { "ex": "seated_db_lateral_raise", "role_pt": "2. Ombro Lateral", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60, "superset": "A2" },
-          { "ex": "cable_rear_delt_row", "role_pt": "3. Costas Superiores", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1", "rest_s": 75, "superset": "B1" },
-          { "ex": "hammer_curl_cable", "role_pt": "4. Braquial", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "C1" },
-          { "ex": "unilateral_triceps_pushdown", "role_pt": "5. Tríceps", "sets": 2, "rep_min": 12, "rep_max": 15, "rir": "1–2", "rest_s": 60, "superset": "C2" }
+          {
+            "ex": "single_arm_cable_row",
+            "role_pt": "1. Dorsal Unilateral",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1",
+            "rest_s": 75,
+            "superset": "A1"
+          },
+          {
+            "ex": "seated_db_lateral_raise",
+            "role_pt": "2. Ombro Lateral",
+            "sets": 2,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "A2"
+          },
+          {
+            "ex": "cable_rear_delt_row",
+            "role_pt": "3. Costas Superiores",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1",
+            "rest_s": 75,
+            "superset": "B1"
+          },
+          {
+            "ex": "hammer_curl_cable",
+            "role_pt": "4. Braquial",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "C1"
+          },
+          {
+            "ex": "unilateral_triceps_pushdown",
+            "role_pt": "5. Tríceps",
+            "sets": 2,
+            "rep_min": 12,
+            "rep_max": 15,
+            "rir": "1–2",
+            "rest_s": 60,
+            "superset": "C2"
+          }
         ],
         "omitted": [
-          { "name_pt": "Remada Apoio Peito & Crucifixo Inverso Máquina", "reason": "Fase 2: evitar pressão direta de almofada sobre a cicatriz central-esquerda." },
-          { "name_pt": "Press de Ombros & Aberturas (Pec Deck)", "reason": "Fase 2: evitar elevação acima da cabeça e abertura horizontal sob carga." }
+          {
+            "name_pt": "Remada Apoio Peito & Crucifixo Inverso Máquina",
+            "reason": "Fase 2: evitar pressão direta de almofada sobre a cicatriz central-esquerda."
+          },
+          {
+            "name_pt": "Press de Ombros & Aberturas (Pec Deck)",
+            "reason": "Fase 2: evitar elevação acima da cabeça e abertura horizontal sob carga."
+          }
         ]
       },
       "LOWER_B": {
         "title": "Lower B — Pernas (Foco Quadríceps + Posterior + Gémeos)",
         "normal": [
-          { "ex": "leg_press", "role_pt": "1. Composto Base Quadríceps", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120, "scarNote": "Fase 2: substitui Hack Squat (sem almofadas de ombros perto do peito); pés mais baixos para foco quadríceps." },
-          { "ex": "back_extension_45", "role_pt": "2. Dobradiça de Anca (Posterior)", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "1–2", "rest_s": 90, "scarNote": "Fase 2: substitui RDL pesado (evita carga pesada pendurada a puxar ombros/peito)." },
-          { "ex": "leg_extension", "role_pt": "3. Isolamento Quadríceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90 },
-          { "ex": "seated_leg_curl", "role_pt": "4. Isolamento Isquiotibiais", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90 },
-          { "ex": "hip_abduction", "role_pt": "5. Glúteo Médio & Anca", "sets": 2, "rep_min": 12, "rep_max": 15, "rir": "0–1", "rest_s": 60 },
-          { "ex": "calf_raise_extended", "role_pt": "6. Acabamento Gémeos", "sets": 3, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 75, "scarNote": "Fazer na PRENSA." }
+          {
+            "ex": "leg_press",
+            "role_pt": "1. Composto Base Quadríceps",
+            "sets": 4,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 120,
+            "scarNote": "Fase 2: substitui Hack Squat (sem almofadas de ombros perto do peito); pés mais baixos para foco quadríceps."
+          },
+          {
+            "ex": "back_extension_45",
+            "role_pt": "2. Dobradiça de Anca (Posterior)",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 90,
+            "scarNote": "Fase 2: substitui RDL pesado (evita carga pesada pendurada a puxar ombros/peito)."
+          },
+          {
+            "ex": "leg_extension",
+            "role_pt": "3. Isolamento Quadríceps",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 90
+          },
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "4. Isolamento Isquiotibiais",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 90
+          },
+          {
+            "ex": "hip_abduction",
+            "role_pt": "5. Glúteo Médio & Anca",
+            "sets": 2,
+            "rep_min": 12,
+            "rep_max": 15,
+            "rir": "0–1",
+            "rest_s": 60
+          },
+          {
+            "ex": "calf_raise_extended",
+            "role_pt": "6. Acabamento Gémeos",
+            "sets": 4,
+            "rep_min": 10,
+            "rep_max": 15,
+            "rir": "0–1",
+            "rest_s": 75,
+            "scarNote": "Fazer na PRENSA."
+          }
         ],
         "express": [
-          { "ex": "leg_press", "role_pt": "1. Composto Base", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 90, "superset": "A1" },
-          { "ex": "seated_leg_curl", "role_pt": "2. Isquiotibiais", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 75, "superset": "A2" },
-          { "ex": "back_extension_45", "role_pt": "3. Posterior", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1–2", "rest_s": 75, "superset": "B1" },
-          { "ex": "leg_extension", "role_pt": "4. Quadríceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "B2" },
-          { "ex": "calf_raise_extended", "role_pt": "5. Gémeos", "sets": 2, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 60, "superset": "C1" }
+          {
+            "ex": "leg_press",
+            "role_pt": "1. Composto Base",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 90,
+            "superset": "A1"
+          },
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "2. Isquiotibiais",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 75,
+            "superset": "A2"
+          },
+          {
+            "ex": "back_extension_45",
+            "role_pt": "3. Posterior",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 75,
+            "superset": "B1"
+          },
+          {
+            "ex": "leg_extension",
+            "role_pt": "4. Quadríceps",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "B2"
+          },
+          {
+            "ex": "calf_raise_extended",
+            "role_pt": "5. Gémeos",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 15,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "C1"
+          }
         ],
         "omitted": [
-          { "name_pt": "Hack Squat & RDL com Halteres Pesados", "reason": "Fase 2: substituídos por Prensa pés baixos e Extensão 45° para zero pressão ou tração nos ombros/peito." }
+          {
+            "name_pt": "Hack Squat & RDL com Halteres Pesados",
+            "reason": "Fase 2: substituídos por Prensa pés baixos e Extensão 45° para zero pressão ou tração nos ombros/peito."
+          }
         ]
       }
     },
@@ -468,43 +923,484 @@
       "UPPER_A": {
         "title": "Upper A (Fase 3) — Reintrodução Leve de Peito & Puxadas",
         "normal": [
-          { "ex": "chest_press_machine", "role_pt": "1. Composto Base Peito (Controlado)", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "3–4", "rest_s": 120, "lockLoadIncrease": true, "scarNote": "FASE 3: 50–60% da carga habitual, RIR 3–4, parar 3–4 cm antes do alongamento profundo." },
-          { "ex": "lat_pulldown_neutral", "role_pt": "2. Puxada Vertical Dorsal", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "2", "rest_s": 120, "scarNote": "FASE 3: amplitude controlada — parar antes de pendurar totalmente os ombros no topo." },
-          { "ex": "seated_cable_row_narrow", "role_pt": "3. Remada Espessura Dorsal", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 90 },
-          { "ex": "seated_db_lateral_raise", "role_pt": "4. Isolamento Ombro Lateral", "sets": 3, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60 },
-          { "ex": "face_pull", "role_pt": "5. Ombro Posterior", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60 },
-          { "ex": "unilateral_triceps_pushdown", "role_pt": "6. Acabamento Tríceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1", "rest_s": 60 }
+          {
+            "ex": "chest_press_machine",
+            "role_pt": "1. Composto Base Peito (Controlado)",
+            "sets": 3,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "3–4",
+            "rest_s": 120,
+            "lockLoadIncrease": true,
+            "scarNote": "FASE 3: 50–60% da carga habitual, RIR 3–4, parar 3–4 cm antes do alongamento profundo."
+          },
+          {
+            "ex": "lat_pulldown_neutral",
+            "role_pt": "2. Puxada Vertical Dorsal",
+            "sets": 3,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "2",
+            "rest_s": 120,
+            "scarNote": "FASE 3: amplitude controlada — parar antes de pendurar totalmente os ombros no topo."
+          },
+          {
+            "ex": "seated_cable_row_narrow",
+            "role_pt": "3. Remada Espessura Dorsal",
+            "sets": 3,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 90
+          },
+          {
+            "ex": "seated_db_lateral_raise",
+            "role_pt": "4. Isolamento Ombro Lateral",
+            "sets": 4,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60
+          },
+          {
+            "ex": "face_pull",
+            "role_pt": "5. Ombro Posterior",
+            "sets": 3,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60
+          },
+          {
+            "ex": "unilateral_triceps_pushdown",
+            "role_pt": "6. Acabamento Tríceps",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1",
+            "rest_s": 60
+          }
         ],
         "express": [
-          { "ex": "chest_press_machine", "role_pt": "1. Peito Base", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "3–4", "rest_s": 75, "superset": "A1", "lockLoadIncrease": true },
-          { "ex": "lat_pulldown_neutral", "role_pt": "2. Dorsal", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "2", "rest_s": 75, "superset": "A2" },
-          { "ex": "seated_cable_row_narrow", "role_pt": "3. Remada", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 75, "superset": "B1" },
-          { "ex": "seated_db_lateral_raise", "role_pt": "4. Ombro", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60, "superset": "B2" },
-          { "ex": "unilateral_triceps_pushdown", "role_pt": "5. Tríceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1", "rest_s": 60, "superset": "C1" }
+          {
+            "ex": "chest_press_machine",
+            "role_pt": "1. Peito Base",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "3–4",
+            "rest_s": 75,
+            "superset": "A1",
+            "lockLoadIncrease": true
+          },
+          {
+            "ex": "lat_pulldown_neutral",
+            "role_pt": "2. Dorsal",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "2",
+            "rest_s": 75,
+            "superset": "A2"
+          },
+          {
+            "ex": "seated_cable_row_narrow",
+            "role_pt": "3. Remada",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 75,
+            "superset": "B1"
+          },
+          {
+            "ex": "seated_db_lateral_raise",
+            "role_pt": "4. Ombro",
+            "sets": 2,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "B2"
+          },
+          {
+            "ex": "unilateral_triceps_pushdown",
+            "role_pt": "5. Tríceps",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1",
+            "rest_s": 60,
+            "superset": "C1"
+          }
         ],
         "omitted": [
-          { "name_pt": "Press Inclinado, Aberturas & Tríceps Overhead", "reason": "Fase 3 (16–29 Dez): regressam de forma progressiva na Fase 4." }
+          {
+            "name_pt": "Press Inclinado, Aberturas & Tríceps Overhead",
+            "reason": "Fase 3 (16–29 Dez): regressam de forma progressiva na Fase 4."
+          }
         ]
       },
       "UPPER_B": {
         "title": "Upper B (Fase 3) — Costas, Ombro Leve & Braços",
         "normal": [
-          { "ex": "single_arm_cable_row", "role_pt": "1. Composto Base Dorsal", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 90 },
-          { "ex": "shoulder_press_machine", "role_pt": "2. Press Vertical Ombros", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "3", "rest_s": 120, "lockLoadIncrease": true, "scarNote": "FASE 3: carga leve/moderada, pega neutra, descer só até à linha das orelhas." },
-          { "ex": "single_arm_lat_pulldown", "role_pt": "3. Puxada Unilateral", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "2", "rest_s": 75, "scarNote": "FASE 3: parar ligeiramente antes do alongamento extremo no topo." },
-          { "ex": "cable_rear_delt_row", "role_pt": "4. Ombro Posterior", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60 },
-          { "ex": "front_cable_curl", "role_pt": "5. Isolamento Bíceps", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 75 },
-          { "ex": "hammer_curl_cable", "role_pt": "6. Braquial & Antebraço", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60 }
+          {
+            "ex": "single_arm_cable_row",
+            "role_pt": "1. Composto Base Dorsal",
+            "sets": 3,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 90
+          },
+          {
+            "ex": "shoulder_press_machine",
+            "role_pt": "2. Press Vertical Ombros",
+            "sets": 3,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "3",
+            "rest_s": 120,
+            "lockLoadIncrease": true,
+            "scarNote": "FASE 3: carga leve/moderada, pega neutra, descer só até à linha das orelhas."
+          },
+          {
+            "ex": "single_arm_lat_pulldown",
+            "role_pt": "3. Puxada Unilateral",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "2",
+            "rest_s": 75,
+            "scarNote": "FASE 3: parar ligeiramente antes do alongamento extremo no topo."
+          },
+          {
+            "ex": "cable_rear_delt_row",
+            "role_pt": "4. Ombro Posterior",
+            "sets": 3,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60
+          },
+          {
+            "ex": "front_cable_curl",
+            "role_pt": "5. Isolamento Bíceps",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 75
+          },
+          {
+            "ex": "hammer_curl_cable",
+            "role_pt": "6. Braquial & Antebraço",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60
+          }
         ],
         "express": [
-          { "ex": "single_arm_cable_row", "role_pt": "1. Dorsal", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 75, "superset": "A1" },
-          { "ex": "shoulder_press_machine", "role_pt": "2. Ombros", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "3", "rest_s": 75, "superset": "A2", "lockLoadIncrease": true },
-          { "ex": "single_arm_lat_pulldown", "role_pt": "3. Puxada", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "2", "rest_s": 60, "superset": "B1" },
-          { "ex": "front_cable_curl", "role_pt": "4. Bíceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "C1" },
-          { "ex": "cable_rear_delt_row", "role_pt": "5. Postura", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60, "superset": "C2" }
+          {
+            "ex": "single_arm_cable_row",
+            "role_pt": "1. Dorsal",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 75,
+            "superset": "A1"
+          },
+          {
+            "ex": "shoulder_press_machine",
+            "role_pt": "2. Ombros",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "3",
+            "rest_s": 75,
+            "superset": "A2",
+            "lockLoadIncrease": true
+          },
+          {
+            "ex": "single_arm_lat_pulldown",
+            "role_pt": "3. Puxada",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "2",
+            "rest_s": 60,
+            "superset": "B1"
+          },
+          {
+            "ex": "front_cable_curl",
+            "role_pt": "4. Bíceps",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "C1"
+          },
+          {
+            "ex": "cable_rear_delt_row",
+            "role_pt": "5. Postura",
+            "sets": 2,
+            "rep_min": 12,
+            "rep_max": 16,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "C2"
+          }
         ],
         "omitted": [
-          { "name_pt": "Aberturas (Pec Deck) & Remada Apoio Peito", "reason": "Fase 3: evitar abertura horizontal máxima e pressão de almofada sobre a cicatriz." }
+          {
+            "name_pt": "Aberturas (Pec Deck) & Remada Apoio Peito",
+            "reason": "Fase 3: evitar abertura horizontal máxima e pressão de almofada sobre a cicatriz."
+          }
+        ]
+      },
+      "LOWER_A": {
+        "title": "Lower A (Fase 3) — Pernas Completo (Proteção Cicatriz)",
+        "normal": [
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "1. Pré-Ativação Posterior (Meadows)",
+            "sets": 3,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "0–1",
+            "rest_s": 90
+          },
+          {
+            "ex": "leg_press",
+            "role_pt": "2. Composto Base Quadríceps",
+            "sets": 4,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 120,
+            "scarNote": "Respira normalmente (evita prender a respiração em esforço máximo)."
+          },
+          {
+            "ex": "leg_extension",
+            "role_pt": "3. Isolamento Reto Femoral",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 90
+          },
+          {
+            "ex": "back_extension_45",
+            "role_pt": "4. Cadeia Posterior & Glúteo",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 90,
+            "scarNote": "Peso corporal ou halter junto à anca (nunca disco contra o peito)."
+          },
+          {
+            "ex": "calf_raise_extended",
+            "role_pt": "5. Gémeos (Joelho Estendido)",
+            "sets": 4,
+            "rep_min": 10,
+            "rep_max": 15,
+            "rir": "0–1",
+            "rest_s": 75,
+            "scarNote": "Fazer na PRENSA (sem almofadas de ombros junto à cicatriz)."
+          },
+          {
+            "ex": "pallof_press",
+            "role_pt": "6. Core Anti-Rotação",
+            "sets": 3,
+            "rep_min": 12,
+            "rep_max": 15,
+            "rir": "1",
+            "rest_s": 60,
+            "scarNote": "Fase 3: mantém Pallof Press em vez de Crunch em cabo para evitar compressão torácica."
+          }
+        ],
+        "express": [
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "1. Pré-Ativação",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1",
+            "rest_s": 75,
+            "superset": "A1"
+          },
+          {
+            "ex": "leg_press",
+            "role_pt": "2. Composto Base",
+            "sets": 3,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 90,
+            "superset": "A2"
+          },
+          {
+            "ex": "leg_extension",
+            "role_pt": "3. Isolamento Quad",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "B1"
+          },
+          {
+            "ex": "calf_raise_extended",
+            "role_pt": "4. Gémeos",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 15,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "B2"
+          },
+          {
+            "ex": "pallof_press",
+            "role_pt": "5. Core",
+            "sets": 2,
+            "rep_min": 12,
+            "rep_max": 15,
+            "rir": "1",
+            "rest_s": 60,
+            "superset": "C1"
+          }
+        ],
+        "omitted": [
+          {
+            "name_pt": "Abdominal em Cabo (Cable Crunch)",
+            "reason": "Fase 3: substituído por Pallof Press para evitar flexão/compressão repetida sobre a cicatriz."
+          }
+        ]
+      },
+      "LOWER_B": {
+        "title": "Lower B (Fase 3) — Pernas (Prensa + Posterior + Gémeos)",
+        "normal": [
+          {
+            "ex": "leg_press",
+            "role_pt": "1. Composto Base Quadríceps (Pés Baixos)",
+            "sets": 4,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 120,
+            "scarNote": "Fase 3: mantém Prensa pés baixos em vez de Hack Squat (evita almofadas de ombros perto da cicatriz)."
+          },
+          {
+            "ex": "back_extension_45",
+            "role_pt": "2. Dobradiça de Anca (Posterior)",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 90,
+            "scarNote": "Fase 3: carga moderada junto à anca (sem tração pesada nos ombros/peito do RDL)."
+          },
+          {
+            "ex": "leg_extension",
+            "role_pt": "3. Isolamento Quadríceps",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 90
+          },
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "4. Isolamento Isquiotibiais",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 90
+          },
+          {
+            "ex": "hip_abduction",
+            "role_pt": "5. Glúteo Médio & Anca",
+            "sets": 2,
+            "rep_min": 12,
+            "rep_max": 15,
+            "rir": "0–1",
+            "rest_s": 60
+          },
+          {
+            "ex": "calf_raise_extended",
+            "role_pt": "6. Acabamento Gémeos",
+            "sets": 4,
+            "rep_min": 10,
+            "rep_max": 15,
+            "rir": "0–1",
+            "rest_s": 75,
+            "scarNote": "Fazer na PRENSA."
+          }
+        ],
+        "express": [
+          {
+            "ex": "leg_press",
+            "role_pt": "1. Composto Base",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1–2",
+            "rest_s": 90,
+            "superset": "A1"
+          },
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "2. Isquiotibiais",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 75,
+            "superset": "A2"
+          },
+          {
+            "ex": "back_extension_45",
+            "role_pt": "3. Posterior",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 75,
+            "superset": "B1"
+          },
+          {
+            "ex": "leg_extension",
+            "role_pt": "4. Quadríceps",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "B2"
+          },
+          {
+            "ex": "calf_raise_extended",
+            "role_pt": "5. Gémeos",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 15,
+            "rir": "0–1",
+            "rest_s": 60,
+            "superset": "C1"
+          }
+        ],
+        "omitted": [
+          {
+            "name_pt": "Hack Squat & RDL Pesado",
+            "reason": "Fase 3 (16–29 Dez): entram na Fase 4 quando a cicatriz atinge >70% de maturação tênsil."
+          }
         ]
       }
     }
@@ -513,73 +1409,446 @@
     "UPPER_A": {
       "title": "Upper A — Torso (Empurrar + Puxar + Ombro/Tríceps)",
       "normal": [
-        { "ex": "chest_press_machine", "role_pt": "1. Composto Base Peito (Estável)", "sets": 3, "rep_min": 6, "rep_max": 10, "rir": "1–2", "rest_s": 120 },
-        { "ex": "lat_pulldown_neutral", "role_pt": "2. Composto Base Dorsal (Largura)", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120 },
-        { "ex": "incline_chest_machine", "role_pt": "3. Peito Superior (Clavicular)", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 90 },
-        { "ex": "seated_cable_row_narrow", "role_pt": "4. Espessura Dorsal", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 90 },
-        { "ex": "cable_lateral_raise", "role_pt": "5. Isolamento Ombro Lateral", "sets": 3, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60 },
-        { "ex": "overhead_cable_triceps", "role_pt": "6. Tríceps Cabeça Longa (Alongado)", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 75 }
+        {
+          "ex": "chest_press_machine",
+          "role_pt": "1. Composto Base Peito (Estável)",
+          "sets": 4,
+          "rep_min": 6,
+          "rep_max": 10,
+          "rir": "1–2",
+          "rest_s": 120
+        },
+        {
+          "ex": "lat_pulldown_neutral",
+          "role_pt": "2. Composto Base Dorsal (Largura)",
+          "sets": 3,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1–2",
+          "rest_s": 120
+        },
+        {
+          "ex": "incline_chest_machine",
+          "role_pt": "3. Peito Superior (Clavicular)",
+          "sets": 3,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1–2",
+          "rest_s": 90
+        },
+        {
+          "ex": "seated_cable_row_narrow",
+          "role_pt": "4. Espessura Dorsal",
+          "sets": 3,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1–2",
+          "rest_s": 90
+        },
+        {
+          "ex": "cable_lateral_raise",
+          "role_pt": "5. Isolamento Ombro Lateral",
+          "sets": 4,
+          "rep_min": 12,
+          "rep_max": 16,
+          "rir": "0–1",
+          "rest_s": 60
+        },
+        {
+          "ex": "overhead_cable_triceps",
+          "role_pt": "6. Tríceps Cabeça Longa (Alongado)",
+          "sets": 4,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 75
+        }
       ],
       "express": [
-        { "ex": "chest_press_machine", "role_pt": "1. Peito Base", "sets": 2, "rep_min": 6, "rep_max": 10, "rir": "1", "rest_s": 75, "superset": "A1" },
-        { "ex": "lat_pulldown_neutral", "role_pt": "2. Dorsal", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 75, "superset": "A2" },
-        { "ex": "incline_chest_machine", "role_pt": "3. Peito Sup.", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 75, "superset": "B1" },
-        { "ex": "seated_cable_row_narrow", "role_pt": "4. Remada", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 60, "superset": "B2" },
-        { "ex": "overhead_cable_triceps", "role_pt": "5. Tríceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "C1" }
+        {
+          "ex": "chest_press_machine",
+          "role_pt": "1. Peito Base",
+          "sets": 2,
+          "rep_min": 6,
+          "rep_max": 10,
+          "rir": "1",
+          "rest_s": 75,
+          "superset": "A1"
+        },
+        {
+          "ex": "lat_pulldown_neutral",
+          "role_pt": "2. Dorsal",
+          "sets": 2,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1",
+          "rest_s": 75,
+          "superset": "A2"
+        },
+        {
+          "ex": "incline_chest_machine",
+          "role_pt": "3. Peito Sup.",
+          "sets": 2,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1",
+          "rest_s": 75,
+          "superset": "B1"
+        },
+        {
+          "ex": "seated_cable_row_narrow",
+          "role_pt": "4. Remada",
+          "sets": 2,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1",
+          "rest_s": 60,
+          "superset": "B2"
+        },
+        {
+          "ex": "overhead_cable_triceps",
+          "role_pt": "5. Tríceps",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 60,
+          "superset": "C1"
+        }
       ]
     },
     "LOWER_A": {
       "title": "Lower A — Pernas (Sequência Meadows / CBum)",
       "normal": [
-        { "ex": "seated_leg_curl", "role_pt": "1. Pré-Ativação Posterior (Meadows)", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "0–1", "rest_s": 90 },
-        { "ex": "leg_press", "role_pt": "2. Composto Base Quadríceps", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120 },
-        { "ex": "leg_extension", "role_pt": "3. Isolamento Reto Femoral", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90 },
-        { "ex": "back_extension_45", "role_pt": "4. Cadeia Posterior & Glúteo", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1–2", "rest_s": 90 },
-        { "ex": "calf_raise_extended", "role_pt": "5. Gémeos (Joelho Estendido)", "sets": 3, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 75 },
-        { "ex": "cable_crunch", "role_pt": "6. Abdominais Sob Carga", "sets": 2, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 60 }
+        {
+          "ex": "seated_leg_curl",
+          "role_pt": "1. Pré-Ativação Posterior (Meadows)",
+          "sets": 3,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "0–1",
+          "rest_s": 90
+        },
+        {
+          "ex": "leg_press",
+          "role_pt": "2. Composto Base Quadríceps",
+          "sets": 4,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1–2",
+          "rest_s": 120
+        },
+        {
+          "ex": "leg_extension",
+          "role_pt": "3. Isolamento Reto Femoral",
+          "sets": 3,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 90
+        },
+        {
+          "ex": "back_extension_45",
+          "role_pt": "4. Cadeia Posterior & Glúteo",
+          "sets": 3,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "1–2",
+          "rest_s": 90
+        },
+        {
+          "ex": "calf_raise_extended",
+          "role_pt": "5. Gémeos (Joelho Estendido)",
+          "sets": 4,
+          "rep_min": 10,
+          "rep_max": 15,
+          "rir": "0–1",
+          "rest_s": 75
+        },
+        {
+          "ex": "cable_crunch",
+          "role_pt": "6. Abdominais Sob Carga",
+          "sets": 3,
+          "rep_min": 10,
+          "rep_max": 15,
+          "rir": "0–1",
+          "rest_s": 60
+        }
       ],
       "express": [
-        { "ex": "seated_leg_curl", "role_pt": "1. Pré-Ativação", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 75, "superset": "A1" },
-        { "ex": "leg_press", "role_pt": "2. Composto Base", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 90, "superset": "A2" },
-        { "ex": "leg_extension", "role_pt": "3. Quadríceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "B1" },
-        { "ex": "calf_raise_extended", "role_pt": "4. Gémeos", "sets": 2, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 60, "superset": "B2" },
-        { "ex": "back_extension_45", "role_pt": "5. Posterior", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1", "rest_s": 60, "superset": "C1" }
+        {
+          "ex": "seated_leg_curl",
+          "role_pt": "1. Pré-Ativação",
+          "sets": 2,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1",
+          "rest_s": 75,
+          "superset": "A1"
+        },
+        {
+          "ex": "leg_press",
+          "role_pt": "2. Composto Base",
+          "sets": 3,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1–2",
+          "rest_s": 90,
+          "superset": "A2"
+        },
+        {
+          "ex": "leg_extension",
+          "role_pt": "3. Quadríceps",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 60,
+          "superset": "B1"
+        },
+        {
+          "ex": "calf_raise_extended",
+          "role_pt": "4. Gémeos",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 15,
+          "rir": "0–1",
+          "rest_s": 60,
+          "superset": "B2"
+        },
+        {
+          "ex": "back_extension_45",
+          "role_pt": "5. Posterior",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "1",
+          "rest_s": 60,
+          "superset": "C1"
+        }
       ]
     },
     "UPPER_B": {
       "title": "Upper B — Torso (Costas + Ombros + Peito + Bíceps)",
       "normal": [
-        { "ex": "chest_supported_row", "role_pt": "1. Composto Base Costas (Apoiado)", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120 },
-        { "ex": "shoulder_press_machine", "role_pt": "2. Composto Base Ombros", "sets": 3, "rep_min": 8, "rep_max": 12, "rir": "1–2", "rest_s": 120 },
-        { "ex": "machine_chest_fly", "role_pt": "3. Isolamento Peito (Alongado)", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90, "scarNote": "Reintrodução gradual nas semanas 7–8 pós-op (~6 Jan), começando leve (RIR 2–3)." },
-        { "ex": "single_arm_lat_pulldown", "role_pt": "4. Puxada Unilateral Dorsal", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "1–2", "rest_s": 75 },
-        { "ex": "reverse_pec_deck", "role_pt": "5. Ombro Posterior", "sets": 2, "rep_min": 12, "rep_max": 16, "rir": "0–1", "rest_s": 60 },
-        { "ex": "bayesian_cable_curl", "role_pt": "6. Bíceps Alongado (Bayesian)", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 75 }
+        {
+          "ex": "chest_supported_row",
+          "role_pt": "1. Composto Base Costas (Apoiado)",
+          "sets": 3,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1–2",
+          "rest_s": 120
+        },
+        {
+          "ex": "shoulder_press_machine",
+          "role_pt": "2. Composto Base Ombros",
+          "sets": 3,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1–2",
+          "rest_s": 120
+        },
+        {
+          "ex": "machine_chest_fly",
+          "role_pt": "3. Isolamento Peito (Alongado)",
+          "sets": 3,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 90,
+          "scarNote": "Reintrodução gradual nas semanas 7–8 pós-op (~6 Jan), começando leve (RIR 2–3)."
+        },
+        {
+          "ex": "single_arm_lat_pulldown",
+          "role_pt": "4. Puxada Unilateral Dorsal",
+          "sets": 3,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "1–2",
+          "rest_s": 75
+        },
+        {
+          "ex": "reverse_pec_deck",
+          "role_pt": "5. Ombro Posterior",
+          "sets": 3,
+          "rep_min": 12,
+          "rep_max": 16,
+          "rir": "0–1",
+          "rest_s": 60
+        },
+        {
+          "ex": "bayesian_cable_curl",
+          "role_pt": "6. Bíceps Alongado (Bayesian)",
+          "sets": 4,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 75
+        }
       ],
       "express": [
-        { "ex": "chest_supported_row", "role_pt": "1. Costas Base", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 75, "superset": "A1" },
-        { "ex": "shoulder_press_machine", "role_pt": "2. Ombros Base", "sets": 2, "rep_min": 8, "rep_max": 12, "rir": "1", "rest_s": 75, "superset": "A2" },
-        { "ex": "machine_chest_fly", "role_pt": "3. Peito", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1", "rest_s": 60, "superset": "B1" },
-        { "ex": "single_arm_lat_pulldown", "role_pt": "4. Dorsal", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "1", "rest_s": 60, "superset": "B2" },
-        { "ex": "bayesian_cable_curl", "role_pt": "5. Bíceps", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "C1" }
+        {
+          "ex": "chest_supported_row",
+          "role_pt": "1. Costas Base",
+          "sets": 2,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1",
+          "rest_s": 75,
+          "superset": "A1"
+        },
+        {
+          "ex": "shoulder_press_machine",
+          "role_pt": "2. Ombros Base",
+          "sets": 2,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1",
+          "rest_s": 75,
+          "superset": "A2"
+        },
+        {
+          "ex": "machine_chest_fly",
+          "role_pt": "3. Peito",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "1",
+          "rest_s": 60,
+          "superset": "B1"
+        },
+        {
+          "ex": "single_arm_lat_pulldown",
+          "role_pt": "4. Dorsal",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "1",
+          "rest_s": 60,
+          "superset": "B2"
+        },
+        {
+          "ex": "bayesian_cable_curl",
+          "role_pt": "5. Bíceps",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 60,
+          "superset": "C1"
+        }
       ]
     },
     "LOWER_B": {
       "title": "Lower B — Pernas (Hack + RDL + Isolamentos)",
       "normal": [
-        { "ex": "hack_squat", "role_pt": "1. Composto Base Quadríceps (CBum)", "sets": 3, "rep_min": 6, "rep_max": 10, "rir": "1–2", "rest_s": 120 },
-        { "ex": "rdl_dumbbell", "role_pt": "2. Dobradiça Anca (Posterior Pesado)", "sets": 3, "rep_min": 8, "rep_max": 10, "rir": "1–2", "rest_s": 120 },
-        { "ex": "leg_extension", "role_pt": "3. Isolamento Reto Femoral", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90 },
-        { "ex": "seated_leg_curl", "role_pt": "4. Isolamento Isquiotibiais", "sets": 3, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 90 },
-        { "ex": "hip_abduction", "role_pt": "5. Glúteo Médio & Anca", "sets": 2, "rep_min": 12, "rep_max": 15, "rir": "0–1", "rest_s": 60 },
-        { "ex": "calf_raise_extended", "role_pt": "6. Acabamento Gémeos", "sets": 3, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 75 }
+        {
+          "ex": "hack_squat",
+          "role_pt": "1. Composto Base Quadríceps (CBum)",
+          "sets": 4,
+          "rep_min": 6,
+          "rep_max": 10,
+          "rir": "1–2",
+          "rest_s": 120
+        },
+        {
+          "ex": "rdl_dumbbell",
+          "role_pt": "2. Dobradiça Anca (Posterior Pesado)",
+          "sets": 3,
+          "rep_min": 8,
+          "rep_max": 10,
+          "rir": "1–2",
+          "rest_s": 120
+        },
+        {
+          "ex": "leg_extension",
+          "role_pt": "3. Isolamento Reto Femoral",
+          "sets": 3,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 90
+        },
+        {
+          "ex": "seated_leg_curl",
+          "role_pt": "4. Isolamento Isquiotibiais",
+          "sets": 3,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 90
+        },
+        {
+          "ex": "hip_abduction",
+          "role_pt": "5. Glúteo Médio & Anca",
+          "sets": 2,
+          "rep_min": 12,
+          "rep_max": 15,
+          "rir": "0–1",
+          "rest_s": 60
+        },
+        {
+          "ex": "calf_raise_extended",
+          "role_pt": "6. Acabamento Gémeos",
+          "sets": 4,
+          "rep_min": 10,
+          "rep_max": 15,
+          "rir": "0–1",
+          "rest_s": 75
+        }
       ],
       "express": [
-        { "ex": "hack_squat", "role_pt": "1. Composto Quad", "sets": 2, "rep_min": 6, "rep_max": 10, "rir": "1–2", "rest_s": 75, "superset": "A1" },
-        { "ex": "seated_leg_curl", "role_pt": "2. Isquiotibiais", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 75, "superset": "A2" },
-        { "ex": "rdl_dumbbell", "role_pt": "3. RDL Posterior", "sets": 2, "rep_min": 8, "rep_max": 10, "rir": "1–2", "rest_s": 75, "superset": "B1" },
-        { "ex": "leg_extension", "role_pt": "4. Isolamento Quad", "sets": 2, "rep_min": 10, "rep_max": 14, "rir": "0–1", "rest_s": 60, "superset": "B2" },
-        { "ex": "calf_raise_extended", "role_pt": "5. Gémeos", "sets": 2, "rep_min": 10, "rep_max": 15, "rir": "0–1", "rest_s": 60, "superset": "C1" }
+        {
+          "ex": "hack_squat",
+          "role_pt": "1. Composto Quad",
+          "sets": 2,
+          "rep_min": 6,
+          "rep_max": 10,
+          "rir": "1–2",
+          "rest_s": 75,
+          "superset": "A1"
+        },
+        {
+          "ex": "seated_leg_curl",
+          "role_pt": "2. Isquiotibiais",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 75,
+          "superset": "A2"
+        },
+        {
+          "ex": "rdl_dumbbell",
+          "role_pt": "3. RDL Posterior",
+          "sets": 2,
+          "rep_min": 8,
+          "rep_max": 10,
+          "rir": "1–2",
+          "rest_s": 75,
+          "superset": "B1"
+        },
+        {
+          "ex": "leg_extension",
+          "role_pt": "4. Isolamento Quad",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 60,
+          "superset": "B2"
+        },
+        {
+          "ex": "calf_raise_extended",
+          "role_pt": "5. Gémeos",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 15,
+          "rir": "0–1",
+          "rest_s": 60,
+          "superset": "C1"
+        }
       ]
     }
   }

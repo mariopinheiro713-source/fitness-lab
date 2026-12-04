@@ -14,7 +14,7 @@ import {
   mergeWeightHistory,
   analyzeBodyComposition,
   computeEliteCoach
-} from './engine.js?v=4.6';
+} from './engine.js?v=4.7';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
@@ -25,9 +25,9 @@ import {
   flushOutbox,
   requestBackgroundSync,
   lookupOpenFoodFactsEan
-} from './api.js?v=4.6';
+} from './api.js?v=4.7';
 
-const APP_VERSION = '4.6';
+const APP_VERSION = '4.7';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -154,6 +154,7 @@ const DEFAULT_STATE = {
   weights: [{ date: '2026-12-01', day: Math.floor(Date.parse('2026-12-01') / 86400000), kg: 69.0, bfPct: null, waistCm: null }],
   exerciseHistory: {},
   extraSetsByDate: {},
+  warmupSetsByDate: {},
   workoutDrafts: {},
   weeklyWorkoutLog: [],
   workoutSessionsCompleted: 0,
@@ -865,14 +866,16 @@ function renderCozinha() {
       ` : ''}
     `;
   } else if (APP.kitchenSub === 'despensa') {
-    const q = APP.pantrySearch.trim().toLowerCase();
+    const normTxt = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const q = normTxt(APP.pantrySearch.trim());
     const groups = ['Proteínas', 'Hidratos & Pão', 'Laticínios & Queijos', 'Fruta, Snacks & Despensa'];
-    const filtered = catalog.ingredients.filter((i) => !q || i.name.toLowerCase().includes(q) || (i.store || '').toLowerCase().includes(q));
+    const pantryPool = catalog.ingredients.filter((i) => i.role !== 'prepared');
+    const filtered = pantryPool.filter((i) => !q || normTxt(i.name).includes(q) || normTxt(i.store).includes(q));
 
     body = `
       <div class="card">
         <div class="section-head">
-          <h2>Despensa Portuguesa (${catalog.ingredients.length} itens)</h2>
+          <h2>Despensa Portuguesa (${pantryPool.length} itens)</h2>
           <span class="tag">${st.pantryIds.length} em casa</span>
         </div>
         <p class="muted" style="margin-bottom:10px">Mercadona, Continente, Lidl, Pingo Doce, Auchan e padaria. Toca para marcar o que tens em casa:</p>
@@ -1095,10 +1098,10 @@ function renderTreino() {
               ${badge}
             </div>
             <div class="recipe-meta" style="margin-bottom:6px">
-              <span class="tag tabular">PR e1RM: ${ev.prE1rm} kg</span>
-              <span>Melhor série: <strong class="tabular">${ev.latest.topKg} kg × ${ev.latest.topReps}</strong></span>
-              <span>· Acumulado: <strong class="tabular">${ev.latest.tonnage} kg</strong></span>
-              ${ev.sessionsCount >= 2 ? `<span>· Global: <strong class="tabular">${ev.totalGainPct >= 0 ? '+' : ''}${ev.totalGainPct}%</strong></span>` : ''}
+              <span class="tag tabular">Melhor: ${ev.bodyweight && ev.latest.topKg === 0 ? `PC × ${ev.latest.topReps}` : (ev.bodyweight && ev.latest.topKg > 0 ? `PC +${ev.latest.topKg} kg × ${ev.latest.topReps}` : `${ev.latest.topKg} kg × ${ev.latest.topReps}`)}</span>
+              ${ev.prE1rm > 0 ? `<span title="Carga máxima estimada para 1 repetição (fórmula de Epley)">1RM est.: <strong class="tabular">${ev.prE1rm} kg</strong></span>` : ''}
+              ${ev.latest.tonnage > 0 ? `<span>· Acumulado: <strong class="tabular">${ev.latest.tonnage} kg</strong></span>` : ''}
+              ${ev.sessionsCount >= 2 && ev.prE1rm > 0 ? `<span>· Global: <strong class="tabular">${ev.totalGainPct >= 0 ? '+' : ''}${ev.totalGainPct}%</strong></span>` : ''}
             </div>
             ${buildSparklineSvg(ev.sessions)}
             <div class="card-subtle" style="font-size:13px">
@@ -1106,7 +1109,7 @@ function renderTreino() {
             </div>
             ${ev.sessions.length > 1 ? `
               <div class="chip-wrap" style="margin-top:8px">
-                ${ev.sessions.map((s) => `<span class="chip tabular" style="min-height:26px;font-size:11.5px;padding:3px 8px">${esc(s.date.slice(5))}: ${s.topKg}×${s.topReps}</span>`).join('')}
+                ${ev.sessions.map((s) => `<span class="chip tabular" style="min-height:26px;font-size:11.5px;padding:3px 8px">${esc(s.date.slice(5))}: ${ev.bodyweight && s.topKg === 0 ? `PC×${s.topReps}` : `${s.topKg}×${s.topReps}`}</span>`).join('')}
               </div>
             ` : ''}
           </section>
@@ -1155,6 +1158,14 @@ function renderTreino() {
   }
   const weekDoneCount = weekDoneSet.size;
   const weekComplete = weekDoneCount >= 4;
+
+  const fmtBestSet = (ex) => {
+    const bs = ex.bestWorkingSet;
+    if (!bs) return '';
+    if (ex.bodyweight && bs.kg === 0) return `Melhor: PC × ${bs.reps}`;
+    if (ex.bodyweight && bs.kg > 0) return `Melhor: PC +${bs.kg} kg × ${bs.reps}`;
+    return `Melhor: ${bs.kg} kg × ${bs.reps}`;
+  };
 
   return `
     ${subBar}
@@ -1213,7 +1224,7 @@ function renderTreino() {
     <section class="card">
       <div class="section-head" style="margin-bottom:6px">
         <div>
-          <span class="muted">${isPeeking ? 'Pré-visualização' : 'Próximo da fila'} · ${session.exercises.length} exercícios · ${session.totalSets} séries</span>
+          <span class="muted">${isPeeking ? 'Pré-visualização' : 'Próximo da fila'} · ${session.exercises.length} exercícios · ${session.totalSets} séries válidas</span>
           <h2 style="margin-top:2px">${esc(session.title)}</h2>
         </div>
         ${!session.isRestDay ? `<span class="tag tabular">~${session.durationMin} min</span>` : ''}
@@ -1238,12 +1249,17 @@ function renderTreino() {
       <div class="recipe-grid">
         ${session.exercises.map((ex, idx) => {
           const allHist = normHist[ex.id] || [];
-          const todayLogged = allHist.filter((s) => s.date === todayStr);
-          const prevHist = allHist.filter((s) => s.date !== todayStr);
+          const todayWarmups = allHist.filter((s) => s.date === todayStr && s.isWarmup);
+          const todayWorking = allHist.filter((s) => s.date === todayStr && !s.isWarmup);
+          const prevWorking = allHist.filter((s) => s.date !== todayStr && !s.isWarmup);
           const extraCount = (st.extraSetsByDate || {})[`${todayStr}:${ex.id}`] || 0;
-          const totalRows = Math.max(ex.sets + extraCount, todayLogged.length);
-          const isDoneToday = todayLogged.length >= ex.sets;
-          const defaultKg = ex.progression.nextKg || (prevHist.length ? prevHist[prevHist.length - 1].kg : '');
+          const warmupCount = Math.max((st.warmupSetsByDate || {})[`${todayStr}:${ex.id}`] || 0, todayWarmups.length);
+          const totalRows = Math.max(ex.sets + extraCount, todayWorking.length);
+          const isDoneToday = todayWorking.length >= ex.sets;
+          const baseWorkKg = ex.progression.workingBaseKg || ex.progression.nextKg || (prevWorking.length ? prevWorking[prevWorking.length - 1].kg : '');
+          const bestLabel = fmtBestSet(ex);
+          const warmupFracs = [0.5, 0.75, 0.9, 0.9];
+          const warmupRepsSug = [10, 5, 2, 2];
 
           return `
             <article class="exercise-card" data-ex-card="${ex.id}">
@@ -1260,15 +1276,16 @@ function renderTreino() {
                     <span class="tag tabular">${ex.sets} × ${ex.rep_min}–${ex.rep_max}</span>
                     <span>RIR ${ex.rir}</span>
                     <span>Descanso ${ex.rest_s}s</span>
-                    ${ex.bestE1rm ? `<span class="tag tag-sky tabular">PR ${ex.bestE1rm} kg</span>` : ''}
+                    ${bestLabel ? `<span class="tag tag-sky tabular">${esc(bestLabel)}</span>` : ''}
                   </div>
                 </div>
               </div>
 
               ${ex.scarNote ? `<div class="card-warn" style="padding:9px 11px;font-size:12.5px">🛡️ ${esc(ex.scarNote)}</div>` : ''}
+              ${ex.warmupCue && !isDoneToday && !ex.progression.rampDetected ? `<div class="warmup-guide">🔥 <strong>Aquec. sugerido:</strong> ${esc(ex.warmupCue)} <span>(usa + Aquec., não conta nas séries)</span></div>` : ''}
               ${isDoneToday ? `
                 <div class="prog-done">
-                  ✅ Exercício concluído hoje (${todayLogged.length}/${ex.sets} séries)
+                  ✅ Exercício concluído hoje (${todayWorking.length}/${ex.sets} séries válidas)
                   <div style="font-weight:500;font-size:12.5px;margin-top:3px">Próximo treino: ${esc(ex.progression.suggestion)}</div>
                 </div>
               ` : `
@@ -1278,30 +1295,52 @@ function renderTreino() {
               <div class="set-table">
                 <div class="set-table-head">
                   <span style="text-align:center">Série</span>
-                  <span style="text-align:center">Carga (kg)</span>
+                  <span style="text-align:center">${ex.bodyweight ? '+Extra (kg)' : 'Carga (kg)'}</span>
                   <span style="text-align:center">Reps</span>
                   <span style="text-align:center">OK</span>
                 </div>
+                ${Array.from({ length: warmupCount }, (_, wIdx) => {
+                  const wLogged = todayWarmups[wIdx];
+                  const wDraftKey = `${todayStr}:${ex.id}:w${wIdx}`;
+                  const wDraft = (st.workoutDrafts || {})[wDraftKey];
+                  const refNum = Number(baseWorkKg) || 0;
+                  const sugKg = refNum >= 10 ? Math.max(2.5, Math.round((refNum * (warmupFracs[wIdx] || 0.7)) / 2.5) * 2.5) : '';
+                  const wKgVal = wLogged ? wLogged.kg : (wDraft?.kg !== undefined && wDraft.kg !== '' ? wDraft.kg : sugKg);
+                  const wRepVal = wLogged ? wLogged.reps : (wDraft?.reps !== undefined ? wDraft.reps : '');
+                  return `
+                    <div class="set-row set-warmup ${wLogged ? 'set-done' : ''}">
+                      <span class="set-num-btn tabular" title="Série de aquecimento (não conta no volume)">Aq${wIdx + 1}</span>
+                      <input class="input input-sm tabular" type="number" step="0.5" min="0" placeholder="${sugKg || 'kg'}" id="wkg-${ex.id}-${wIdx}" data-draft-key="${esc(wDraftKey)}" data-draft-field="kg" value="${wKgVal !== '' && wKgVal !== undefined ? wKgVal : ''}" />
+                      <input class="input input-sm tabular" type="number" step="1" min="1" placeholder="${warmupRepsSug[wIdx] || 6}" id="wreps-${ex.id}-${wIdx}" data-draft-key="${esc(wDraftKey)}" data-draft-field="reps" value="${wRepVal}" />
+                      <button class="set-check-btn" data-log-warmup="${idx}" data-warmup-idx="${wIdx}" type="button" title="Registar aquecimento ${wIdx + 1}">${wLogged ? '✓' : '○'}</button>
+                    </div>
+                  `;
+                }).join('')}
                 ${Array.from({ length: totalRows }, (_, sIdx) => {
-                  const logged = todayLogged[sIdx];
-                  const prevRef = prevHist[sIdx] || prevHist[prevHist.length - 1];
+                  const logged = todayWorking[sIdx];
+                  const prevRef = prevWorking[sIdx] || prevWorking[prevWorking.length - 1];
                   const draftKey = `${todayStr}:${ex.id}:${sIdx}`;
                   const draft = (st.workoutDrafts || {})[draftKey];
-                  const kgVal = logged ? logged.kg : (draft?.kg !== undefined && draft.kg !== '' ? draft.kg : (prevRef?.kg ?? defaultKg));
+                  const fallbackKg = ex.progression.rampDetected ? baseWorkKg : (prevRef?.kg ?? baseWorkKg);
+                  const kgVal = logged ? logged.kg : (draft?.kg !== undefined && draft.kg !== '' ? draft.kg : (ex.bodyweight && (!fallbackKg || Number(fallbackKg) === 0) ? '' : fallbackKg));
                   const repVal = logged ? logged.reps : (draft?.reps !== undefined ? draft.reps : '');
+                  const kgPlaceholder = ex.bodyweight ? 'PC (0)' : (fallbackKg ? String(fallbackKg) : 'kg');
                   return `
                     <div class="set-row ${logged ? 'set-done' : ''}">
                       <span class="set-num tabular">S${sIdx + 1}</span>
-                      <input class="input input-sm tabular" type="number" step="0.5" min="0" placeholder="${prevRef ? prevRef.kg : 'kg'}" id="kg-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="kg" value="${kgVal !== '' && kgVal !== undefined ? kgVal : ''}" />
+                      <input class="input input-sm tabular" type="number" step="0.5" min="0" placeholder="${esc(kgPlaceholder)}" id="kg-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="kg" value="${kgVal !== '' && kgVal !== undefined ? kgVal : ''}" />
                       <input class="input input-sm tabular" type="number" step="1" min="1" placeholder="${ex.rep_min}-${ex.rep_max}" id="reps-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="reps" value="${repVal}" />
-                      <button class="set-check-btn" data-log-set="${idx}" data-set-idx="${sIdx}" type="button" title="Registar série ${sIdx + 1}">${logged ? '✓' : '○'}</button>
+                      <button class="set-check-btn" data-log-set="${idx}" data-set-idx="${sIdx}" type="button" title="Registar série válida ${sIdx + 1}">${logged ? '✓' : '○'}</button>
                     </div>
                   `;
                 }).join('')}
               </div>
 
               <div class="ex-footer-bar">
-                <button class="btn btn-outline btn-xs" data-add-set="${ex.id}" type="button">+ Série</button>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  ${!ex.bodyweight ? `<button class="btn btn-outline btn-xs" data-add-warmup="${ex.id}" type="button">+ Aquec.</button>` : ''}
+                  <button class="btn btn-outline btn-xs" data-add-set="${ex.id}" type="button">+ Série</button>
+                </div>
                 ${!isDoneToday ? `<button class="btn btn-secondary btn-xs" data-quick-timer="${ex.rest_s}" type="button">⏱️ Descanso (${ex.rest_s}s)</button>` : `<span class="tag">✓ Completo</span>`}
               </div>
             </article>
@@ -1987,6 +2026,24 @@ function openExerciseDemoModal(ex) {
 
 function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDateIso()) {
   const catalog = getMergedCatalog();
+  const normSearch = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const portfirItems = (APP.portfir?.foods || []).map((f) => ({
+    id: `PF_${f.cod}`,
+    name: f.name,
+    category: f.cat || 'INSA PortFIR',
+    store: 'INSA',
+    kcal: Number(f.kcal) || 0,
+    p: Number(f.p) || 0,
+    c: Number(f.c) || 0,
+    f: Number(f.f) || 0,
+    yield_by_method: { ready: 1.0 },
+    default_method: 'ready',
+    isPortfir: true
+  }));
+  const allLookup = new Map();
+  for (const ing of catalog.ingredients) allLookup.set(ing.id, ing);
+  for (const pf of portfirItems) allLookup.set(pf.id, pf);
+
   let mode = 'ingredients'; // 'ingredients' | 'quick'
   let weightMode = 'cooked'; // 'cooked' | 'raw'
   let searchQ = '';
@@ -1997,14 +2054,28 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
   let customTitle = '';
 
   const renderInner = (el) => {
-    const q = searchQ.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const matches = catalog.ingredients.filter((ing) => {
-      if (!q) return ing.default_pantry || ['Proteínas', 'Hidratos', 'Gorduras & Molhos', 'Laticínios & Proteína', 'Ovos'].includes(ing.category);
-      const hay = `${ing.name} ${ing.category} ${ing.store || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      return hay.includes(q);
-    }).slice(0, 18);
+    const q = normSearch(searchQ.trim());
+    let matches = [];
+    if (!q) {
+      matches = catalog.ingredients.filter((ing) =>
+        ing.default_pantry || ing.role === 'prepared' || ['Proteínas', 'Hidratos & Pão', 'Laticínios & Queijos'].includes(ing.category)
+      ).slice(0, 20);
+    } else {
+      const catHits = catalog.ingredients.filter((ing) =>
+        normSearch(`${ing.name} ${ing.category} ${ing.store || ''}`).includes(q)
+      );
+      const pfHits = portfirItems.filter((pf) => normSearch(pf.name).includes(q));
+      // Prioritize starts-with matches, then catalog curated items, then INSA PortFIR 1,376 foods
+      const sortFn = (a, b) => {
+        const aStarts = normSearch(a.name).startsWith(q) ? 0 : 1;
+        const bStarts = normSearch(b.name).startsWith(q) ? 0 : 1;
+        return aStarts - bStarts;
+      };
+      matches = [...catHits.sort(sortFn), ...pfHits.sort(sortFn)].slice(0, 28);
+    }
 
-    const previewMacros = selectedIng ? computeIngredientMacros(selectedIng, gramsInput, weightMode) : { kcal: 0, p: 0, c: 0, f: 0 };
+    const effMode = selectedIng?.isPortfir ? 'raw' : weightMode;
+    const previewMacros = selectedIng ? computeIngredientMacros(selectedIng, gramsInput, effMode) : { kcal: 0, p: 0, c: 0, f: 0 };
     const plateTotal = plateItems.reduce((acc, it) => ({
       kcal: acc.kcal + it.kcal, p: acc.p + it.p, c: acc.c + it.c, f: acc.f + it.f
     }), { kcal: 0, p: 0, c: 0, f: 0 });
@@ -2014,7 +2085,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       <div class="section-head" style="margin-bottom:0">
         <div>
           <h2>Registar Refeição Manual</h2>
-          <span class="muted" style="font-size:12px">Data: ${esc(formatDateChipPt(targetDate))} (${esc(targetDate)})</span>
+          <span class="muted" style="font-size:12px">Data: ${esc(formatDateChipPt(targetDate))} (${esc(targetDate)}) · ${(catalog.ingredients.length + portfirItems.length).toLocaleString('pt-PT')} alimentos PT</span>
         </div>
         <button class="btn btn-outline btn-sm" id="modal-close" type="button">Fechar</button>
       </div>
@@ -2027,14 +2098,14 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       </div>
 
       <div class="subtabs" style="margin:0">
-        <button class="subtab-btn ${mode === 'ingredients' ? 'active' : ''}" id="cm-tab-ing" type="button">🍗 Por Ingredientes</button>
-        <button class="subtab-btn ${mode === 'quick' ? 'active' : ''}" id="cm-tab-quick" type="button">⚡ Registo Rápido</button>
+        <button class="subtab-btn ${mode === 'ingredients' ? 'active' : ''}" id="cm-tab-ing" type="button">🍗 Alimentos &amp; INSA</button>
+        <button class="subtab-btn ${mode === 'quick' ? 'active' : ''}" id="cm-tab-quick" type="button">⚡ Rótulo / Rápido</button>
       </div>
 
       ${mode === 'ingredients' ? `
         <div style="display:flex;flex-direction:column;gap:10px">
           <div style="display:flex;gap:6px;align-items:center">
-            <input id="cm-search" class="input" type="search" placeholder="Pesquisar alimento (ex: frango, arroz, batata, azeite)..." value="${esc(searchQ)}" />
+            <input id="cm-search" class="input" type="search" placeholder="Pesquisar (ex: douradinhos, almondegas, arroz, frango, rissol)..." value="${esc(searchQ)}" />
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <span class="muted" style="font-size:12px;font-weight:600">Peso introduzido:</span>
@@ -2042,16 +2113,16 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
             <button class="btn ${weightMode === 'raw' ? 'btn-primary' : 'btn-outline'} btn-xs" id="cm-wm-raw" type="button">Cru / Seco</button>
           </div>
           <div class="ing-results">
-            ${matches.map((ing) => {
+            ${matches.length ? matches.map((ing) => {
               const isSel = selectedIng && selectedIng.id === ing.id;
-              const sample = computeIngredientMacros(ing, 100, weightMode);
+              const sample = computeIngredientMacros(ing, 100, ing.isPortfir ? 'raw' : weightMode);
               return `
                 <button class="ing-pick-btn ${isSel ? 'selected' : ''}" data-pick-ing="${esc(ing.id)}" type="button">
-                  <span style="font-weight:600">${esc(ing.name)}</span>
+                  <span style="font-weight:600">${esc(ing.name)}${ing.isPortfir ? ' <span class="muted" style="font-size:10.5px;font-weight:500">(INSA)</span>' : ''}</span>
                   <span class="muted tabular" style="font-size:11.5px;white-space:nowrap">${sample.kcal} kcal · ${sample.p}g P /100g</span>
                 </button>
               `;
-            }).join('')}
+            }).join('') : `<p class="muted" style="font-size:12.5px;padding:6px">Sem resultados para "${esc(searchQ)}". Usa o separador <strong>⚡ Rótulo / Rápido</strong> acima para registar qualquer produto ou prato em 5 segundos.</p>`}
           </div>
 
           ${selectedIng ? `
@@ -2077,12 +2148,12 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
             ${plateItems.length ? plateItems.map((it, idx) => `
               <div class="plate-row">
                 <div style="min-width:0;flex:1">
-                  <div style="font-weight:600">${esc(it.name)} <span class="muted tabular">(${it.grams}g ${it.weightMode === 'cooked' ? 'coz.' : 'cru'})</span></div>
+                  <div style="font-weight:600">${esc(it.name)} <span class="muted tabular">(${it.grams}g${it.isPortfir ? '' : (it.weightMode === 'cooked' ? ' coz.' : ' cru')})</span></div>
                   <div class="muted tabular" style="font-size:11.5px">${it.kcal} kcal · ${it.p}g P · ${it.c}g HC · ${it.f}g G</div>
                 </div>
                 <button class="btn btn-outline btn-xs" data-rm-plate="${idx}" type="button">✕</button>
               </div>
-            `).join('') : `<p class="muted" style="font-size:12.5px">Escolhe os alimentos acima (ex: 150g peito de frango + 200g arroz basmati + 10g azeite) e toca em <strong>+ Juntar ao prato</strong>.</p>`}
+            `).join('') : `<p class="muted" style="font-size:12.5px">Escolhe os alimentos acima (ex: douradinhos, almôndegas, arroz, frango, azeite) e toca em <strong>+ Juntar ao prato</strong>.</p>`}
           </div>
 
           ${plateItems.length ? `
@@ -2099,7 +2170,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
         <div style="display:flex;flex-direction:column;gap:10px">
           <div class="field">
             <label for="cm-q-title">O que comeste?</label>
-            <input id="cm-q-title" class="input" type="text" placeholder="Ex: Arroz com bifes de frango / Frango de churrasqueira" />
+            <input id="cm-q-title" class="input" type="text" placeholder="Ex: 5 Douradinhos + arroz / Almôndegas c/ massa / Rótulo caixa" />
           </div>
           <div class="form-grid">
             <div class="field">
@@ -2108,7 +2179,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
             </div>
             <div class="field">
               <label for="cm-q-p">Proteína (g)</label>
-              <input id="cm-q-p" class="input tabular" type="number" step="1" placeholder="Ex: 48" />
+              <input id="cm-q-p" class="input tabular" type="number" step="1" placeholder="Ex: 32" />
             </div>
             <div class="field">
               <label for="cm-q-c">Hidratos (g, opcional)</label>
@@ -2116,7 +2187,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
             </div>
             <div class="field">
               <label for="cm-q-f">Gordura (g, opcional)</label>
-              <input id="cm-q-f" class="input tabular" type="number" step="1" placeholder="Ex: 14" />
+              <input id="cm-q-f" class="input tabular" type="number" step="1" placeholder="Ex: 18" />
             </div>
           </div>
           <button class="btn btn-primary btn-full" id="cm-save-quick" type="button">✓ Registar Refeição</button>
@@ -2141,7 +2212,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       el.querySelector('#cm-wm-raw').onclick = () => { weightMode = 'raw'; renderInner(el); };
       el.querySelectorAll('[data-pick-ing]').forEach((b) => {
         b.onclick = () => {
-          selectedIng = catalog.ingredients.find((i) => i.id === b.dataset.pickIng) || selectedIng;
+          selectedIng = allLookup.get(b.dataset.pickIng) || selectedIng;
           gramsInput = selectedIng.id.includes('AZEITE') ? 10 : 150;
           renderInner(el);
         };
@@ -2156,12 +2227,13 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
         addBtn.onclick = () => {
           const g = Number(el.querySelector('#cm-grams')?.value) || gramsInput;
           if (g <= 0) { toast('Introduz uma quantidade em gramas.'); return; }
-          const calc = computeIngredientMacros(selectedIng, g, weightMode);
+          const calc = computeIngredientMacros(selectedIng, g, selectedIng.isPortfir ? 'raw' : weightMode);
           plateItems.push({
             id: selectedIng.id,
             name: selectedIng.name,
             grams: g,
             weightMode,
+            isPortfir: !!selectedIng.isPortfir,
             kcal: calc.kcal, p: calc.p, c: calc.c, f: calc.f
           });
           customTitle = '';
@@ -2557,10 +2629,11 @@ function bindViewEvents() {
   const insaInput = main.querySelector('#insa-search');
   if (insaInput) {
     insaInput.oninput = () => {
-      const q = insaInput.value.trim().toLowerCase();
+      const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const q = norm(insaInput.value.trim());
       const box = main.querySelector('#insa-results');
       if (q.length < 2) { box.innerHTML = ''; return; }
-      const hits = APP.portfir.foods.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 12);
+      const hits = APP.portfir.foods.filter((f) => norm(f.name).includes(q)).slice(0, 12);
       box.innerHTML = hits.length ? hits.map((f) => `
         <div class="check-row">
           <div>
@@ -2641,12 +2714,56 @@ function bindViewEvents() {
     };
   });
 
+  main.querySelectorAll('[data-add-warmup]').forEach((b) => {
+    b.onclick = async () => {
+      const key = `${TODAY_ISO()}:${b.dataset.addWarmup}`;
+      if (!APP.state.warmupSetsByDate) APP.state.warmupSetsByDate = {};
+      APP.state.warmupSetsByDate[key] = Math.min(4, (APP.state.warmupSetsByDate[key] || 0) + 1);
+      await saveState();
+      render();
+    };
+  });
+
   main.querySelectorAll('[data-add-set]').forEach((b) => {
     b.onclick = async () => {
       const key = `${TODAY_ISO()}:${b.dataset.addSet}`;
       if (!APP.state.extraSetsByDate) APP.state.extraSetsByDate = {};
       APP.state.extraSetsByDate[key] = (APP.state.extraSetsByDate[key] || 0) + 1;
       await saveState();
+      render();
+    };
+  });
+
+  main.querySelectorAll('[data-log-warmup]').forEach((b) => {
+    b.onclick = async () => {
+      const ex = APP._currentSession?.exercises[Number(b.dataset.logWarmup)];
+      const wIdx = Number(b.dataset.warmupIdx);
+      if (!ex) return;
+      const kgEl = main.querySelector(`#wkg-${ex.id}-${wIdx}`);
+      const repsEl = main.querySelector(`#wreps-${ex.id}-${wIdx}`);
+      const kg = Number(kgEl?.value) || 0;
+      const reps = Number(repsEl?.value) || (wIdx === 0 ? 10 : wIdx === 1 ? 5 : 2);
+      const todayStr = TODAY_ISO();
+      const sessKey = APP._currentSession?.sessionKey || '';
+
+      APP.state.exerciseHistory = normalizeExerciseHistory(APP.state.exerciseHistory);
+      if (!APP.state.exerciseHistory[ex.id]) APP.state.exerciseHistory[ex.id] = [];
+
+      const todayWarmupIndices = [];
+      APP.state.exerciseHistory[ex.id].forEach((s, i) => {
+        if (s.date === todayStr && s.isWarmup) todayWarmupIndices.push(i);
+      });
+      const entry = { kg, reps, date: todayStr, setNum: wIdx + 1, sessionKey: sessKey, isWarmup: true };
+      if (todayWarmupIndices[wIdx] !== undefined) {
+        APP.state.exerciseHistory[ex.id][todayWarmupIndices[wIdx]] = entry;
+      } else {
+        APP.state.exerciseHistory[ex.id].push(entry);
+      }
+      APP.state.exerciseHistory[ex.id] = APP.state.exerciseHistory[ex.id].slice(-100);
+      if (APP.state.workoutDrafts) delete APP.state.workoutDrafts[`${todayStr}:${ex.id}:w${wIdx}`];
+      await saveState();
+      startRestTimer(45);
+      toast(`🔥 Aquecimento ${wIdx + 1}: ${kg} kg × ${reps} (não conta nas séries válidas)`);
       render();
     };
   });
@@ -2666,18 +2783,21 @@ function bindViewEvents() {
       // Normalize legacy history on write so everything stays clean
       APP.state.exerciseHistory = normalizeExerciseHistory(APP.state.exerciseHistory);
       if (!APP.state.exerciseHistory[ex.id]) APP.state.exerciseHistory[ex.id] = [];
-      const prevBest = Math.max(0, ...APP.state.exerciseHistory[ex.id].map((s) => computeEpleyE1rm(s.kg, s.reps)));
+      const prevWorking = APP.state.exerciseHistory[ex.id].filter((s) => !s.isWarmup && Number(s.reps) > 0);
+      const prevBest = prevWorking.length ? Math.max(...prevWorking.map((s) => computeEpleyE1rm(s.kg, s.reps))) : 0;
       const newE1rm = computeEpleyE1rm(kg, reps);
 
-      const todayIndices = [];
-      APP.state.exerciseHistory[ex.id].forEach((s, i) => { if (s.date === todayStr) todayIndices.push(i); });
-      const entry = { kg, reps, date: todayStr, setNum: sIdx + 1, sessionKey: sessKey };
-      if (todayIndices[sIdx] !== undefined) {
-        APP.state.exerciseHistory[ex.id][todayIndices[sIdx]] = entry;
+      const todayWorkingIndices = [];
+      APP.state.exerciseHistory[ex.id].forEach((s, i) => {
+        if (s.date === todayStr && !s.isWarmup) todayWorkingIndices.push(i);
+      });
+      const entry = { kg, reps, date: todayStr, setNum: sIdx + 1, sessionKey: sessKey, isWarmup: false };
+      if (todayWorkingIndices[sIdx] !== undefined) {
+        APP.state.exerciseHistory[ex.id][todayWorkingIndices[sIdx]] = entry;
       } else {
         APP.state.exerciseHistory[ex.id].push(entry);
       }
-      APP.state.exerciseHistory[ex.id] = APP.state.exerciseHistory[ex.id].slice(-80);
+      APP.state.exerciseHistory[ex.id] = APP.state.exerciseHistory[ex.id].slice(-100);
       if (APP.state.workoutDrafts) delete APP.state.workoutDrafts[`${todayStr}:${ex.id}:${sIdx}`];
       await saveState();
       await queueAndTrySync('workout_set', {
@@ -2687,17 +2807,18 @@ function bindViewEvents() {
         setNum: sIdx + 1,
         kg, reps, rir: ex.rir, scarDiscomfort: 0
       });
-      const todayCountAfter = APP.state.exerciseHistory[ex.id].filter((s) => s.date === todayStr).length;
+      const todayCountAfter = APP.state.exerciseHistory[ex.id].filter((s) => s.date === todayStr && !s.isWarmup).length;
       const extraCount = (APP.state.extraSetsByDate || {})[`${todayStr}:${ex.id}`] || 0;
       const targetSetsToday = ex.sets + extraCount;
-      const prTxt = prevBest > 0 && newE1rm > prevBest ? ` · 🏆 Novo PR (${newE1rm} kg e1RM)!` : '';
+      const setLabel = ex.bodyweight && kg === 0 ? `Peso Corporal × ${reps}` : (ex.bodyweight && kg > 0 ? `PC +${kg} kg × ${reps}` : `${kg} kg × ${reps}`);
+      const prTxt = prevBest > 0 && newE1rm > prevBest ? ` · 🏆 Novo recorde (${setLabel})!` : '';
 
       if (todayCountAfter >= targetSetsToday) {
         stopRestTimer();
         toast(`✅ Exercício concluído hoje (${todayCountAfter}/${targetSetsToday})!${prTxt}`);
       } else {
         startRestTimer(ex.rest_s);
-        toast(`Série ${sIdx + 1} guardada: ${kg} kg × ${reps}${prTxt}`);
+        toast(`Série ${sIdx + 1} guardada: ${setLabel}${prTxt}`);
       }
       render();
     };

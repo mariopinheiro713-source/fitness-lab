@@ -872,6 +872,138 @@
       "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 1.0,
       "contains_liquid_milk": false, "liking": "love", "default_pantry": true,
       "bounds_raw_g": [2, 6], "source": "Oliveira da Serra"
+    },
+    {
+      "id": "ING_DOURADINHOS_FORNO",
+      "name": "Douradinhos de peixe (forno / air fryer · ~30g/un)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Todos",
+      "kcal": 210, "p": 12.0, "c": 20.0, "f": 9.0, "fiber": 1.0,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.8,
+      "contains_liquid_milk": false, "liking": "ok", "default_pantry": false,
+      "bounds_raw_g": [90, 210], "source": "Iglo / Pescanova / Pingo Doce PT"
+    },
+    {
+      "id": "ING_DOURADINHOS_FRITOS",
+      "name": "Douradinhos de peixe (fritos · ~30g/un)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Todos",
+      "kcal": 255, "p": 11.5, "c": 21.0, "f": 14.0, "fiber": 1.0,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.75,
+      "contains_liquid_milk": false, "liking": "ok", "default_pantry": false,
+      "bounds_raw_g": [90, 210], "source": "Iglo / INSA estimativa fritura"
+    },
+    {
+      "id": "ING_ALMONDEGAS_AVES",
+      "name": "Almôndegas de frango / peru (cozinhadas · ~28g/un)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Todos",
+      "kcal": 165, "p": 21.0, "c": 4.5, "f": 7.0, "fiber": 0.5,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.9,
+      "contains_liquid_milk": false, "liking": "love", "default_pantry": false,
+      "bounds_raw_g": [120, 220], "source": "Continente / Mercadona / Talho PT"
+    },
+    {
+      "id": "ING_ALMONDEGAS_CARNE_MOLHO",
+      "name": "Almôndegas de vaca/porco em molho de tomate",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Todos",
+      "kcal": 178, "p": 13.5, "c": 7.5, "f": 10.5, "fiber": 0.9,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.95,
+      "contains_liquid_milk": false, "liking": "love", "default_pantry": false,
+      "bounds_raw_g": [150, 280], "source": "INSA PortFIR v7.1 #373 + molho tomate"
+    },
+    {
+      "id": "ING_NUGGETS_FORNO",
+      "name": "Nuggets de frango (forno / air fryer · ~20g/un)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Todos",
+      "kcal": 228, "p": 14.5, "c": 18.0, "f": 11.0, "fiber": 0.8,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.8,
+      "contains_liquid_milk": false, "liking": "ok", "default_pantry": false,
+      "bounds_raw_g": [100, 200], "source": "Iglo / Continente / Mercadona"
+    },
+    {
+      "id": "ING_PANADO_FORNO",
+      "name": "Panado de frango / porco (forno / air fryer)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Todos",
+      "kcal": 215, "p": 21.0, "c": 14.0, "f": 8.0, "fiber": 0.7,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.8,
+      "contains_liquid_milk": false, "liking": "ok", "default_pantry": false,
+      "bounds_raw_g": [120, 220], "source": "INSA PortFIR v7.1 adaptado forno"
+    },
+    {
+      "id": "ING_PANADO_FRITO",
+      "name": "Panado de frango / porco (frito)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Todos",
+      "kcal": 275, "p": 19.5, "c": 16.0, "f": 14.5, "fiber": 0.7,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.75,
+      "contains_liquid_milk": false, "liking": "ok", "default_pantry": false,
+      "bounds_raw_g": [120, 220], "source": "INSA PortFIR v7.1"
+    },
+    {
+      "id": "ING_BATATA_FRITA_AIRFRYER",
+      "name": "Batata frita forno / air fryer (congelada)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Todos",
+      "kcal": 162, "p": 2.8, "c": 27.5, "f": 4.5, "fiber": 2.6,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.7,
+      "contains_liquid_milk": false, "liking": "ok", "default_pantry": false,
+      "bounds_raw_g": [120, 250], "source": "McCain / Continente Forno"
+    },
+    {
+      "id": "ING_EMPADAO_CARNE",
+      "name": "Empadão de carne (forno)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Todos",
+      "kcal": 158, "p": 9.8, "c": 14.2, "f": 6.8, "fiber": 1.2,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.95,
+      "contains_liquid_milk": false, "liking": "love", "default_pantry": false,
+      "bounds_raw_g": [220, 380], "source": "INSA PortFIR v7.1"
+    },
+    {
+      "id": "ING_SALSICHAS_FRESCAS",
+      "name": "Salsichas frescas / Frankfurt (grelhadas ou cozidas)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Todos",
+      "kcal": 250, "p": 13.0, "c": 2.5, "f": 21.0, "fiber": 0.0,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.85,
+      "contains_liquid_milk": false, "liking": "ok", "default_pantry": false,
+      "bounds_raw_g": [80, 180], "source": "INSA PortFIR v7.1 / Nobre"
+    },
+    {
+      "id": "ING_BIFANA_PAO",
+      "name": "Bifana no pão (1 un ≈ 200 g)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Restauração",
+      "kcal": 245, "p": 15.5, "c": 25.0, "f": 9.0, "fiber": 1.5,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.8,
+      "contains_liquid_milk": false, "liking": "love", "default_pantry": false,
+      "bounds_raw_g": [160, 260], "source": "INSA PortFIR v7.1"
+    },
+    {
+      "id": "ING_FRANCESINHA",
+      "name": "Francesinha com molho (sem batatas · 1 un ≈ 450 g)",
+      "role": "prepared",
+      "category": "Pratos & Congelados PT",
+      "store": "Restauração",
+      "kcal": 235, "p": 14.0, "c": 16.0, "f": 13.0, "fiber": 1.0,
+      "yield_by_method": { "ready": 1.0 }, "default_method": "ready", "reheat_moisture_score": 0.85,
+      "contains_liquid_milk": false, "liking": "love", "default_pantry": false,
+      "bounds_raw_g": [350, 500], "source": "INSA PortFIR v7.1"
     }
   ]
 }
