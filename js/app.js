@@ -13,8 +13,9 @@ import {
   parseRenphoCsv,
   mergeWeightHistory,
   analyzeBodyComposition,
-  computeEliteCoach
-} from './engine.js?v=4.7.1';
+  computeEliteCoach,
+  computeWeeklyReview
+} from './engine.js?v=4.8';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
@@ -27,7 +28,7 @@ import {
   lookupOpenFoodFactsEan
 } from './api.js?v=4.7';
 
-const APP_VERSION = '4.7.1';
+const APP_VERSION = '4.8';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -151,10 +152,13 @@ const DEFAULT_STATE = {
   customIngredients: [],
   mealsByDate: {},
   mealHistory: [],
+  favoriteMeals: [],
+  waterMlByDate: {},
   weights: [{ date: '2026-12-01', day: Math.floor(Date.parse('2026-12-01') / 86400000), kg: 69.0, bfPct: null, waistCm: null }],
   exerciseHistory: {},
   extraSetsByDate: {},
   warmupSetsByDate: {},
+  workoutSwapsByDate: {},
   workoutDrafts: {},
   weeklyWorkoutLog: [],
   workoutSessionsCompleted: 0,
@@ -191,7 +195,9 @@ const APP = {
   state: null,
   restTimerId: null,
   restSecondsLeft: 0,
-  demoIntervalId: null
+  demoIntervalId: null,
+  scannerStop: null,
+  audioCtx: null
 };
 
 function getActiveDateIso() {
@@ -347,9 +353,41 @@ async function updateSyncBadge() {
   }
 }
 
-/* ---------------- Rest Timer ---------------- */
+/* ---------------- Rest Timer (Audio Chime + Vibration) ---------------- */
+function unlockAudioCtx() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!APP.audioCtx) APP.audioCtx = new AC();
+    if (APP.audioCtx.state === 'suspended') APP.audioCtx.resume();
+    return APP.audioCtx;
+  } catch { return null; }
+}
+
+function playRestDoneChime() {
+  try {
+    const ctx = unlockAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [660, 880, 1046.5].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.14);
+      gain.gain.setValueAtTime(0.001, now + i * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.14 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.14);
+      osc.stop(now + i * 0.14 + 0.2);
+    });
+  } catch {}
+}
+
 function startRestTimer(seconds) {
   stopRestTimer();
+  unlockAudioCtx();
   APP.restSecondsLeft = Math.max(5, Number(seconds) || 90);
   const bar = document.getElementById('rest-timer-bar');
   const cd = document.getElementById('rest-countdown');
@@ -361,8 +399,9 @@ function startRestTimer(seconds) {
     cd.textContent = `${mm}:${ss}`;
     if (APP.restSecondsLeft <= 0) {
       stopRestTimer();
-      toast('⏱️ Descanso terminado — próxima série!');
-      if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+      playRestDoneChime();
+      toast('⏱️ Descanso terminado — pronto para a próxima série!');
+      if (navigator.vibrate) navigator.vibrate([180, 90, 180, 90, 260]);
     }
     APP.restSecondsLeft--;
   };
@@ -389,6 +428,10 @@ function openModal(html, onMount) {
 function closeModal() {
   clearInterval(APP.demoIntervalId);
   APP.demoIntervalId = null;
+  if (typeof APP.scannerStop === 'function') {
+    try { APP.scannerStop(); } catch {}
+    APP.scannerStop = null;
+  }
   document.getElementById('modal-backdrop').classList.add('hidden');
 }
 
@@ -584,6 +627,29 @@ function renderHoje() {
       </div>
       <p class="muted" style="margin-top:11px;font-size:12.5px">Piso proteico em dias difíceis: <strong>${st.proteinLowFloorG} g</strong> · Mínimo gordura hormonal: <strong>45 g</strong></p>
     </section>
+
+    ${(() => {
+      const waterMl = Number((st.waterMlByDate || {})[activeDate]) || 0;
+      const waterTarget = 2000;
+      const waterPct = Math.min(100, Math.round((waterMl / waterTarget) * 100));
+      return `
+        <section class="card water-card">
+          <div class="water-head">
+            <div style="display:flex;align-items:center;gap:6px">
+              <strong style="font-size:13.5px">💧 Água</strong>
+              <span class="tabular" style="font-size:13px;font-weight:700;color:${waterMl >= 1500 ? 'var(--primary-ink)' : 'var(--ink)'}">${(waterMl / 1000).toFixed(2).replace('.', ',')} / 2,0 L</span>
+              ${waterMl >= 1500 ? `<span class="tag" style="font-size:10.5px;padding:1px 6px">Stanley ✓</span>` : ''}
+            </div>
+            <div style="display:flex;gap:5px">
+              <button class="btn btn-outline btn-xs" data-water-delta="-250" type="button" ${waterMl <= 0 ? 'disabled style="opacity:.4"' : ''}>−250</button>
+              <button class="btn btn-secondary btn-xs" data-water-delta="250" type="button">+250 ml</button>
+              <button class="btn btn-primary btn-xs" data-water-delta="500" type="button">+500 ml</button>
+            </div>
+          </div>
+          <div class="water-track"><div class="water-fill" style="width:${waterPct}%"></div></div>
+        </section>
+      `;
+    })()}
 
     <section class="card coach-card ${esc(coach.tone)}">
       <div class="section-head" style="margin-bottom:0">
@@ -904,6 +970,7 @@ function renderCozinha() {
         <p class="muted" style="margin-bottom:10px">Consulta direta ao Open Food Facts (Mercadona, Continente, Lidl, Pingo Doce, Auchan).</p>
         <div style="display:flex;gap:8px">
           <input id="ean-input" class="input" type="text" inputmode="numeric" placeholder="Ex: 8480000209085" />
+          <button id="btn-ean-scan" class="btn btn-secondary" type="button" title="Ler código de barras pela câmara">📷</button>
           <button id="btn-ean-lookup" class="btn btn-primary" type="button">Procurar</button>
         </div>
         <div id="ean-result" style="margin-top:10px"></div>
@@ -1026,12 +1093,15 @@ function renderTreino() {
   const displayQueueIdx = APP.workoutPreviewIdx !== null ? APP.workoutPreviewIdx : realQueueIdx;
   const isPeeking = displayQueueIdx !== realQueueIdx;
 
+  const todayKey = TODAY_ISO();
+  const swapsToday = (st.workoutSwapsByDate || {})[todayKey] || {};
   const session = getNextWorkoutSession(displayQueueIdx, APP.program, {
     dateStr: effectiveDate,
     scarOverride: st.scarOverride || null,
     tiredMode: st.tiredMode,
     block: st.trainingBlock,
-    exerciseHistory: normHist
+    exerciseHistory: normHist,
+    swapsToday
   });
   APP._currentSession = session;
 
@@ -1271,7 +1341,7 @@ function renderTreino() {
                 <div style="flex:1;min-width:0">
                   ${ex.role_pt ? `<span class="role-pill">${esc(ex.role_pt)}</span>` : ''}
                   <h3 style="font-size:15.5px">${ex.superset ? `<span class="tag tag-accent" style="margin-right:4px">${ex.superset}</span>` : ''}${esc(ex.name_pt)}</h3>
-                  <div class="ex-title-en">${esc(ex.muscle)} · ${esc(ex.name_en)}</div>
+                  <div class="ex-title-en">${esc(ex.muscle)} · ${esc(ex.name_en)}${ex.isSwapped ? ` · <strong style="color:var(--sky)">Trocado hoje</strong>` : ''}</div>
                   <div class="recipe-meta" style="margin-top:6px">
                     <span class="tag tabular">${ex.sets} × ${ex.rep_min}–${ex.rep_max}</span>
                     <span>RIR ${ex.rir}</span>
@@ -1307,19 +1377,26 @@ function renderTreino() {
                   const kgVal = logged ? logged.kg : (draft?.kg !== undefined && draft.kg !== '' ? draft.kg : (ex.bodyweight && (fallbackKg === '' || fallbackKg === undefined || Number(fallbackKg) === 0) ? '' : fallbackKg));
                   const repVal = logged ? logged.reps : (draft?.reps !== undefined ? draft.reps : '');
                   const kgPlaceholder = ex.bodyweight ? 'PC / kg' : (fallbackKg ? String(fallbackKg) : 'kg');
+                  const canDeleteRow = Boolean(logged) || sIdx >= ex.sets;
                   return `
                     <div class="set-row ${logged ? 'set-done' : ''}">
                       <span class="set-num tabular">S${sIdx + 1}</span>
                       <input class="input input-sm tabular" type="number" step="0.5" min="0" placeholder="${esc(kgPlaceholder)}" id="kg-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="kg" value="${kgVal !== '' && kgVal !== undefined ? kgVal : ''}" />
                       <input class="input input-sm tabular" type="number" step="1" min="1" placeholder="${ex.rep_min}-${ex.rep_max}" id="reps-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="reps" value="${repVal}" />
-                      <button class="set-check-btn" data-log-set="${idx}" data-set-idx="${sIdx}" type="button" title="Registar série ${sIdx + 1}">${logged ? '✓' : '○'}</button>
+                      <div class="set-actions">
+                        <button class="set-check-btn" data-log-set="${idx}" data-set-idx="${sIdx}" type="button" title="Registar série ${sIdx + 1}">${logged ? '✓' : '○'}</button>
+                        ${canDeleteRow ? `<button class="set-del-btn" data-del-set="${idx}" data-set-idx="${sIdx}" type="button" title="${logged ? 'Desmarcar série' : 'Remover série extra'}">✕</button>` : ''}
+                      </div>
                     </div>
                   `;
                 }).join('')}
               </div>
 
               <div class="ex-footer-bar">
-                <button class="btn btn-outline btn-xs" data-add-set="${ex.id}" type="button">+ Série</button>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button class="btn btn-outline btn-xs" data-add-set="${ex.id}" type="button">+ Série</button>
+                  ${ex.swapOptions && ex.swapOptions.length ? `<button class="btn btn-outline btn-xs" data-swap-ex="${idx}" type="button">${ex.isSwapped ? '⇄ Trocar / Repor' : '⇄ Trocar'}</button>` : ''}
+                </div>
                 ${!isDoneToday ? `<button class="btn btn-secondary btn-xs" data-quick-timer="${ex.rest_s}" type="button">⏱️ Descanso (${ex.rest_s}s)</button>` : `<span class="tag">✓ Completo</span>`}
               </div>
             </article>
@@ -1515,8 +1592,42 @@ function renderProgresso() {
     : null;
   const recentRows = [...st.weights].sort((a, b) => (b.day || 0) - (a.day || 0)).slice(0, 15);
   const dateRange = ewma.length >= 2 ? `${ewma[0].date} → ${ewma[ewma.length - 1].date}` : (ewma[0]?.date || 'Sem registos');
+  const wk = computeWeeklyReview(st, APP.program, TODAY_ISO());
 
   return `
+    <section class="card">
+      <div class="section-head" style="margin-bottom:8px">
+        <h2>Balanço Semanal (7 dias)</h2>
+        <span class="tag tag-sky tabular">${esc(wk.weekKey)}</span>
+      </div>
+      <div class="bc-grid">
+        <div class="bc-tile">
+          <span class="bc-label">Nutrição média (${wk.foodDays}/7 d)</span>
+          <strong class="bc-val tabular">${wk.avgKcal ? `${wk.avgKcal} kcal` : '—'}</strong>
+          <span class="bc-sub">${wk.avgProteinG ? `${wk.avgProteinG} g P · alvo ${wk.targetP} g` : `Alvo ${wk.targetKcal} kcal`}</span>
+        </div>
+        <div class="bc-tile">
+          <span class="bc-label">Treinos da semana</span>
+          <strong class="bc-val tabular">${wk.weekWorkoutsDone} / 4</strong>
+          <span class="bc-sub">${wk.weekSets} séries${wk.weekPrsCount ? ` · 🏆 ${wk.weekPrsCount} PR` : ''}</span>
+        </div>
+        <div class="bc-tile">
+          <span class="bc-label">Tendência EWMA</span>
+          <strong class="bc-val tabular">${wk.weeklyRateKg !== null ? `${wk.weeklyRateKg > 0 ? '+' : ''}${wk.weeklyRateKg} kg/sem` : (wk.latestEwmaKg ? `${wk.latestEwmaKg.toFixed(1)} kg` : '—')}</strong>
+          <span class="bc-sub">${wk.latestWaistCm ? `Cintura ${wk.latestWaistCm} cm` : 'Sem cintura ainda'}</span>
+        </div>
+        <div class="bc-tile">
+          <span class="bc-label">Passos · Sono · Água</span>
+          <strong class="bc-val tabular">${wk.avgSteps ? wk.avgSteps.toLocaleString('pt-PT') : (wk.avgWaterMl ? `${(wk.avgWaterMl / 1000).toFixed(1).replace('.', ',')} L` : '—')}</strong>
+          <span class="bc-sub">${[wk.avgSleepHours ? `Sono ${wk.avgSleepHours}h` : '', wk.avgSteps && wk.avgWaterMl ? `Água ${(wk.avgWaterMl / 1000).toFixed(1).replace('.', ',')} L` : ''].filter(Boolean).join(' · ') || (wk.avgWaterMl ? 'Passos/sono em Rotina' : 'Regista em Rotina / Hoje')}</span>
+        </div>
+      </div>
+      <div class="bc-verdict ${wk.verdictTone === 'warn' ? 'warn' : ''}" style="margin-top:10px">
+        <strong style="font-size:13.5px">${esc(wk.verdictTitle)}</strong>
+        <p style="font-size:12.5px;line-height:1.45">${esc(wk.verdictBody)}</p>
+      </div>
+    </section>
+
     <section class="card">
       <div class="section-head">
         <h2>Peso &amp; Tendência Real</h2>
@@ -2003,6 +2114,173 @@ function openExerciseDemoModal(ex) {
   });
 }
 
+function openSwapExerciseModal(ex) {
+  if (!ex) return;
+  const todayKey = TODAY_ISO();
+  openModal(`
+    <div class="section-head" style="margin-bottom:0">
+      <div>
+        <h2>Trocar Exercício (Hoje)</h2>
+        <span class="muted" style="font-size:12px">Máquina ocupada? Alternativas seguras para a tua fase atual.</span>
+      </div>
+      <button class="btn btn-outline btn-sm" id="modal-close" type="button">Fechar</button>
+    </div>
+    ${ex.isSwapped ? `
+      <button class="btn btn-secondary btn-full" id="btn-revert-swap" type="button">
+        ↩ Repor original: ${esc(ex.originalNamePt)}
+      </button>
+    ` : ''}
+    <div class="check-list">
+      ${(ex.swapOptions || []).map((opt) => {
+        const isCur = opt.id === ex.id;
+        return `
+          <div class="check-row ${isCur ? 'done' : ''}">
+            <div style="min-width:0;flex:1">
+              <div class="row-title">${esc(opt.name_pt)}</div>
+              <div class="row-sub">${esc(opt.muscle)}</div>
+            </div>
+            <button class="btn ${isCur ? 'btn-outline' : 'btn-primary'} btn-xs" data-pick-swap="${esc(opt.id)}" type="button" ${isCur ? 'disabled' : ''}>${isCur ? 'Ativo' : 'Escolher'}</button>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `, (el) => {
+    el.querySelector('#modal-close').onclick = closeModal;
+    const rev = el.querySelector('#btn-revert-swap');
+    if (rev) {
+      rev.onclick = async () => {
+        if (APP.state.workoutSwapsByDate?.[todayKey]) {
+          delete APP.state.workoutSwapsByDate[todayKey][ex.slotId];
+        }
+        await saveState();
+        closeModal();
+        toast(`↩ Reposto: ${ex.originalNamePt}`);
+        render();
+      };
+    }
+    el.querySelectorAll('[data-pick-swap]').forEach((b) => {
+      b.onclick = async () => {
+        const targetId = b.dataset.pickSwap;
+        if (!APP.state.workoutSwapsByDate) APP.state.workoutSwapsByDate = {};
+        if (!APP.state.workoutSwapsByDate[todayKey]) APP.state.workoutSwapsByDate[todayKey] = {};
+        APP.state.workoutSwapsByDate[todayKey][ex.slotId] = targetId;
+        await saveState();
+        closeModal();
+        toast(`⇄ Trocado hoje para ${APP.program.exercises[targetId]?.name_pt || targetId}`);
+        render();
+      };
+    });
+  });
+}
+
+function openBarcodeScannerModal(onBarcodeFound) {
+  const hasNativeDetector = typeof window.BarcodeDetector === 'function';
+  openModal(`
+    <div class="section-head" style="margin-bottom:0">
+      <div>
+        <h2>Ler Código de Barras (EAN)</h2>
+        <span class="muted" style="font-size:12px">Aponta a câmara à embalagem ou escreve o código abaixo.</span>
+      </div>
+      <button class="btn btn-outline btn-sm" id="modal-close" type="button">Fechar</button>
+    </div>
+    <div id="scan-cam-area">
+      ${hasNativeDetector ? `
+        <div class="scanner-box">
+          <video id="scan-video" autoplay playsinline muted></video>
+          <div class="scanner-reticle"></div>
+        </div>
+        <p class="muted" id="scan-status" style="font-size:12px;margin-top:6px;text-align:center">A iniciar câmara traseira...</p>
+      ` : `
+        <p class="muted" style="font-size:12.5px">Este navegador não suporta leitura automática pela câmara — escreve os números do código de barras abaixo.</p>
+      `}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <input id="scan-manual-ean" class="input tabular" type="text" inputmode="numeric" placeholder="Ex: 5000116110964" />
+      <button class="btn btn-primary" id="scan-manual-go" type="button">Procurar</button>
+    </div>
+  `, async (el) => {
+    el.querySelector('#modal-close').onclick = closeModal;
+    const goManual = () => {
+      const code = (el.querySelector('#scan-manual-ean')?.value || '').replace(/[^0-9]/g, '');
+      if (code.length < 8) { toast('Código inválido (mínimo 8 dígitos).'); return; }
+      closeModal();
+      onBarcodeFound(code);
+    };
+    el.querySelector('#scan-manual-go').onclick = goManual;
+    el.querySelector('#scan-manual-ean').onkeydown = (e) => { if (e.key === 'Enter') goManual(); };
+
+    if (!hasNativeDetector || !navigator.mediaDevices?.getUserMedia) return;
+    const video = el.querySelector('#scan-video');
+    const status = el.querySelector('#scan-status');
+    let active = true;
+    let stream = null;
+    const stopCam = () => {
+      active = false;
+      if (stream) {
+        stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+        stream = null;
+      }
+    };
+    APP.scannerStop = stopCam;
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      if (!active) { stopCam(); return; }
+      video.srcObject = stream;
+      await video.play();
+      if (status) status.textContent = 'Aponta para o código de barras...';
+      const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+      const loop = async () => {
+        if (!active) return;
+        try {
+          const hits = await detector.detect(video);
+          if (hits && hits.length && hits[0].rawValue) {
+            const code = String(hits[0].rawValue).replace(/[^0-9]/g, '');
+            if (code.length >= 8) {
+              stopCam();
+              APP.scannerStop = null;
+              if (navigator.vibrate) navigator.vibrate(80);
+              closeModal();
+              onBarcodeFound(code);
+              return;
+            }
+          }
+        } catch {}
+        if (active) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    } catch {
+      if (status) status.textContent = 'Câmara indisponível ou sem permissão — escreve o código EAN abaixo.';
+    }
+  });
+}
+
+function getRecentManualMeals(limit = 12) {
+  const stapleIds = new Set(['stp_batido', 'stp_manha', 'stp_tarde', 'stp_creatina']);
+  const seen = new Set();
+  const recent = [];
+  const dates = Object.keys(APP.state.mealsByDate || {}).sort().reverse().slice(0, 14);
+  for (const d of dates) {
+    const list = [...(APP.state.mealsByDate[d] || [])].reverse();
+    for (const m of list) {
+      if (!m || !m.title || stapleIds.has(m.refId) || (Number(m.kcal) || 0) <= 0) continue;
+      const key = `${String(m.title).trim().toLowerCase()}|${Math.round(Number(m.kcal) || 0)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      recent.push({
+        title: m.title,
+        kcal: Math.round(Number(m.kcal) || 0),
+        p: Math.round(Number(m.p ?? m.proteinG) || 0),
+        c: Math.round(Number(m.c ?? m.carbsG) || 0),
+        f: Math.round(Number(m.f ?? m.fatG) || 0),
+        lastDate: d
+      });
+      if (recent.length >= limit) return recent;
+    }
+  }
+  return recent;
+}
+
 function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDateIso()) {
   const catalog = getMergedCatalog();
   const normSearch = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -2023,7 +2301,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
   for (const ing of catalog.ingredients) allLookup.set(ing.id, ing);
   for (const pf of portfirItems) allLookup.set(pf.id, pf);
 
-  let mode = 'ingredients'; // 'ingredients' | 'quick'
+  let mode = 'ingredients'; // 'ingredients' | 'favs' | 'quick'
   let weightMode = 'cooked'; // 'cooked' | 'raw'
   let searchQ = '';
   let selectedIng = catalog.ingredients.find((i) => i.id === 'ING_PEITO_FRANGO') || catalog.ingredients[0];
@@ -2031,6 +2309,17 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
   let slotVal = defaultSlot;
   let plateItems = [];
   let customTitle = '';
+  let saveAsFav = false;
+
+  const addFavoriteMeal = async (mealObj) => {
+    if (!Array.isArray(APP.state.favoriteMeals)) APP.state.favoriteMeals = [];
+    const exists = APP.state.favoriteMeals.some((f) => f.title.toLowerCase() === mealObj.title.toLowerCase() && f.kcal === mealObj.kcal);
+    if (!exists) {
+      APP.state.favoriteMeals.unshift({ id: `fav_${Date.now()}`, ...mealObj });
+      APP.state.favoriteMeals = APP.state.favoriteMeals.slice(0, 40);
+      await saveState();
+    }
+  };
 
   const renderInner = (el) => {
     const q = normSearch(searchQ.trim());
@@ -2044,7 +2333,6 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
         normSearch(`${ing.name} ${ing.category} ${ing.store || ''}`).includes(q)
       );
       const pfHits = portfirItems.filter((pf) => normSearch(pf.name).includes(q));
-      // Prioritize starts-with matches, then catalog curated items, then INSA PortFIR 1,376 foods
       const sortFn = (a, b) => {
         const aStarts = normSearch(a.name).startsWith(q) ? 0 : 1;
         const bStarts = normSearch(b.name).startsWith(q) ? 0 : 1;
@@ -2059,6 +2347,8 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       kcal: acc.kcal + it.kcal, p: acc.p + it.p, c: acc.c + it.c, f: acc.f + it.f
     }), { kcal: 0, p: 0, c: 0, f: 0 });
     const autoName = plateItems.map((it) => `${it.name} (${it.grams}g)`).join(' + ');
+    const favList = Array.isArray(APP.state.favoriteMeals) ? APP.state.favoriteMeals : [];
+    const recentList = getRecentManualMeals(12);
 
     el.innerHTML = `
       <div class="section-head" style="margin-bottom:0">
@@ -2077,14 +2367,16 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       </div>
 
       <div class="subtabs" style="margin:0">
-        <button class="subtab-btn ${mode === 'ingredients' ? 'active' : ''}" id="cm-tab-ing" type="button">🍗 Alimentos &amp; INSA</button>
-        <button class="subtab-btn ${mode === 'quick' ? 'active' : ''}" id="cm-tab-quick" type="button">⚡ Rótulo / Rápido</button>
+        <button class="subtab-btn ${mode === 'ingredients' ? 'active' : ''}" id="cm-tab-ing" type="button">🍗 Alimentos</button>
+        <button class="subtab-btn ${mode === 'favs' ? 'active' : ''}" id="cm-tab-favs" type="button">★ Meus Pratos</button>
+        <button class="subtab-btn ${mode === 'quick' ? 'active' : ''}" id="cm-tab-quick" type="button">⚡ Rótulo</button>
       </div>
 
       ${mode === 'ingredients' ? `
         <div style="display:flex;flex-direction:column;gap:10px">
           <div style="display:flex;gap:6px;align-items:center">
-            <input id="cm-search" class="input" type="search" placeholder="Pesquisar (ex: douradinhos, almondegas, arroz, frango, rissol)..." value="${esc(searchQ)}" />
+            <input id="cm-search" class="input" type="search" placeholder="Pesquisar (ex: douradinhos, almondegas, arroz, frango)..." value="${esc(searchQ)}" />
+            <button class="btn btn-secondary btn-sm" id="cm-scan-ean" type="button" title="Ler código de barras pela câmara" style="white-space:nowrap">📷 EAN</button>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <span class="muted" style="font-size:12px;font-weight:600">Peso introduzido:</span>
@@ -2101,7 +2393,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
                   <span class="muted tabular" style="font-size:11.5px;white-space:nowrap">${sample.kcal} kcal · ${sample.p}g P /100g</span>
                 </button>
               `;
-            }).join('') : `<p class="muted" style="font-size:12.5px;padding:6px">Sem resultados para "${esc(searchQ)}". Usa o separador <strong>⚡ Rótulo / Rápido</strong> acima para registar qualquer produto ou prato em 5 segundos.</p>`}
+            }).join('') : `<p class="muted" style="font-size:12.5px;padding:6px">Sem resultados para "${esc(searchQ)}". Usa <strong>📷 EAN</strong> ou o separador <strong>⚡ Rótulo</strong> acima.</p>`}
           </div>
 
           ${selectedIng ? `
@@ -2140,10 +2432,58 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
               <label for="cm-title">Nome da refeição (opcional)</label>
               <input id="cm-title" class="input" type="text" value="${esc(customTitle || autoName)}" />
             </div>
+            <label class="extra-toggle" style="padding:7px 10px">
+              <span class="extra-toggle-left">
+                <input type="checkbox" id="cm-save-fav" ${saveAsFav ? 'checked' : ''} />
+                <span>★ Guardar nos «Meus Pratos» para repetir em 1 toque</span>
+              </span>
+            </label>
             <button class="btn btn-primary btn-full" id="cm-save-plate" type="button">
               ✓ Registar Prato (${plateTotal.kcal} kcal · ${plateTotal.p}g P · ${plateTotal.c}g HC · ${plateTotal.f}g G)
             </button>
           ` : ''}
+        </div>
+      ` : mode === 'favs' ? `
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <strong style="font-size:13px;display:block;margin-bottom:6px">★ Favoritos (${favList.length})</strong>
+            ${favList.length ? `
+              <div class="check-list">
+                ${favList.map((f, idx) => `
+                  <div class="logged-item-row">
+                    <div style="min-width:0;flex:1">
+                      <div style="font-weight:700;font-size:13.5px">${esc(f.title)}</div>
+                      <div class="muted tabular" style="font-size:12px">${f.kcal} kcal · ${f.p}g P · ${f.c}g HC · ${f.f}g G</div>
+                    </div>
+                    <div style="display:flex;gap:5px;flex-shrink:0">
+                      <button class="btn btn-primary btn-xs" data-log-fav="${idx}" type="button">✓ Registar</button>
+                      <button class="btn btn-outline btn-xs" data-del-fav="${idx}" type="button" title="Remover favorito">✕</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<p class="muted" style="font-size:12.5px">Ainda sem favoritos. Toca na estrela <strong>☆</strong> num prato recente abaixo ou marca «Guardar nos Meus Pratos» ao registar.</p>`}
+          </div>
+
+          <div>
+            <strong style="font-size:13px;display:block;margin-bottom:6px">🕒 Recentes (últimos 14 dias)</strong>
+            ${recentList.length ? `
+              <div class="check-list">
+                ${recentList.map((r, idx) => `
+                  <div class="logged-item-row">
+                    <div style="min-width:0;flex:1">
+                      <div style="font-weight:700;font-size:13.5px">${esc(r.title)}</div>
+                      <div class="muted tabular" style="font-size:12px">${r.kcal} kcal · ${r.p}g P · ${r.c}g HC · ${r.f}g G</div>
+                    </div>
+                    <div style="display:flex;gap:5px;flex-shrink:0">
+                      <button class="btn btn-secondary btn-xs" data-log-recent="${idx}" type="button">✓ Repetir</button>
+                      <button class="btn btn-outline btn-xs" data-star-recent="${idx}" type="button" title="Guardar nos favoritos">☆</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<p class="muted" style="font-size:12.5px">As tuas refeições dos últimos 14 dias aparecem aqui para poderes repetir em 1 toque.</p>`}
+          </div>
         </div>
       ` : `
         <div style="display:flex;flex-direction:column;gap:10px">
@@ -2169,6 +2509,12 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
               <input id="cm-q-f" class="input tabular" type="number" step="1" placeholder="Ex: 18" />
             </div>
           </div>
+          <label class="extra-toggle" style="padding:7px 10px">
+            <span class="extra-toggle-left">
+              <input type="checkbox" id="cm-q-fav" ${saveAsFav ? 'checked' : ''} />
+              <span>★ Guardar nos «Meus Pratos» para repetir em 1 toque</span>
+            </span>
+          </label>
           <button class="btn btn-primary btn-full" id="cm-save-quick" type="button">✓ Registar Refeição</button>
         </div>
       `}
@@ -2177,6 +2523,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
     el.querySelector('#modal-close').onclick = closeModal;
     el.querySelector('#cm-slot').onchange = (e) => { slotVal = e.target.value; };
     el.querySelector('#cm-tab-ing').onclick = () => { mode = 'ingredients'; renderInner(el); };
+    el.querySelector('#cm-tab-favs').onclick = () => { mode = 'favs'; renderInner(el); };
     el.querySelector('#cm-tab-quick').onclick = () => { mode = 'quick'; renderInner(el); };
 
     if (mode === 'ingredients') {
@@ -2187,6 +2534,43 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
         const again = el.querySelector('#cm-search');
         if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
       };
+      const scanBtn = el.querySelector('#cm-scan-ean');
+      if (scanBtn) {
+        scanBtn.onclick = () => {
+          openBarcodeScannerModal(async (ean) => {
+            toast(`A consultar código ${ean}...`);
+            try {
+              const res = await lookupOpenFoodFactsEan(ean);
+              if (!res.ok) {
+                toast(res.error || 'Produto não encontrado no Open Food Facts.');
+                openCustomMealModal(slotVal, targetDate);
+                return;
+              }
+              const p = res.product;
+              const newId = `ING_EAN_${p.ean}`;
+              const prodObj = {
+                id: newId, name: p.name, role: 'prepared',
+                category: 'Pratos & Congelados PT', store: 'EAN',
+                kcal: p.kcal, p: p.p, c: p.c, f: p.f, fiber: 0,
+                yield_by_method: { ready: 1.0 }, default_method: 'ready',
+                reheat_moisture_score: 0.85, contains_liquid_milk: false, liking: 'ok', bounds_raw_g: [100, 220]
+              };
+              if (!APP.state.customIngredients.some((x) => x.id === newId)) {
+                APP.state.customIngredients.push(prodObj);
+                await saveState();
+              }
+              allLookup.set(newId, prodObj);
+              selectedIng = prodObj;
+              gramsInput = 100;
+              searchQ = p.name.split('(')[0].trim();
+              toast(`✓ Encontrado: ${p.name} (${p.kcal} kcal/100g)`);
+              openModal('', (mEl) => renderInner(mEl));
+            } catch {
+              toast('Sem ligação para consultar código EAN.');
+            }
+          });
+        };
+      }
       el.querySelector('#cm-wm-cooked').onclick = () => { weightMode = 'cooked'; renderInner(el); };
       el.querySelector('#cm-wm-raw').onclick = () => { weightMode = 'raw'; renderInner(el); };
       el.querySelectorAll('[data-pick-ing]').forEach((b) => {
@@ -2228,14 +2612,19 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       });
       const titleEl = el.querySelector('#cm-title');
       if (titleEl) titleEl.oninput = (e) => { customTitle = e.target.value; };
+      const favChk = el.querySelector('#cm-save-fav');
+      if (favChk) favChk.onchange = (e) => { saveAsFav = e.target.checked; };
       const saveBtn = el.querySelector('#cm-save-plate');
       if (saveBtn) {
         saveBtn.onclick = async () => {
-          const finalTitle = (el.querySelector('#cm-title')?.value || autoName).trim();
+          const finalTitle = (el.querySelector('#cm-title')?.value || autoName).trim() || 'Prato manual';
+          if (saveAsFav) {
+            await addFavoriteMeal({ title: finalTitle, kcal: plateTotal.kcal, p: plateTotal.p, c: plateTotal.c, f: plateTotal.f });
+          }
           await logMeal({
             refId: `custom_${Date.now()}`,
             slot: slotVal,
-            title: finalTitle || 'Prato manual',
+            title: finalTitle,
             kcal: plateTotal.kcal,
             p: plateTotal.p,
             c: plateTotal.c,
@@ -2245,7 +2634,42 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
           closeModal();
         };
       }
+    } else if (mode === 'favs') {
+      el.querySelectorAll('[data-log-fav]').forEach((b) => {
+        b.onclick = async () => {
+          const f = favList[Number(b.dataset.logFav)];
+          if (!f) return;
+          await logMeal({ refId: `fav_${Date.now()}`, slot: slotVal, title: f.title, kcal: f.kcal, p: f.p, c: f.c, f: f.f }, targetDate);
+          closeModal();
+        };
+      });
+      el.querySelectorAll('[data-del-fav]').forEach((b) => {
+        b.onclick = async () => {
+          APP.state.favoriteMeals.splice(Number(b.dataset.delFav), 1);
+          await saveState();
+          renderInner(el);
+        };
+      });
+      el.querySelectorAll('[data-log-recent]').forEach((b) => {
+        b.onclick = async () => {
+          const r = recentList[Number(b.dataset.logRecent)];
+          if (!r) return;
+          await logMeal({ refId: `rec_${Date.now()}`, slot: slotVal, title: r.title, kcal: r.kcal, p: r.p, c: r.c, f: r.f }, targetDate);
+          closeModal();
+        };
+      });
+      el.querySelectorAll('[data-star-recent]').forEach((b) => {
+        b.onclick = async () => {
+          const r = recentList[Number(b.dataset.starRecent)];
+          if (!r) return;
+          await addFavoriteMeal({ title: r.title, kcal: r.kcal, p: r.p, c: r.c, f: r.f });
+          toast(`★ "${r.title}" guardado nos Favoritos!`);
+          renderInner(el);
+        };
+      });
     } else {
+      const qFav = el.querySelector('#cm-q-fav');
+      if (qFav) qFav.onchange = (e) => { saveAsFav = e.target.checked; };
       el.querySelector('#cm-save-quick').onclick = async () => {
         const title = (el.querySelector('#cm-q-title').value || '').trim();
         const kcal = Math.round(Number(el.querySelector('#cm-q-kcal').value) || 0);
@@ -2253,6 +2677,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
         const c = Math.round(Number(el.querySelector('#cm-q-c').value) || 0);
         const f = Math.round(Number(el.querySelector('#cm-q-f').value) || 0);
         if (!title || kcal <= 0) { toast('Indica o nome da refeição e as calorias.'); return; }
+        if (saveAsFav) await addFavoriteMeal({ title, kcal, p, c, f });
         await logMeal({ refId: `quick_${Date.now()}`, slot: slotVal, title, kcal, p, c, f }, targetDate);
         closeModal();
       };
@@ -2380,6 +2805,17 @@ function bindViewEvents() {
 
   main.querySelectorAll('[data-del-meal]').forEach((b) => {
     b.onclick = () => removeMealAt(activeDate, Number(b.dataset.delMeal));
+  });
+
+  main.querySelectorAll('[data-water-delta]').forEach((b) => {
+    b.onclick = async () => {
+      const delta = Number(b.dataset.waterDelta) || 0;
+      if (!APP.state.waterMlByDate) APP.state.waterMlByDate = {};
+      const cur = Number(APP.state.waterMlByDate[activeDate]) || 0;
+      APP.state.waterMlByDate[activeDate] = Math.max(0, Math.min(6000, cur + delta));
+      await saveState();
+      render();
+    };
   });
 
   // HOJE staple toggle (tap ✓ Comi to add, tap ✓ Feito to undo)
@@ -2605,6 +3041,17 @@ function bindViewEvents() {
     };
   }
 
+  const btnEanScan = main.querySelector('#btn-ean-scan');
+  if (btnEanScan) {
+    btnEanScan.onclick = () => openBarcodeScannerModal((code) => {
+      const inp = main.querySelector('#ean-input');
+      if (inp) {
+        inp.value = code;
+        main.querySelector('#btn-ean-lookup')?.click();
+      }
+    });
+  }
+
   const insaInput = main.querySelector('#insa-search');
   if (insaInput) {
     insaInput.oninput = () => {
@@ -2693,13 +3140,10 @@ function bindViewEvents() {
     };
   });
 
-  main.querySelectorAll('[data-add-warmup]').forEach((b) => {
-    b.onclick = async () => {
-      const key = `${TODAY_ISO()}:${b.dataset.addWarmup}`;
-      if (!APP.state.warmupSetsByDate) APP.state.warmupSetsByDate = {};
-      APP.state.warmupSetsByDate[key] = Math.min(4, (APP.state.warmupSetsByDate[key] || 0) + 1);
-      await saveState();
-      render();
+  main.querySelectorAll('[data-swap-ex]').forEach((b) => {
+    b.onclick = () => {
+      const ex = APP._currentSession?.exercises[Number(b.dataset.swapEx)];
+      if (ex) openSwapExerciseModal(ex);
     };
   });
 
@@ -2713,36 +3157,30 @@ function bindViewEvents() {
     };
   });
 
-  main.querySelectorAll('[data-log-warmup]').forEach((b) => {
+  main.querySelectorAll('[data-del-set]').forEach((b) => {
     b.onclick = async () => {
-      const ex = APP._currentSession?.exercises[Number(b.dataset.logWarmup)];
-      const wIdx = Number(b.dataset.warmupIdx);
+      const ex = APP._currentSession?.exercises[Number(b.dataset.delSet)];
+      const sIdx = Number(b.dataset.setIdx);
       if (!ex) return;
-      const kgEl = main.querySelector(`#wkg-${ex.id}-${wIdx}`);
-      const repsEl = main.querySelector(`#wreps-${ex.id}-${wIdx}`);
-      const kg = Number(kgEl?.value) || 0;
-      const reps = Number(repsEl?.value) || (wIdx === 0 ? 10 : wIdx === 1 ? 5 : 2);
       const todayStr = TODAY_ISO();
-      const sessKey = APP._currentSession?.sessionKey || '';
-
       APP.state.exerciseHistory = normalizeExerciseHistory(APP.state.exerciseHistory);
-      if (!APP.state.exerciseHistory[ex.id]) APP.state.exerciseHistory[ex.id] = [];
-
-      const todayWarmupIndices = [];
-      APP.state.exerciseHistory[ex.id].forEach((s, i) => {
-        if (s.date === todayStr && s.isWarmup) todayWarmupIndices.push(i);
+      const list = APP.state.exerciseHistory[ex.id] || [];
+      const todayWorkingIndices = [];
+      list.forEach((s, i) => {
+        if (s.date === todayStr && !s.isWarmup) todayWorkingIndices.push(i);
       });
-      const entry = { kg, reps, date: todayStr, setNum: wIdx + 1, sessionKey: sessKey, isWarmup: true };
-      if (todayWarmupIndices[wIdx] !== undefined) {
-        APP.state.exerciseHistory[ex.id][todayWarmupIndices[wIdx]] = entry;
-      } else {
-        APP.state.exerciseHistory[ex.id].push(entry);
+      if (todayWorkingIndices[sIdx] !== undefined) {
+        list.splice(todayWorkingIndices[sIdx], 1);
+        await saveState();
+        toast(`Série S${sIdx + 1} desmarcada.`);
+      } else if (sIdx >= ex.sets) {
+        const key = `${todayStr}:${ex.id}`;
+        if (APP.state.extraSetsByDate && APP.state.extraSetsByDate[key] > 0) {
+          APP.state.extraSetsByDate[key] -= 1;
+          await saveState();
+          toast('Série extra removida.');
+        }
       }
-      APP.state.exerciseHistory[ex.id] = APP.state.exerciseHistory[ex.id].slice(-100);
-      if (APP.state.workoutDrafts) delete APP.state.workoutDrafts[`${todayStr}:${ex.id}:w${wIdx}`];
-      await saveState();
-      startRestTimer(45);
-      toast(`🔥 Aquecimento ${wIdx + 1}: ${kg} kg × ${reps} (não conta nas séries válidas)`);
       render();
     };
   });

@@ -1085,10 +1085,12 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
     scarOverride = null,
     tiredMode = false,
     block = 1,
-    exerciseHistory = {} // { exId: [{ kg, reps, date, isWarmup? }, ...] }
+    exerciseHistory = {}, // { exId: [{ kg, reps, date, isWarmup? }, ...] }
+    swapsToday = {} // { slotExId: swappedExId }
   } = opts;
 
   const phase = getScarPhase(dateStr, programData, scarOverride);
+  const phaseNum = Number(phase) || 2;
   const phaseInfo = programData.scar_phases[phase];
   const order = programData.queue_order;
   const sessionKey = order[((queueIndex % order.length) + order.length) % order.length];
@@ -1117,12 +1119,20 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
   const seenEx = new Set();
 
   for (const item of rawList) {
-    const exId = item.ex;
+    const slotId = item.ex;
+    const origDef = programData.exercises[slotId];
+    if (!origDef) continue;
+
+    // Validate optional swap for today (must exist and respect scar min_phase)
+    const wantedSwap = swapsToday && swapsToday[slotId];
+    const allowedSwapList = (origDef.swap_options || []).filter((o) => (o.min_phase || 2) <= phaseNum && programData.exercises[o.ex]);
+    const isSwapValid = Boolean(wantedSwap && allowedSwapList.some((o) => o.ex === wantedSwap));
+    const exId = isSwapValid ? wantedSwap : slotId;
     const exDef = programData.exercises[exId];
     if (!exDef || seenEx.has(exId)) continue;
     seenEx.add(exId);
 
-    const useBlock2 = block >= 2 && exDef.block2_alt && phase === '4';
+    const useBlock2 = !isSwapValid && block >= 2 && exDef.block2_alt && phase === '4';
     const displayNamePt = useBlock2 ? exDef.block2_alt.name_pt : exDef.name_pt;
     const displayNameEn = useBlock2 ? exDef.block2_alt.name_en : exDef.name_en;
     const mediaId = useBlock2 ? exDef.block2_alt.media_id : exDef.media_id;
@@ -1147,14 +1157,19 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       }
     }
 
-    const refWorkKg = prog.workingBaseKg || prog.nextKg || bestWorkingSet?.kg || 0;
-    const warmupCue = !isBW && refWorkKg >= 20 && (exDef.anchor || resolved.length === 0)
-      ? `${roundGymWeight(refWorkKg * 0.5)} kg×10 → ${roundGymWeight(refWorkKg * 0.75)} kg×5`
-      : null;
+    const swapOptions = allowedSwapList.map((o) => ({
+      id: o.ex,
+      name_pt: programData.exercises[o.ex].name_pt,
+      muscle: programData.exercises[o.ex].muscle
+    }));
 
     resolved.push({
       id: exId,
-      originalId: item.ex,
+      slotId,
+      originalId: slotId,
+      originalNamePt: origDef.name_pt,
+      isSwapped: isSwapValid,
+      swapOptions,
       role_pt: item.role_pt || null,
       name_pt: displayNamePt,
       name_en: displayNameEn,
@@ -1175,7 +1190,6 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       scarNote: item.scarNote || null,
       bestE1rm,
       bestWorkingSet,
-      warmupCue,
       progression: prog
     });
   }
@@ -2340,6 +2354,142 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
     }
   ]);
 }
+
+/**
+ * 13. Weekly Review Summary (Rolling 7d Nutrition + Current ISO Week Training + EWMA/Waist + Habits)
+ */
+export function computeWeeklyReview(state, programData, todayIso) {
+  const st = state || {};
+  const today = String(todayIso || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const [ty, tm, td] = today.split('-').map(Number);
+  const todayDayNum = Math.floor(Date.UTC(ty, tm - 1, td) / 86400000);
+  const cutoffDayNum = todayDayNum - 6; // inclusive 7-day window
+  const toDayNum = (iso) => {
+    const parts = String(iso || '').slice(0, 10).split('-').map(Number);
+    if (parts.length !== 3 || !Number.isFinite(parts[0])) return -1;
+    return Math.floor(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000);
+  };
+
+  const targetKcal = Number(st.targetKcal) || 2000;
+  const targetP = Number(st.proteinG) || 140;
+  const lowProtFloor = Number(st.proteinLowFloorG) || 110;
+
+  // 1. Rolling 7-day Nutrition
+  let foodDays = 0, kcalSum = 0, pSum = 0, cSum = 0, fSum = 0, protFloorDays = 0;
+  for (const [dStr, meals] of Object.entries(st.mealsByDate || {})) {
+    const dn = toDayNum(dStr);
+    if (dn < cutoffDayNum || dn > todayDayNum || !Array.isArray(meals) || !meals.length) continue;
+    const dk = meals.reduce((a, x) => a + (Number(x.kcal) || 0), 0);
+    const dp = meals.reduce((a, x) => a + (Number(x.p ?? x.proteinG) || 0), 0);
+    const dc = meals.reduce((a, x) => a + (Number(x.c ?? x.carbsG) || 0), 0);
+    const df = meals.reduce((a, x) => a + (Number(x.f ?? x.fatG) || 0), 0);
+    if (dk >= 400) {
+      foodDays++;
+      kcalSum += dk;
+      pSum += dp;
+      cSum += dc;
+      fSum += df;
+      if (dp >= lowProtFloor) protFloorDays++;
+    }
+  }
+  const avgKcal = foodDays ? Math.round(kcalSum / foodDays) : null;
+  const avgProteinG = foodDays ? Math.round(pSum / foodDays) : null;
+  const avgCarbsG = foodDays ? Math.round(cSum / foodDays) : null;
+  const avgFatG = foodDays ? Math.round(fSum / foodDays) : null;
+
+  // 2. Current ISO Week Training
+  const curWeek = isoWeekKeySimple(today);
+  const normHist = normalizeExerciseHistory(st.exerciseHistory || {});
+  const weekDoneSet = new Set((st.weeklyWorkoutLog || []).filter((w) => w.weekKey === curWeek).map((w) => w.sessionKey));
+  let weekSets = 0;
+  let weekTonnageKg = 0;
+  for (const sets of Object.values(normHist)) {
+    for (const s of (sets || [])) {
+      if (s.isWarmup || !s.date) continue;
+      if (isoWeekKeySimple(s.date) === curWeek) {
+        weekSets++;
+        weekTonnageKg += (Number(s.kg) || 0) * (Number(s.reps) || 0);
+        if (s.sessionKey) weekDoneSet.add(s.sessionKey);
+      }
+    }
+  }
+  const overview = programData ? computeWorkoutOverview(normHist, programData) : { exercises: [] };
+  const weekPrsCount = (overview.exercises || []).filter((e) => e.isPrToday && e.latest?.date && isoWeekKeySimple(e.latest.date) === curWeek).length;
+  const weekWorkoutsDone = weekDoneSet.size;
+
+  // 3. Body Composition & Waist
+  const bc = (st.weights || []).length ? analyzeBodyComposition(st.weights, { heightCm: 165, age: 31, sex: 'male', targetKcal }) : null;
+
+  // 4. Rolling 7-day Habits (Steps, Sleep, Water)
+  const recentCheckins = (st.checkins || []).filter((c) => {
+    const dn = toDayNum(c.date);
+    return dn >= cutoffDayNum && dn <= todayDayNum;
+  });
+  const stepVals = recentCheckins.map((c) => Number(c.steps)).filter((n) => Number.isFinite(n) && n > 0);
+  const sleepVals = recentCheckins.map((c) => calcSleepHoursFromTimes(c.bedtime, c.waketime)).filter((n) => n !== null);
+  const waterVals = Object.entries(st.waterMlByDate || {})
+    .filter(([dStr, ml]) => { const dn = toDayNum(dStr); return dn >= cutoffDayNum && dn <= todayDayNum && Number(ml) > 0; })
+    .map(([, ml]) => Number(ml));
+
+  const avgSteps = stepVals.length ? Math.round(stepVals.reduce((a, b) => a + b, 0) / stepVals.length) : null;
+  const avgSleepHours = sleepVals.length ? Number((sleepVals.reduce((a, b) => a + b, 0) / sleepVals.length).toFixed(1)) : null;
+  const avgWaterMl = waterVals.length ? Math.round(waterVals.reduce((a, b) => a + b, 0) / waterVals.length) : null;
+
+  // 5. Verdict
+  let verdictTone = 'focus';
+  let verdictTitle = 'A recolher dados da semana';
+  let verdictBody = 'Regista refeições e treinos ao longo de 4–7 dias para um balanço semanal completo.';
+
+  if (foodDays >= 3 || weekWorkoutsDone >= 2) {
+    const protOk = avgProteinG === null || avgProteinG >= targetP - 15;
+    const kcalOk = avgKcal === null || Math.abs(avgKcal - targetKcal) <= 180;
+    const trainOk = weekWorkoutsDone >= 3;
+    if (protOk && kcalOk && trainOk) {
+      verdictTone = 'good';
+      verdictTitle = 'Semana sólida — manter exatamente o plano';
+      verdictBody = `Aderência forte (${weekWorkoutsDone}/4 treinos${avgProteinG ? ` · ${avgProteinG} g P/dia` : ''}${avgKcal ? ` · ${avgKcal} kcal/dia` : ''}). Zero necessidade de mexer nas calorias.`;
+    } else if (!protOk) {
+      verdictTone = 'warn';
+      verdictTitle = 'Prioridade da semana: subir consistência proteica';
+      verdictBody = `Média proteica em ${avgProteinG} g/dia (alvo ${targetP} g). Garante o bloco matinal + 2 pratos principais com ≥35–45 g P para proteger a massa magra.`;
+    } else if (avgKcal !== null && avgKcal > targetKcal + 180) {
+      verdictTone = 'warn';
+      verdictTitle = 'Média calórica acima do alvo';
+      verdictBody = `Média de ${avgKcal} kcal/dia (+${avgKcal - targetKcal} kcal vs ${targetKcal} kcal). Sem cortes radicais: volta ao plano base amanhã e mantém ≥8 000 passos.`;
+    } else {
+      verdictTone = 'focus';
+      verdictTitle = `Bom caminho — foco em fechar ${Math.max(0, 4 - weekWorkoutsDone)} treino(s)`;
+      verdictBody = `Nutrição controlada${avgKcal ? ` (${avgKcal} kcal · ${avgProteinG} g P)` : ''}. Fechar os 4/4 treinos desta semana consolida força e recomposição.`;
+    }
+  }
+
+  return {
+    weekKey: curWeek,
+    foodDays,
+    avgKcal,
+    avgProteinG,
+    avgCarbsG,
+    avgFatG,
+    protFloorDays,
+    targetKcal,
+    targetP,
+    weekWorkoutsDone,
+    weekSets,
+    weekTonnageKg: Math.round(weekTonnageKg),
+    weekPrsCount,
+    weeklyRateKg: bc?.weeklyRateKg ?? null,
+    latestEwmaKg: bc?.latest?.trend ?? null,
+    latestWaistCm: bc?.metrics?.waist?.latest ?? null,
+    waistDeltaCm: bc?.metrics?.waist?.delta ?? null,
+    avgSteps,
+    avgSleepHours,
+    avgWaterMl,
+    verdictTone,
+    verdictTitle,
+    verdictBody
+  };
+}
+
 
 
 

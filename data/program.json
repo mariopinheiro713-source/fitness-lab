@@ -1,5 +1,5 @@
 {
-  "version": "3.0-science-audit",
+  "version": "3.1-swaps-enabled",
   "program_name": "Upper / Lower 4× (Fila Contínua)",
   "queue_order": [
     "UPPER_A",
@@ -53,6 +53,12 @@
         "Ajusta o banco para que as pegas fiquem alinhadas com o meio do peito.",
         "Encosta bem as omoplatas ao banco e empurra de forma controlada sem trancar os cotovelos com impacto.",
         "Desce em 2 segundos controlados até sentir alongamento confortável."
+      ],
+      "swap_options": [
+        {
+          "ex": "incline_chest_machine",
+          "min_phase": 4
+        }
       ]
     },
     "lat_pulldown_neutral": {
@@ -65,6 +71,20 @@
         "Prende bem as coxas sob a almofada e usa pega neutra à largura dos ombros.",
         "Puxa os cotovelos para baixo junto às costelas mantendo o tronco firme.",
         "Controla a subida em 2 segundos sem balançar."
+      ],
+      "swap_options": [
+        {
+          "ex": "wide_lat_pulldown",
+          "min_phase": 3
+        },
+        {
+          "ex": "single_arm_lat_pulldown",
+          "min_phase": 3
+        },
+        {
+          "ex": "single_arm_cable_row",
+          "min_phase": 2
+        }
       ]
     },
     "incline_chest_machine": {
@@ -80,6 +100,12 @@
       "steps_pt": [
         "Ajusta o banco para empurrar na linha do peito superior (clavícula).",
         "Mantém cotovelos a ~45° do tronco e controla a descida 2 segundos."
+      ],
+      "swap_options": [
+        {
+          "ex": "chest_press_machine",
+          "min_phase": 3
+        }
       ]
     },
     "seated_cable_row_narrow": {
@@ -92,6 +118,20 @@
         "Senta-te firme, tronco direito e sem almofada a comprimir o peito.",
         "Puxa a pega neutra em direção ao umbigo mantendo os cotovelos junto ao tronco.",
         "Estende os braços à frente com controlo sem deixar o ombro esquerdo repuxar a cicatriz."
+      ],
+      "swap_options": [
+        {
+          "ex": "single_arm_cable_row",
+          "min_phase": 2
+        },
+        {
+          "ex": "seated_cable_row_wide",
+          "min_phase": 2
+        },
+        {
+          "ex": "chest_supported_row",
+          "min_phase": 4
+        }
       ]
     },
     "seated_cable_row_wide": {
@@ -103,6 +143,20 @@
         "Usa barra larga ou pega neutra aberta; mantém o tronco estável sem almofada peitoral.",
         "Puxa com os cotovelos a ~45–60° do tronco em direção ao esterno inferior, espremendo o meio das costas.",
         "Controla a volta 2 segundos."
+      ],
+      "swap_options": [
+        {
+          "ex": "cable_rear_delt_row",
+          "min_phase": 2
+        },
+        {
+          "ex": "seated_cable_row_narrow",
+          "min_phase": 2
+        },
+        {
+          "ex": "chest_supported_row",
+          "min_phase": 4
+        }
       ]
     },
     "single_arm_cable_row": {
@@ -114,6 +168,20 @@
       "steps_pt": [
         "Usa pega individual na polia baixa/média; puxa o cotovelo rente à anca.",
         "Mantém o peito alinhado a olhar em frente (sem rodar o tronco) — substitui a puxada vertical sem levantar o braço acima da cabeça!"
+      ],
+      "swap_options": [
+        {
+          "ex": "seated_cable_row_narrow",
+          "min_phase": 2
+        },
+        {
+          "ex": "seated_cable_row_wide",
+          "min_phase": 2
+        },
+        {
+          "ex": "single_arm_lat_pulldown",
+          "min_phase": 3
+        }
       ]
     },
     "cable_rear_delt_row": {
@@ -124,6 +192,20 @@
       "steps_pt": [
         "Polia à altura do peito com corda; puxa em direção ao peito superior/queixo abrindo os cotovelos (~60–70°, sempre abaixo dos 85°).",
         "Sem almofada no peito — seguro na Fase 2 e excelente para postura."
+      ],
+      "swap_options": [
+        {
+          "ex": "face_pull",
+          "min_phase": 2
+        },
+        {
+          "ex": "seated_cable_row_wide",
+          "min_phase": 2
+        },
+        {
+          "ex": "reverse_pec_deck",
+          "min_phase": 4
+        }
       ]
     },
     "seated_db_lateral_raise": {
@@ -136,6 +218,16 @@
         "Senta-te com as costas apoiadas a 90° e os halteres estritamente ao lado das coxas (NUNCA cruzar à frente do peito!).",
         "Eleva no plano escapular (~25–30° à frente da linha lateral) e pára aos 75–80° (logo abaixo do ombro).",
         "Desce em 2 segundos controlados — ZERO estiramento peitoral e ZERO cisalhamento na cicatriz."
+      ],
+      "swap_options": [
+        {
+          "ex": "standing_db_lateral_raise",
+          "min_phase": 2
+        },
+        {
+          "ex": "cable_lateral_raise",
+          "min_phase": 4
+        }
       ]
     },
     "cable_lateral_raise": {
@@ -152,6 +244,16 @@
       "steps_pt": [
         "Polia à altura do punho; eleva o braço lateralmente até à altura do ombro.",
         "Controla 2 segundos na descida."
+      ],
+      "swap_options": [
+        {
+          "ex": "seated_db_lateral_raise",
+          "min_phase": 2
+        },
+        {
+          "ex": "standing_db_lateral_raise",
+          "min_phase": 2
+        }
       ]
     },
     "face_pull": {
@@ -163,6 +265,16 @@
       "steps_pt": [
         "Polia à altura do peito/rosto com corda (nunca acima da cabeça na Fase 2).",
         "Puxa a corda para a testa/orelhas abrindo os cotovelos (≤80°) e rodando os punhos para trás."
+      ],
+      "swap_options": [
+        {
+          "ex": "cable_rear_delt_row",
+          "min_phase": 2
+        },
+        {
+          "ex": "reverse_pec_deck",
+          "min_phase": 4
+        }
       ]
     },
     "front_cable_curl": {
@@ -174,6 +286,20 @@
       "steps_pt": [
         "Fica DE FRENTE para a polia baixa (nunca de costas na Fase 2) com cotovelos colados às costelas.",
         "Sobe controladamente sem balançar as costas e desce em 2 segundos."
+      ],
+      "swap_options": [
+        {
+          "ex": "seated_db_curl",
+          "min_phase": 2
+        },
+        {
+          "ex": "concentration_curl",
+          "min_phase": 2
+        },
+        {
+          "ex": "hammer_curl_cable",
+          "min_phase": 2
+        }
       ]
     },
     "hammer_curl_cable": {
@@ -185,6 +311,20 @@
       "steps_pt": [
         "Pega neutra (polegares para cima) na corda da polia baixa.",
         "Cotovelos fixos ao lado do corpo, subida firme e descida controlada."
+      ],
+      "swap_options": [
+        {
+          "ex": "seated_db_curl",
+          "min_phase": 2
+        },
+        {
+          "ex": "front_cable_curl",
+          "min_phase": 2
+        },
+        {
+          "ex": "concentration_curl",
+          "min_phase": 2
+        }
       ]
     },
     "concentration_curl": {
@@ -196,6 +336,20 @@
       "steps_pt": [
         "Sentado no banco, apoia o cotovelo na face interna da coxa (ZERO almofada no peito e ZERO extensão do ombro atrás do tronco).",
         "Flete o braço espremendo o bíceps no topo e desce devagar."
+      ],
+      "swap_options": [
+        {
+          "ex": "seated_db_curl",
+          "min_phase": 2
+        },
+        {
+          "ex": "front_cable_curl",
+          "min_phase": 2
+        },
+        {
+          "ex": "hammer_curl_cable",
+          "min_phase": 2
+        }
       ]
     },
     "unilateral_triceps_pushdown": {
@@ -207,6 +361,16 @@
       "steps_pt": [
         "1 braço de cada vez com tronco estritamente vertical e cotovelo colado às costelas (elimina o esforço peitoral do pushdown bilateral pesado).",
         "Carga leve-moderada (12–15 reps). Se sentires >0/10 repuxo na cicatriz, pára e faz Pallof Press em cabo!"
+      ],
+      "swap_options": [
+        {
+          "ex": "triceps_rope_pushdown",
+          "min_phase": 3
+        },
+        {
+          "ex": "overhead_cable_triceps",
+          "min_phase": 4
+        }
       ]
     },
     "overhead_cable_triceps": {
@@ -218,6 +382,16 @@
       "steps_pt": [
         "De costas para a polia, cotovelos apontados para a frente/cima.",
         "Estende completamente e controla o alongamento atrás da cabeça (Maeo 2023: +40–50% hipertrofia)."
+      ],
+      "swap_options": [
+        {
+          "ex": "triceps_rope_pushdown",
+          "min_phase": 3
+        },
+        {
+          "ex": "unilateral_triceps_pushdown",
+          "min_phase": 2
+        }
       ]
     },
     "chest_supported_row": {
@@ -229,6 +403,16 @@
       "steps_pt": [
         "Peito apoiado na almofada, puxa os cotovelos para trás juntando as omoplatas.",
         "Usar apenas na Fase 4 com fita Micropore e 0/10 desconforto."
+      ],
+      "swap_options": [
+        {
+          "ex": "seated_cable_row_narrow",
+          "min_phase": 2
+        },
+        {
+          "ex": "seated_cable_row_wide",
+          "min_phase": 2
+        }
       ]
     },
     "shoulder_press_machine": {
@@ -268,6 +452,20 @@
       },
       "steps_pt": [
         "Puxa o cotovelo em direção à anca mantendo o ombro baixo e tronco estável."
+      ],
+      "swap_options": [
+        {
+          "ex": "lat_pulldown_neutral",
+          "min_phase": 3
+        },
+        {
+          "ex": "wide_lat_pulldown",
+          "min_phase": 3
+        },
+        {
+          "ex": "single_arm_cable_row",
+          "min_phase": 2
+        }
       ]
     },
     "reverse_pec_deck": {
@@ -283,6 +481,16 @@
       },
       "steps_pt": [
         "Abre os braços para trás focando a parte posterior do ombro, mantendo os ombros longe das orelhas."
+      ],
+      "swap_options": [
+        {
+          "ex": "face_pull",
+          "min_phase": 2
+        },
+        {
+          "ex": "cable_rear_delt_row",
+          "min_phase": 2
+        }
       ]
     },
     "bayesian_cable_curl": {
@@ -298,6 +506,20 @@
       },
       "steps_pt": [
         "Ligeiro passo à frente da polia baixa para alongar a cabeça longa do bíceps; sobe sem balançar e desce em 2 s."
+      ],
+      "swap_options": [
+        {
+          "ex": "front_cable_curl",
+          "min_phase": 2
+        },
+        {
+          "ex": "seated_db_curl",
+          "min_phase": 2
+        },
+        {
+          "ex": "concentration_curl",
+          "min_phase": 2
+        }
       ]
     },
     "seated_leg_curl": {
@@ -308,6 +530,20 @@
       "anchor": true,
       "steps_pt": [
         "Almofada firme sobre as coxas; puxa os calcanhares para baixo com força e controla 2–3 s na subida (Maeo 2021: +55% ganho vs deitada)."
+      ],
+      "swap_options": [
+        {
+          "ex": "lying_leg_curl",
+          "min_phase": 2
+        },
+        {
+          "ex": "back_extension_45",
+          "min_phase": 2
+        },
+        {
+          "ex": "rdl_dumbbell",
+          "min_phase": 4
+        }
       ]
     },
     "leg_press": {
@@ -323,6 +559,20 @@
       },
       "steps_pt": [
         "Pés na metade média/baixa da plataforma; desce o máximo SEM levantar a lombar do encosto e empurra forte."
+      ],
+      "swap_options": [
+        {
+          "ex": "leg_extension",
+          "min_phase": 2
+        },
+        {
+          "ex": "hip_thrust_machine",
+          "min_phase": 2
+        },
+        {
+          "ex": "hack_squat",
+          "min_phase": 4
+        }
       ]
     },
     "leg_extension": {
@@ -333,6 +583,16 @@
       "isIsolation": true,
       "steps_pt": [
         "Encosto recuado, estende até cima com pausa de 0,5 s e desce 2 s até alongamento total (Kinoshita 2026)."
+      ],
+      "swap_options": [
+        {
+          "ex": "leg_press",
+          "min_phase": 2
+        },
+        {
+          "ex": "hack_squat",
+          "min_phase": 4
+        }
       ]
     },
     "back_extension_45": {
@@ -348,7 +608,21 @@
       "steps_pt": [
         "Almofada abaixo da anca; dobra na anca sentindo alongar atrás da coxa e sobe contraindo glúteos (na Fase 2 usa peso corporal ou halter junto à anca, nunca disco contra o peito)."
       ],
-      "bodyweight": true
+      "bodyweight": true,
+      "swap_options": [
+        {
+          "ex": "hip_thrust_machine",
+          "min_phase": 2
+        },
+        {
+          "ex": "lying_leg_curl",
+          "min_phase": 2
+        },
+        {
+          "ex": "rdl_dumbbell",
+          "min_phase": 4
+        }
+      ]
     },
     "calf_raise_extended": {
       "name_pt": "Gémeos na Prensa ou em Pé (Joelho Estendido)",
@@ -363,6 +637,12 @@
       },
       "steps_pt": [
         "Joelho sempre estendido (Kinoshita 2023). Desce até alongamento máximo, pausa 1 segundo em baixo e sobe em bicos de pé."
+      ],
+      "swap_options": [
+        {
+          "ex": "standing_calf_raise",
+          "min_phase": 4
+        }
       ]
     },
     "pallof_press": {
@@ -374,6 +654,12 @@
       "steps_pt": [
         "Polia à altura do umbigo/peito inferior, de lado para a coluna de cabos; empurra as mãos em frente resistindo à rotação do tronco.",
         "Trabalha intensamente o core SEM comprimir nem dobrar a cicatriz torácica."
+      ],
+      "swap_options": [
+        {
+          "ex": "cable_crunch",
+          "min_phase": 4
+        }
       ]
     },
     "cable_crunch": {
@@ -384,6 +670,12 @@
       "isIsolation": true,
       "steps_pt": [
         "Enrola as costelas em direção à bacia (flexão da coluna) expirando em baixo."
+      ],
+      "swap_options": [
+        {
+          "ex": "pallof_press",
+          "min_phase": 2
+        }
       ]
     },
     "hack_squat": {
@@ -394,6 +686,16 @@
       "anchor": true,
       "steps_pt": [
         "Costas e lombar coladas ao encosto; desce 2–3 s em profundidade controlada e sobe firme."
+      ],
+      "swap_options": [
+        {
+          "ex": "leg_press",
+          "min_phase": 2
+        },
+        {
+          "ex": "leg_extension",
+          "min_phase": 2
+        }
       ]
     },
     "rdl_dumbbell": {
@@ -409,6 +711,20 @@
       },
       "steps_pt": [
         "Joelhos ligeiramente destrancados; empurra a anca para trás com halteres rente às pernas até meio da canela e sobe contraindo glúteos."
+      ],
+      "swap_options": [
+        {
+          "ex": "back_extension_45",
+          "min_phase": 2
+        },
+        {
+          "ex": "hip_thrust_machine",
+          "min_phase": 2
+        },
+        {
+          "ex": "lying_leg_curl",
+          "min_phase": 2
+        }
       ]
     },
     "hip_abduction": {
@@ -424,6 +740,98 @@
       },
       "steps_pt": [
         "Costas apoiadas, pausa 1 segundo na contração máxima."
+      ],
+      "swap_options": [
+        {
+          "ex": "hip_adduction",
+          "min_phase": 2
+        },
+        {
+          "ex": "hip_thrust_machine",
+          "min_phase": 2
+        }
+      ]
+    },
+    "lying_leg_curl": {
+      "name_pt": "Flexora Deitada (Isquiotibiais)",
+      "name_en": "Lying Leg Curl",
+      "muscle": "Isquiotibiais",
+      "media_id": "Lying_Leg_Curls",
+      "isIsolation": true,
+      "steps_pt": [
+        "Mantém a anca colada ao banco (sem levantar o glúteo) e puxa os calcanhares de forma controlada.",
+        "Desce em 2 segundos — excelente alternativa quando a Flexora Sentada está ocupada."
+      ]
+    },
+    "hip_thrust_machine": {
+      "name_pt": "Hip Thrust em Máquina / Barra",
+      "name_en": "Hip Thrust",
+      "muscle": "Glúteo / Isquiotibiais",
+      "media_id": "Barbell_Hip_Thrust",
+      "steps_pt": [
+        "Apoia as omoplatas no banco e pés firmes; sobe a anca até alinhar tronco e coxas pausando 1 segundo no topo.",
+        "Seguro na Fase 2: zero tensão no peito."
+      ]
+    },
+    "seated_db_curl": {
+      "name_pt": "Curl Sentado com Halteres (Banco 90°)",
+      "name_en": "Seated Dumbbell Curl",
+      "muscle": "Bíceps",
+      "media_id": "Seated_Dumbbell_Curl",
+      "isIsolation": true,
+      "steps_pt": [
+        "Costas encostadas a 90°, cotovelos fixos junto às costelas (não deixes o braço ir para trás na Fase 2).",
+        "Sobe rodando ligeiramente o punho e controla 2 s na descida."
+      ]
+    },
+    "standing_db_lateral_raise": {
+      "name_pt": "Elevação Lateral em Pé com Halteres (0°–80°)",
+      "name_en": "Standing Dumbbell Lateral Raise",
+      "muscle": "Ombro Lateral",
+      "media_id": "Side_Lateral_Raise",
+      "isIsolation": true,
+      "steps_pt": [
+        "Halteres ao lado das coxas (nunca cruzar à frente na Fase 2); eleva no plano escapular até logo abaixo do ombro.",
+        "Desce em 2 s sem balançar o tronco."
+      ]
+    },
+    "triceps_rope_pushdown": {
+      "name_pt": "Tríceps em Cabo com Corda",
+      "name_en": "Cable Rope Triceps Pushdown",
+      "muscle": "Tríceps",
+      "media_id": "Triceps_Pushdown_-_Rope_Attachment",
+      "isIsolation": true,
+      "steps_pt": [
+        "Cotovelos colados às costelas, estende abrindo ligeiramente a corda em baixo e controla a subida."
+      ]
+    },
+    "standing_calf_raise": {
+      "name_pt": "Gémeos em Pé na Máquina",
+      "name_en": "Standing Calf Raise",
+      "muscle": "Gémeos",
+      "media_id": "Standing_Calf_Raises",
+      "isIsolation": true,
+      "steps_pt": [
+        "Joelho estendido, pausa 1 s no alongamento máximo em baixo e sobe forte em bicos de pé."
+      ]
+    },
+    "hip_adduction": {
+      "name_pt": "Cadeira Adutora",
+      "name_en": "Hip Adduction Machine",
+      "muscle": "Adutores",
+      "media_id": "Thigh_Adductor",
+      "isIsolation": true,
+      "steps_pt": [
+        "Costas apoiadas; fecha as pernas de forma controlada com pausa de 1 s na contração."
+      ]
+    },
+    "wide_lat_pulldown": {
+      "name_pt": "Puxada Vertical Aberta Pronada",
+      "name_en": "Wide-Grip Lat Pulldown",
+      "muscle": "Costas (Dorsal)",
+      "media_id": "Wide-Grip_Lat_Pulldown",
+      "steps_pt": [
+        "Pega ligeiramente mais larga que os ombros; puxa os cotovelos para baixo em direção às costelas."
       ]
     }
   },
