@@ -816,8 +816,8 @@ export function computeDoubleProgression(lastSets, rule) {
     return {
       action: 'baseline',
       suggestion: rule?.bodyweight
-        ? `Começa em Peso Corporal (0 kg extra) para ${rule.rep_min}–${rule.rep_max} reps controladas (RIR ${rule.rir}).`
-        : `Faz 1–2 séries de aquecimento em "+ Aquec." e escolhe carga de trabalho para ${rule.rep_min}–${rule.rep_max} reps (RIR ${rule.rir}).`
+        ? `Começa em Peso Corporal (deixa vazio/0) ou indica o peso extra (ex: 10 kg) para ${rule.rep_min}–${rule.rep_max} reps (RIR ${rule.rir}).`
+        : `Escolhe a carga para ${rule.rep_min}–${rule.rep_max} reps controladas (RIR ${rule.rir}).`
     };
   }
 
@@ -835,17 +835,18 @@ export function computeDoubleProgression(lastSets, rule) {
   const loads = working.map(s => Number(s.kg) || 0);
   const maxKg = Math.max(...loads);
   const firstKg = loads[0];
-  const isBW = Boolean(rule?.bodyweight && maxKg === 0) || loads.every(k => k === 0);
+  const isPureBW = Boolean(rule?.bodyweight && maxKg === 0) || loads.every(k => k === 0);
+  const fmtKg = (v) => (rule?.bodyweight ? `+${v} kg` : `${v} kg`);
 
-  // MODE A: Bodyweight exercise (never say "Mantém 0 kg"!)
-  if (isBW) {
+  // MODE A: Pure Bodyweight (0 kg extra across sets)
+  if (isPureBW) {
     const allHitTop = working.length >= rule.sets && working.every(s => Number(s.reps) >= rule.rep_max);
     if (allHitTop) {
       return {
         action: 'add_load',
-        nextKg: 4,
+        nextKg: 5,
         isBodyweight: true,
-        suggestion: `Todas as ${rule.sets} séries bateram ${rule.rep_max} reps em Peso Corporal! Adiciona +4 a +6 kg (halter junto à anca) no próximo treino.`
+        suggestion: `Todas as ${rule.sets} séries bateram ${rule.rep_max} reps em Peso Corporal! No próximo treino adiciona +5 kg (disco/halter) na última série ou em todas.`
       };
     }
     return {
@@ -856,37 +857,35 @@ export function computeDoubleProgression(lastSets, rule) {
     };
   }
 
-  // MODE B: Ascending pyramid / warm-up mixed into working sets (load jumps >=15% across sets)
-  const isRamp = working.length >= 2 && firstKg > 0 && ((maxKg - firstKg) / firstKg) >= 0.15;
-  if (isRamp) {
+  // MODE B: Ascending Pyramid (user progressively increases load across sets, e.g. 80 -> 120 -> 160 or PC -> +10 kg)
+  const isPyramid = working.length >= 2 && (
+    (firstKg === 0 && maxKg > 0) ||
+    (firstKg > 0 && ((maxKg - firstKg) / firstKg) >= 0.15)
+  );
+  if (isPyramid) {
     const topSets = working.filter(s => (Number(s.kg) || 0) >= maxKg * 0.95);
     const topHitMax = topSets.some(s => Number(s.reps) >= rule.rep_max);
     const inc = rule.incrementKg ?? (rule.isIsolation ? 1.25 : maxKg >= 60 ? 5 : 2.5);
     const nextTop = Number((maxKg + inc).toFixed(2));
-    const w1 = roundGymWeight(maxKg * 0.5);
-    const w2 = roundGymWeight(maxKg * 0.75);
-    const warmupCue = `${w1} kg×10 → ${w2} kg×5`;
     if (topHitMax) {
       return {
         action: 'increase_top_set',
         nextKg: nextTop,
         workingBaseKg: maxKg,
         rampDetected: true,
-        warmupCue,
-        suggestion: `Aquece em "+ Aquec." (${warmupCue}) e faz ${rule.sets} séries válidas: tenta ${nextTop} kg na 1.ª série (ou ${rule.sets}×${maxKg} kg).`
+        suggestion: `Pirâmide: bateste ${rule.rep_max} reps na série de topo (${fmtKg(maxKg)}) — no próximo treino mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo!`
       };
     }
     return {
-      action: 'convert_to_working',
+      action: 'hold_pyramid_top',
       nextKg: maxKg,
       workingBaseKg: maxKg,
       rampDetected: true,
-      warmupCue,
-      suggestion: `Faz o aquecimento em "+ Aquec." (${warmupCue}) e trabalha S1–S${rule.sets} a ${maxKg} kg (tenta +1 rep até ${rule.rep_max}).`
+      suggestion: `Pirâmide: mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${rule.rep_max} reps).`
     };
   }
 
-  // MODE C: Straight sets (Dynamic Double Progression)
+  // MODE C: Straight sets (same load across sets — Dynamic Double Progression)
   const targetKg = maxKg;
   const allHitTop = working.length >= rule.sets && working.every(s => (Number(s.kg) || 0) >= targetKg && Number(s.reps) >= rule.rep_max);
   const allBelowMin = working.every(s => Number(s.reps) < rule.rep_min);
@@ -897,7 +896,7 @@ export function computeDoubleProgression(lastSets, rule) {
     return {
       action: 'increase',
       nextKg: next,
-      suggestion: `Sobe para ${next} kg nas séries válidas (todas as ${rule.sets} séries bateram ${rule.rep_max} reps a ${targetKg} kg!)`
+      suggestion: `Sobe para ${fmtKg(next)} (todas as ${rule.sets} séries bateram ${rule.rep_max} reps a ${fmtKg(targetKg)}!)`
     };
   }
   if (allBelowMin && targetKg > 5) {
@@ -906,20 +905,13 @@ export function computeDoubleProgression(lastSets, rule) {
     return {
       action: 'reduce',
       nextKg: next,
-      suggestion: `Ajusta para ${next} kg para voltar confortavelmente a ${rule.rep_min}–${rule.rep_max} reps`
-    };
-  }
-  if (working.length < rule.sets) {
-    return {
-      action: 'hold_push_reps',
-      nextKg: targetKg,
-      suggestion: `Mantém ${targetKg} kg nas séries válidas e completa ${rule.sets}×${rule.rep_max} (aquece antes em "+ Aquec." se precisares).`
+      suggestion: `Ajusta para ${fmtKg(next)} para voltar confortavelmente a ${rule.rep_min}–${rule.rep_max} reps`
     };
   }
   return {
     action: 'hold_push_reps',
     nextKg: targetKg,
-    suggestion: `Mantém ${targetKg} kg nas séries válidas e tenta +1 rep em pelo menos 1 série (meta: ${rule.sets}×${rule.rep_max}).`
+    suggestion: `Mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${rule.sets}×${rule.rep_max}).`
   };
 }
 

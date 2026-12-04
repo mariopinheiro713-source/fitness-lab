@@ -14,7 +14,7 @@ import {
   mergeWeightHistory,
   analyzeBodyComposition,
   computeEliteCoach
-} from './engine.js?v=4.7';
+} from './engine.js?v=4.7.1';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
@@ -27,7 +27,7 @@ import {
   lookupOpenFoodFactsEan
 } from './api.js?v=4.7';
 
-const APP_VERSION = '4.7';
+const APP_VERSION = '4.7.1';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -1282,10 +1282,9 @@ function renderTreino() {
               </div>
 
               ${ex.scarNote ? `<div class="card-warn" style="padding:9px 11px;font-size:12.5px">🛡️ ${esc(ex.scarNote)}</div>` : ''}
-              ${ex.warmupCue && !isDoneToday && !ex.progression.rampDetected ? `<div class="warmup-guide">🔥 <strong>Aquec. sugerido:</strong> ${esc(ex.warmupCue)} <span>(usa + Aquec., não conta nas séries)</span></div>` : ''}
               ${isDoneToday ? `
                 <div class="prog-done">
-                  ✅ Exercício concluído hoje (${todayWorking.length}/${ex.sets} séries válidas)
+                  ✅ Exercício concluído hoje (${todayWorking.length}/${ex.sets} séries)
                   <div style="font-weight:500;font-size:12.5px;margin-top:3px">Próximo treino: ${esc(ex.progression.suggestion)}</div>
                 </div>
               ` : `
@@ -1299,48 +1298,28 @@ function renderTreino() {
                   <span style="text-align:center">Reps</span>
                   <span style="text-align:center">OK</span>
                 </div>
-                ${Array.from({ length: warmupCount }, (_, wIdx) => {
-                  const wLogged = todayWarmups[wIdx];
-                  const wDraftKey = `${todayStr}:${ex.id}:w${wIdx}`;
-                  const wDraft = (st.workoutDrafts || {})[wDraftKey];
-                  const refNum = Number(baseWorkKg) || 0;
-                  const sugKg = refNum >= 10 ? Math.max(2.5, Math.round((refNum * (warmupFracs[wIdx] || 0.7)) / 2.5) * 2.5) : '';
-                  const wKgVal = wLogged ? wLogged.kg : (wDraft?.kg !== undefined && wDraft.kg !== '' ? wDraft.kg : sugKg);
-                  const wRepVal = wLogged ? wLogged.reps : (wDraft?.reps !== undefined ? wDraft.reps : '');
-                  return `
-                    <div class="set-row set-warmup ${wLogged ? 'set-done' : ''}">
-                      <span class="set-num-btn tabular" title="Série de aquecimento (não conta no volume)">Aq${wIdx + 1}</span>
-                      <input class="input input-sm tabular" type="number" step="0.5" min="0" placeholder="${sugKg || 'kg'}" id="wkg-${ex.id}-${wIdx}" data-draft-key="${esc(wDraftKey)}" data-draft-field="kg" value="${wKgVal !== '' && wKgVal !== undefined ? wKgVal : ''}" />
-                      <input class="input input-sm tabular" type="number" step="1" min="1" placeholder="${warmupRepsSug[wIdx] || 6}" id="wreps-${ex.id}-${wIdx}" data-draft-key="${esc(wDraftKey)}" data-draft-field="reps" value="${wRepVal}" />
-                      <button class="set-check-btn" data-log-warmup="${idx}" data-warmup-idx="${wIdx}" type="button" title="Registar aquecimento ${wIdx + 1}">${wLogged ? '✓' : '○'}</button>
-                    </div>
-                  `;
-                }).join('')}
                 ${Array.from({ length: totalRows }, (_, sIdx) => {
                   const logged = todayWorking[sIdx];
                   const prevRef = prevWorking[sIdx] || prevWorking[prevWorking.length - 1];
                   const draftKey = `${todayStr}:${ex.id}:${sIdx}`;
                   const draft = (st.workoutDrafts || {})[draftKey];
-                  const fallbackKg = ex.progression.rampDetected ? baseWorkKg : (prevRef?.kg ?? baseWorkKg);
-                  const kgVal = logged ? logged.kg : (draft?.kg !== undefined && draft.kg !== '' ? draft.kg : (ex.bodyweight && (!fallbackKg || Number(fallbackKg) === 0) ? '' : fallbackKg));
+                  const fallbackKg = prevRef?.kg ?? (ex.progression.rampDetected ? '' : baseWorkKg);
+                  const kgVal = logged ? logged.kg : (draft?.kg !== undefined && draft.kg !== '' ? draft.kg : (ex.bodyweight && (fallbackKg === '' || fallbackKg === undefined || Number(fallbackKg) === 0) ? '' : fallbackKg));
                   const repVal = logged ? logged.reps : (draft?.reps !== undefined ? draft.reps : '');
-                  const kgPlaceholder = ex.bodyweight ? 'PC (0)' : (fallbackKg ? String(fallbackKg) : 'kg');
+                  const kgPlaceholder = ex.bodyweight ? 'PC / kg' : (fallbackKg ? String(fallbackKg) : 'kg');
                   return `
                     <div class="set-row ${logged ? 'set-done' : ''}">
                       <span class="set-num tabular">S${sIdx + 1}</span>
                       <input class="input input-sm tabular" type="number" step="0.5" min="0" placeholder="${esc(kgPlaceholder)}" id="kg-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="kg" value="${kgVal !== '' && kgVal !== undefined ? kgVal : ''}" />
                       <input class="input input-sm tabular" type="number" step="1" min="1" placeholder="${ex.rep_min}-${ex.rep_max}" id="reps-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="reps" value="${repVal}" />
-                      <button class="set-check-btn" data-log-set="${idx}" data-set-idx="${sIdx}" type="button" title="Registar série válida ${sIdx + 1}">${logged ? '✓' : '○'}</button>
+                      <button class="set-check-btn" data-log-set="${idx}" data-set-idx="${sIdx}" type="button" title="Registar série ${sIdx + 1}">${logged ? '✓' : '○'}</button>
                     </div>
                   `;
                 }).join('')}
               </div>
 
               <div class="ex-footer-bar">
-                <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  ${!ex.bodyweight ? `<button class="btn btn-outline btn-xs" data-add-warmup="${ex.id}" type="button">+ Aquec.</button>` : ''}
-                  <button class="btn btn-outline btn-xs" data-add-set="${ex.id}" type="button">+ Série</button>
-                </div>
+                <button class="btn btn-outline btn-xs" data-add-set="${ex.id}" type="button">+ Série</button>
                 ${!isDoneToday ? `<button class="btn btn-secondary btn-xs" data-quick-timer="${ex.rest_s}" type="button">⏱️ Descanso (${ex.rest_s}s)</button>` : `<span class="tag">✓ Completo</span>`}
               </div>
             </article>
