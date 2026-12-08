@@ -1,7 +1,7 @@
 /**
  * Google Apps Script Bridge (POST text/plain + redirect: follow + 25s timeout + strict URL validation)
- * + Direct optional Gemini Free Tier in-app caller (using user's own local API key if desired)
- * + Open Food Facts EAN lookup (product endpoint only)
+ * + Direct optional Gemini Free Tier in-app caller (using user's own local API key via x-goog-api-key header)
+ * + Open Food Facts EAN lookup (product endpoint only, 10s AbortController timeout)
  */
 import { kvGet, getOutbox, removeOutboxIds } from './db.js';
 
@@ -68,54 +68,63 @@ export async function postGas(action, extra = {}, timeoutMs = 25000) {
 
 /**
  * In-app direct Gemini recipe generation (runs inside Fitness Lab without leaving the app!)
- * Uses lightweight Gemini Free Tier models with structured JSON output.
+ * Returns an aiDraft payload validated deterministically by FitnessEngine.validateAiRecipe.
  */
-export async function generateRecipeWithGeminiDirect(apiKey, ingredientNames, targets) {
+export async function generateRecipeWithGeminiDirect(apiKey, pantryItems, flavorSystems, targets) {
   const key = String(apiKey || '').trim();
-  if (!key) return { ok: false, error: 'NO_LOCAL_KEY' };
+  if (!key || !navigator.onLine) return { ok: false, error: 'NO_LOCAL_KEY' };
 
   const schema = {
     type: 'object',
     properties: {
-      title: { type: 'string' },
-      tagline: { type: 'string' },
+      title_pt: { type: 'string' },
+      tagline_pt: { type: 'string' },
       prep_min: { type: 'integer' },
-      portions_summary: { type: 'string' },
-      kcal: { type: 'integer' },
-      p: { type: 'integer' },
-      c: { type: 'integer' },
-      f: { type: 'integer' },
-      ingredients_list_pt: { type: 'array', items: { type: 'string' } },
-      sauce_name: { type: 'string' },
-      sauce_ingredients_pt: { type: 'string' },
-      sauce_steps_pt: { type: 'array', items: { type: 'string' } },
-      steps_pt: { type: 'array', items: { type: 'string' } },
-      reheat_tip: { type: 'string' }
+      ingredient_ids: { type: 'array', items: { type: 'string' } },
+      flavor_id: { type: 'string' },
+      method: { type: 'string' },
+      steps_pt: { type: 'array', items: { type: 'string' } }
     },
-    required: ['title', 'tagline', 'prep_min', 'portions_summary', 'kcal', 'p', 'c', 'f', 'ingredients_list_pt', 'steps_pt']
+    required: ['title_pt', 'tagline_pt', 'prep_min', 'ingredient_ids', 'flavor_id', 'steps_pt']
   };
 
+  const ingList = (Array.isArray(pantryItems) ? pantryItems : [])
+    .slice(0, 24)
+    .map((i) => (typeof i === 'string' ? i : `${i.id}: ${String(i.name || '').split('(')[0].trim()} [${i.role || 'item'}]`))
+    .join('; ');
+  const flavList = (Array.isArray(flavorSystems) ? flavorSystems : [])
+    .slice(0, 12)
+    .map((f) => `${f.id}: ${f.name}`)
+    .join('; ');
+
   const prompt = [
-    `Cria 1 receita apetitosa e detalhada em Português de Portugal (estilo influencer fitness / comida real, que NÃO pareça dieta!) usando alguns destes ingredientes: ${ingredientNames.join(', ')}.`,
-    `Regras obrigatórias: ZERO leite líquido (podes usar queijo creme light, mozzarella light, Skyr ou iogurte grego ligeiro); pesos COZINHADOS no resumo; cerca de ${targets.targetKcal || 540} kcal e ≥${targets.targetProt || 40} g de proteína por dose; inclui 5-6 passos detalhados e como fazer o molho passo a passo.`
+    `Cria 1 receita apetitosa em Português de Portugal (comida real, NÃO pareça dieta!) usando APENAS IDs exatos da despensa fornecida.`,
+    `Despensa disponível (escolhe exatamente 1 proteína [protein] + 1 hidrato [carb] e opcionalmente 1-2 extras): ${ingList}.`,
+    `Molhos compatíveis (escolhe 1 flavor_id exato): ${flavList}.`,
+    `Alvo por dose: ~${targets?.targetKcal || 540} kcal e >=${targets?.targetProt || 40} g proteína (os pesos exatos e macros serão calculados determinísticamente pelo motor).`,
+    `Regras obrigatórias: ZERO leite líquido; 4-6 passos práticos e detalhados em steps_pt; method deve ser um de: airfryer, pan, oven, boiled, stew, ready.`
   ].join(' ');
 
-  const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
   for (const modelId of models) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 22000);
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(key)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
       const body = {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           responseMimeType: 'application/json',
-          responseJsonSchema: schema
+          responseSchema: schema,
+          temperature: 0.65
         }
       };
       const resp = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key
+        },
         signal: ctrl.signal,
         body: JSON.stringify(body)
       });
@@ -136,7 +145,8 @@ export async function generateRecipeWithGeminiDirect(apiKey, ingredientNames, ta
 }
 
 export async function generateLiveCoachWithGeminiDirect(apiKey, snapshot) {
-  if (!apiKey || !navigator.onLine) return { ok: false, error: 'NO_LOCAL_KEY' };
+  const key = String(apiKey || '').trim();
+  if (!key || !navigator.onLine) return { ok: false, error: 'NO_LOCAL_KEY' };
   const schema = {
     type: 'object',
     properties: {
@@ -158,10 +168,13 @@ export async function generateLiveCoachWithGeminiDirect(apiKey, snapshot) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 16000);
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
       const resp = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key
+        },
         signal: ctrl.signal,
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -210,33 +223,44 @@ export async function requestBackgroundSync() {
   }
 }
 
-export async function lookupOpenFoodFactsEan(ean) {
+export async function lookupOpenFoodFactsEan(ean, timeoutMs = 10000) {
   const clean = String(ean || '').replace(/[^0-9]/g, '');
   if (clean.length < 8) return { ok: false, error: 'Código de barras inválido (mínimo 8 dígitos).' };
 
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json?fields=product_name,brands,nutriments`;
-  const resp = await fetch(url);
-  if (!resp.ok) return { ok: false, error: `Open Food Facts devolveu HTTP ${resp.status}.` };
-  const data = await resp.json();
-  if (data.status !== 1 || !data.product) return { ok: false, error: 'Produto não encontrado no Open Food Facts.' };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { signal: ctrl.signal });
+    if (!resp.ok) return { ok: false, error: `Open Food Facts devolveu HTTP ${resp.status}.` };
+    const data = await resp.json();
+    if (data.status !== 1 || !data.product) return { ok: false, error: 'Produto não encontrado no Open Food Facts.' };
 
-  const n = data.product.nutriments || {};
-  const kcal = Math.round(Number(n['energy-kcal_100g']) || 0);
-  const p = Number((Number(n['proteins_100g']) || 0).toFixed(1));
-  const c = Number((Number(n['carbohydrates_100g']) || 0).toFixed(1));
-  const f = Number((Number(n['fat_100g']) || 0).toFixed(1));
-  const calc = p * 4 + c * 4 + f * 9;
-  const macroWarning = kcal > 40 && Math.abs(kcal - calc) / kcal > 0.18
-    ? 'Aviso: os macros comunitários deste EAN divergem das kcal — confirma no rótulo físico!'
-    : null;
+    const n = data.product.nutriments || {};
+    const kcal = Math.round(Number(n['energy-kcal_100g']) || 0);
+    const p = Number((Number(n['proteins_100g']) || 0).toFixed(1));
+    const c = Number((Number(n['carbohydrates_100g']) || 0).toFixed(1));
+    const f = Number((Number(n['fat_100g']) || 0).toFixed(1));
+    const calc = p * 4 + c * 4 + f * 9;
+    const macroWarning = kcal > 40 && Math.abs(kcal - calc) / kcal > 0.18
+      ? 'Aviso: os macros comunitários deste EAN divergem das kcal — confirma no rótulo físico!'
+      : null;
 
-  return {
-    ok: true,
-    product: {
-      ean: clean,
-      name: `${data.product.product_name || 'Produto'} ${data.product.brands ? `(${data.product.brands})` : ''}`.trim(),
-      kcal, p, c, f,
-      macroWarning
+    return {
+      ok: true,
+      product: {
+        ean: clean,
+        name: `${data.product.product_name || 'Produto'} ${data.product.brands ? `(${data.product.brands})` : ''}`.trim(),
+        kcal, p, c, f,
+        macroWarning
+      }
+    };
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      return { ok: false, error: 'Tempo limite esgotado (10s) ao consultar Open Food Facts.' };
     }
-  };
+    return { ok: false, error: 'Sem ligação à internet para consultar código EAN.' };
+  } finally {
+    clearTimeout(timer);
+  }
 }

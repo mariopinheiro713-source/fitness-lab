@@ -1,6 +1,6 @@
 {
-  "version": "4.0",
-  "citation": "150 receitas reais de alta proteína (culinária portuguesa + criadores fitness internacionais) — 100% sem leite líquido, macros calibrados por INSA PortFIR v7.1, molhos separados e extras opcionais dinâmicos.",
+  "version": "4.9",
+  "citation": "170 receitas reais de alta proteína (culinária portuguesa + criadores fitness internacionais) — 100% sem leite líquido, pesos cozinhados explícitos, macros calibrados por INSA PortFIR v7.1, molhos separados e extras opcionais dinâmicos.",
   "recipes": [
     {
       "id": "REC_01",
@@ -1054,7 +1054,7 @@
     {
       "id": "REC_21",
       "title": "Panquecas Fofas de Aveia, Banana & Whey (Sem Leite)",
-      "tagline": "Pequeno-almoço ou lanche de fim de semana — feitas em água natural, 36 g de proteína",
+      "tagline": "Pequeno-almoço ou lanche de fim de semana — feitas em água natural, 34 g de proteína",
       "category": "pequeno_almoco",
       "style_tag": "Pequeno-Almoço Fit",
       "image": "assets/recipes/panquecas.jpg",
@@ -1070,9 +1070,9 @@
       "compatible_flavor_ids": [],
       "portions_summary": "3–4 panquecas médias (40 g aveia · 1 banana · 25 g whey · 1 ovo)",
       "macros": {
-        "kcal": 430,
-        "p": 36,
-        "c": 52,
+        "kcal": 425,
+        "p": 34,
+        "c": 51,
         "f": 9
       },
       "ingredients_list_pt": [
@@ -1092,10 +1092,10 @@
       "optional_extras": [
         {
           "id": "ext_REC_21_whey",
-          "label": "Proteína Whey (+15 g)",
-          "kcal": 56,
-          "p": 12,
-          "c": 1,
+          "label": "Proteína Whey (+25 g)",
+          "kcal": 94,
+          "p": 20,
+          "c": 2,
           "f": 1,
           "default_on": true
         },
@@ -2658,10 +2658,10 @@
       "optional_extras": [
         {
           "id": "ext_REC_50_whey",
-          "label": "Proteína Whey (+15 g)",
-          "kcal": 56,
-          "p": 12,
-          "c": 1,
+          "label": "Proteína Whey (+25 g)",
+          "kcal": 94,
+          "p": 20,
+          "c": 2,
           "f": 1,
           "default_on": true
         },
@@ -2720,9 +2720,9 @@
       "optional_extras": [
         {
           "id": "ext_REC_51_whey",
-          "label": "Proteína Whey (+15 g)",
-          "kcal": 56,
-          "p": 12,
+          "label": "Proteína Whey (+20 g)",
+          "kcal": 75,
+          "p": 16,
           "c": 1,
           "f": 1,
           "default_on": true
@@ -2781,10 +2781,10 @@
       "optional_extras": [
         {
           "id": "ext_REC_52_whey",
-          "label": "Proteína Whey (+15 g)",
-          "kcal": 56,
-          "p": 12,
-          "c": 1,
+          "label": "Proteína Whey (+25 g)",
+          "kcal": 94,
+          "p": 20,
+          "c": 2,
           "f": 1,
           "default_on": true
         },
@@ -2957,10 +2957,10 @@
       "optional_extras": [
         {
           "id": "ext_REC_55_whey",
-          "label": "Proteína Whey (+15 g)",
-          "kcal": 56,
-          "p": 12,
-          "c": 1,
+          "label": "Proteína Whey (+25 g)",
+          "kcal": 94,
+          "p": 20,
+          "c": 2,
           "f": 1,
           "default_on": true
         },
@@ -3077,10 +3077,10 @@
       "optional_extras": [
         {
           "id": "ext_REC_57_whey",
-          "label": "Proteína Whey (+15 g)",
-          "kcal": 56,
-          "p": 12,
-          "c": 1,
+          "label": "Proteína Whey (+25 g)",
+          "kcal": 94,
+          "p": 20,
+          "c": 2,
           "f": 1,
           "default_on": true
         },
@@ -3137,9 +3137,9 @@
       "optional_extras": [
         {
           "id": "ext_REC_58_whey",
-          "label": "Proteína Whey (+15 g)",
-          "kcal": 56,
-          "p": 12,
+          "label": "Proteína Whey (+20 g)",
+          "kcal": 75,
+          "p": 16,
           "c": 1,
           "f": 1,
           "default_on": true
@@ -3199,11 +3199,11 @@
       "optional_extras": [
         {
           "id": "ext_REC_59_whey",
-          "label": "Proteína Whey (+15 g)",
-          "kcal": 56,
-          "p": 12,
+          "label": "Proteína Whey (+10 g)",
+          "kcal": 38,
+          "p": 8,
           "c": 1,
-          "f": 1,
+          "f": 0,
           "default_on": true
         },
         {
@@ -4999,7 +4999,7 @@
     {
       "id": "REC_89",
       "title": "Wrap Crunchwrap Supreme Proteico de Carne Picada (Estilo Taco Bell Fit)",
-      "tagline": "O hit viral de Zach Coen & Jalalsamfit: crocante por fora, camada estaladiça no meio e 57 g de proteína",
+      "tagline": "O hit viral de Zach Coen & Jalalsamfit: crocante por fora, camada estaladiça no meio e 56 g de proteína",
       "category": "jantar_almoco",
       "style_tag": "Viral Fitness",
       "image": "assets/recipes/wrap.jpg",
@@ -5020,10 +5020,10 @@
       ],
       "portions_summary": "120 g carne picada temperada (≈160 g cru) · 1 wrap proteico (65 g) + disco crocante (25 g) · 40 g queijos",
       "macros": {
-        "kcal": 618,
-        "p": 57,
+        "kcal": 605,
+        "p": 56,
         "c": 45,
-        "f": 20
+        "f": 21
       },
       "ingredients_list_pt": [
         "160 g carne picada de bovino magra (~5% MG)",
@@ -8776,6 +8776,1168 @@
         "Polvilha os 5 g de cacau magro por cima com um coador pequeno e decora com hortelã fresca."
       ],
       "reheat_tip": "Sobremesa perfeita para fechar o dia em défice calórico sem peso no estômago — pronta em 4 minutos sem qualquer confeção."
+    },
+    {
+      "id": "REC_151",
+      "title": "Bacalhau com Broa Fit na Air Fryer & Batata a Murro",
+      "tagline": "Clássico português de tasca com crosta estaladiça de broa e alho — 47 g de proteína sem piscina de azeite",
+      "category": "jantar_almoco",
+      "style_tag": "Clássico PT Air Fryer",
+      "image": "assets/recipes/peixe.jpg",
+      "prep_min": 18,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_BACALHAU_DESFIADO",
+        "ING_PAO_CENTEIO",
+        "ING_BATATA_AIRFRYER",
+        "ING_AZEITE_SPRAY"
+      ],
+      "default_flavor_id": "FLV_VINHA_ALHOS",
+      "compatible_flavor_ids": [
+        "FLV_VINHA_ALHOS",
+        "FLV_PIRIPIRI_FRIGIDEIRA"
+      ],
+      "portions_summary": "165 g bacalhau cozinhado (≈210 g demolhado) · 180 g batata a murro (≈220 g crua) · 40 g crosta de broa",
+      "macros": {
+        "kcal": 495,
+        "p": 47,
+        "c": 61,
+        "f": 6
+      },
+      "ingredients_list_pt": [
+        "210 g lombo ou lascas de bacalhau demolhado (fica ~165 g cozinhado; Continente / Pingo Doce / Mercadona)",
+        "220 g batatinhas novas pequenas com pele bem lavadas (fica ~180 g assadas a murro)",
+        "40 g broa de milho ou pão de centeio esfarelado grosseiramente (para a crosta crocante)",
+        "½ cebola em meias-luas finas, 2 dentes de alho picados, coentros/salsa frescos picados, folha de louro, sal, pimenta e 3 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Lava as batatinhas, faz 2 golpes pequenos em cada uma, polvilha com sal fino e leva à Air Fryer a 200 °C durante 12 minutos (ou 5 min no micro-ondas em taça tapada + 6 min na Air Fryer para poupar tempo).",
+        "Mistura a broa esfarelada com o alho picado, os coentros, a pimenta e 2 sprays de azeite até ficar uma farofa húmida e aromática.",
+        "Seca bem o bacalhau com papel de cozinha, coloca-o numa folha de papel vegetal sobre a cebola em meias-luas, rega com o tempero Vinha d'Alhos e cobre o topo com a crosta de broa pressionando ligeiramente.",
+        "Dá um ligeiro murro nas batatas cozidas e coloca o bacalhau ao lado na Air Fryer a 190 °C por mais 8–9 minutos até o peixe lascar facilmente e a crosta de broa ficar bem dourada.",
+        "Serve com um toque de limão ou salsa fresca (dobra as quantidades para garantir marmita de luxo amanhã)."
+      ],
+      "reheat_tip": "Na marmita: 3 min na Air Fryer a 175 °C ou 90 s no micro-ondas com 1 c. sopa de água no canto do tupperware.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_151_azeite",
+          "label": "1 c. chá Azeite Virgem Extra em fio (+5 g)",
+          "kcal": 45,
+          "p": 0,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        },
+        {
+          "id": "ext_REC_151_ovo",
+          "label": "1 Ovo Cozido (+55 g)",
+          "kcal": 79,
+          "p": 7,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_152",
+      "title": "Camarão Crocante Alho & Piri-Piri na Air Fryer com Arroz Primavera",
+      "tagline": "Jantar + marmita pronto em 12 minutos: camarão suculento na Air Fryer + Arroz Primavera, 50 g de proteína",
+      "category": "jantar_almoco",
+      "style_tag": "Express 12 min",
+      "image": "assets/recipes/peixe.jpg",
+      "prep_min": 12,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_CAMARAO",
+        "ING_ARROZ_PRIMAVERA",
+        "ING_AZEITE_SPRAY"
+      ],
+      "default_flavor_id": "FLV_PIRIPIRI_FRIGIDEIRA",
+      "compatible_flavor_ids": [
+        "FLV_PIRIPIRI_FRIGIDEIRA",
+        "FLV_TERIYAKI_TUGA",
+        "FLV_CREMOSO_TOMATE_QUEIJO"
+      ],
+      "portions_summary": "165 g camarão cozinhado (≈210 g descascado cru) · 260 g Arroz Primavera cozinhado",
+      "macros": {
+        "kcal": 455,
+        "p": 50,
+        "c": 46,
+        "f": 7
+      },
+      "ingredients_list_pt": [
+        "210 g miolo de camarão grande descongelado e bem seco (fica ~165 g cozinhado; Lidl / Mercadona / Continente)",
+        "260 g Arroz Primavera congelado (Iglo ou marca supermercado — fica ~260 g cozinhado em 4 min no micro-ondas)",
+        "2 dentes de alho picados (ou 1 c. chá alho em pó), sumo de ½ limão, piri-piri q.b., pimentão fumado, coentros picados, sal e 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Seca muito bem o miolo de camarão com papel de cozinha (segredo para não cozer em água) e envolve numa taça com o alho, o pimentão fumado, o piri-piri, o sal e 2 sprays de azeite.",
+        "Pré-aquece a Air Fryer a 200 °C (2 min) e cozinha o camarão numa camada única durante 6–7 minutos (agitando a meio) até ficar rosado e ligeiramente tostado nas pontas.",
+        "Enquanto o camarão assa, aquece os 260 g de Arroz Primavera no micro-ondas (4–5 minutos) ou salteia 3 min na frigideira.",
+        "Rega o camarão acabado de sair com o molho Piri-Piri & Limão (ou Teriyaki) e coentros frescos picados, e serve diretamente sobre o Arroz Primavera."
+      ],
+      "reheat_tip": "Para a marmita de amanhã: aquece no micro-ondas a 65% de potência (90 s) para o camarão continuar tenro e não ficar borrachento.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_152_azeite",
+          "label": "1 c. chá Azeite Virgem Extra (+5 g)",
+          "kcal": 45,
+          "p": 0,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        },
+        {
+          "id": "ext_REC_152_ovo",
+          "label": "1 Ovo Cozido picado no arroz (+55 g)",
+          "kcal": 79,
+          "p": 7,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_153",
+      "title": "Caldeirada Rápida à Portuguesa de Pescada, Lulas & Mexilhão",
+      "tagline": "Tacho único marinheiro estilo Matosinhos — caldo aromático super húmido, 49 g de proteína e só 480 kcal",
+      "category": "jantar_almoco",
+      "style_tag": "Tacho Português",
+      "image": "assets/recipes/ramen_estufado.jpg",
+      "prep_min": 20,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_PESCADA_LOMBOS",
+        "ING_LULAS",
+        "ING_MEXILHAO",
+        "ING_BATATA_AIRFRYER",
+        "ING_TOMATE_TRITURADO"
+      ],
+      "default_flavor_id": "FLV_TOMATADA_OREGAOS",
+      "compatible_flavor_ids": [
+        "FLV_TOMATADA_OREGAOS",
+        "FLV_VINHA_ALHOS",
+        "FLV_PIRIPIRI_FRIGIDEIRA"
+      ],
+      "portions_summary": "185 g peixe e marisco cozinhados (≈120 g pescada + 80 g lulas + 70 g mexilhão) · 200 g batata cozida (≈240 g crua)",
+      "macros": {
+        "kcal": 480,
+        "p": 49,
+        "c": 55,
+        "f": 6
+      },
+      "ingredients_list_pt": [
+        "120 g lombos de pescada descongelados em cubos grandes (fica ~95 g cozinhada)",
+        "80 g argolas de lulas limpas + 70 g miolo de mexilhão cozido congelado (fica ~90 g cozinhados no total; Lidl / Continente / Pingo Doce)",
+        "240 g batata cortada em rodelas de 0,5 cm (fica ~200 g cozida no caldo)",
+        "½ cebola em rodelas finas, ½ pimento vermelho/verde em tiras, 2 dentes de alho, 1 folha de louro, 80 g polpa de tomate natural, 50 ml vinho branco, 150 ml água quente, coentros, sal, pimenta e 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Num tacho largo, dispõe em camadas a cebola, o alho laminado, o pimento, o louro e as rodelas de batata; tempera com sal, pimenta, pimentão doce e 2 sprays de azeite.",
+        "Junta a polpa de tomate, o vinho branco e os 150 ml de água quente; tapa o tacho e deixa cozinhar em lume médio durante 10 minutos até as batatas ficarem quase macias.",
+        "Coloca os cubos de pescada, as argolas de lulas e o miolo de mexilhão por cima das batatas (sem mexer com colher para não desfazer o peixe — abana apenas o tacho pelas asas).",
+        "Tapa e cozinha mais 7–8 minutos em lume brando até o peixe lascar e as lulas ficarem tenras.",
+        "Polvilha generosamente com coentros frescos picados e serve com o caldo — na marmita de amanhã fica ainda mais saborosa!"
+      ],
+      "reheat_tip": "Prato ideal para marmita: o caldo protege o peixe e as lulas no micro-ondas (2 min a 70% de potência com tampa entreaberta).",
+      "optional_extras": [
+        {
+          "id": "ext_REC_153_azeite",
+          "label": "1 c. chá Azeite Virgem Extra (+5 g)",
+          "kcal": 45,
+          "p": 0,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        },
+        {
+          "id": "ext_REC_153_pao",
+          "label": "Fatia de Pão de Mistura para o molho (+35 g)",
+          "kcal": 93,
+          "p": 3,
+          "c": 18,
+          "f": 1,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_154",
+      "title": "Salada Fria de Polvo à Portuguesa com Grão-de-Bico, Ovo & Batata",
+      "tagline": "Marmita fria pronta em 10 min sem fila no micro-ondas — polvo cozido, grão, batata e 46 g de proteína",
+      "category": "jantar_almoco",
+      "style_tag": "Marmita Fria 10 min",
+      "image": "assets/recipes/bowl_salgado.jpg",
+      "prep_min": 10,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_POLVO",
+        "ING_GRAO_BICO",
+        "ING_BATATA_AIRFRYER",
+        "ING_OVOS_INTEIROS",
+        "ING_AZEITE_SPRAY"
+      ],
+      "default_flavor_id": "FLV_VINHA_ALHOS",
+      "compatible_flavor_ids": [
+        "FLV_VINHA_ALHOS",
+        "FLV_PIRIPIRI_FRIGIDEIRA"
+      ],
+      "portions_summary": "160 g polvo cozido · 120 g grão-de-bico cozido · 140 g batata cozida · 1 ovo cozido",
+      "macros": {
+        "kcal": 500,
+        "p": 46,
+        "c": 53,
+        "f": 11
+      },
+      "ingredients_list_pt": [
+        "160 g tentáculos de polvo já cozido em rodelas (Mercadona / Continente / Lidl — pronto a usar)",
+        "120 g grão-de-bico cozido de frasco bem lavado e escorrido",
+        "140 g batata cozida em cubos (podes usar batata já cozida em frasco/vácuo ou cozer 6 min no micro-ondas)",
+        "1 ovo cozido (55 g) cortado em quartos",
+        "¼ cebola roxa picada bem fina, ¼ pimento vermelho em cubinhos, salsa/coentros frescos, 1 c. sopa vinagre de vinho branco, alho em pó, sal, pimenta e 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Corta o polvo já cozido em rodelas de 1 cm e coloca numa taça grande.",
+        "Escorre e passa por água fria os 120 g de grão-de-bico cozido; junta ao polvo juntamente com os 140 g de batata cozida fria em cubos.",
+        "Adiciona a cebola roxa picada fina, o pimento em cubinhos e bastante salsa ou coentros frescos.",
+        "Prepara o vinagrete expresso misturando vinagre de vinho branco, sumo de limão, alho em pó, sal, pimenta e 2 sprays de azeite; envolve tudo muito bem e dispõe o ovo cozido em quartos por cima.",
+        "Guarda no frigorífico — aguenta 2 dias perfeitamente e come-se fresca diretamente da marmita no trabalho!"
+      ],
+      "reheat_tip": "Consome FRIA diretamente do frigorífico — zero micro-ondas e ainda mais apurada no dia seguinte.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_154_azeite",
+          "label": "1 c. chá Azeite Virgem Extra (+5 g)",
+          "kcal": 45,
+          "p": 0,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        },
+        {
+          "id": "ext_REC_154_ovo",
+          "label": "1 Ovo Cozido extra (+55 g)",
+          "kcal": 79,
+          "p": 7,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_155",
+      "title": "Jardineira de Coelho à Portuguesa com Ervilhas, Cenoura & Arroz Solto",
+      "tagline": "Conforto caseiro português de tacho — carne de coelho tenra, legumes doces e 50 g de proteína",
+      "category": "jantar_almoco",
+      "style_tag": "Clássico PT Tacho",
+      "image": "assets/recipes/ramen_estufado.jpg",
+      "prep_min": 25,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_COELHO",
+        "ING_ARROZ_VAPORIZADO",
+        "ING_TOMATE_TRITURADO",
+        "ING_AZEITE_SPRAY"
+      ],
+      "default_flavor_id": "FLV_VINHA_ALHOS",
+      "compatible_flavor_ids": [
+        "FLV_VINHA_ALHOS",
+        "FLV_TOMATADA_OREGAOS"
+      ],
+      "portions_summary": "150 g coelho estufado sem osso (≈200 g carne limpa crua) · 180 g arroz cozido (≈65 g seco) · 120 g ervilhas & cenoura",
+      "macros": {
+        "kcal": 565,
+        "p": 50,
+        "c": 68,
+        "f": 10
+      },
+      "ingredients_list_pt": [
+        "200 g carne de coelho limpa em pedaços (lombos/perna desossada — fica ~150 g cozinhada; Continente / Pingo Doce)",
+        "65 g arroz vaporizado ou agulha seco (fica ~180 g cozido solto)",
+        "60 g ervilhas congeladas + 60 g cenoura em rodelas finas",
+        "40 g polpa de tomate natural s/ açúcar, ½ cebola picada, 2 dentes de alho, 1 folha de louro, 40 ml vinho branco, 150 ml água quente, salsa, sal, pimenta e 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Tempera o coelho com alho, colorau, sal, pimenta e metade do vinho branco (marinada Vinha d'Alhos rápida de 5 min).",
+        "Num tacho quente com 2 sprays de azeite, sela o coelho 4 minutos até ganhar cor dourada; junta a cebola, o alho e a folha de louro e refoga 2 minutos.",
+        "Adiciona a polpa de tomate, o resto do vinho branco, a cenoura em rodelas e os 150 ml de água quente; tapa e estufa em lume médio-baixo durante 14 minutos.",
+        "Junta as 60 g de ervilhas congeladas e cozinha mais 4–5 minutos sem tampa para apurar um molho rico e brilhante.",
+        "Enquanto estufa, coze os 65 g de arroz vaporizado em água com sal (fica ~180 g solto) e serve tudo junto com salsa fresca picada."
+      ],
+      "reheat_tip": "Excelente para fazer 2× de uma vez: o molho da jardineira mantém o coelho suculento no micro-ondas do trabalho (2 min a 70%).",
+      "optional_extras": [
+        {
+          "id": "ext_REC_155_azeite",
+          "label": "1 c. chá Azeite Virgem Extra (+5 g)",
+          "kcal": 45,
+          "p": 0,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_156",
+      "title": "Arroz de Pato Real à Portuguesa (Peito de Pato Magro Sem Pele)",
+      "tagline": "O verdadeiro arroz de pato com peito de pato magro sem pele — tostado por cima e 47 g de proteína",
+      "category": "jantar_almoco",
+      "style_tag": "Clássico PT Fit",
+      "image": "assets/recipes/frango_arroz.jpg",
+      "prep_min": 24,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_PATO",
+        "ING_ARROZ_VAPORIZADO",
+        "ING_FIAMBRE_FRANGO",
+        "ING_AZEITE_SPRAY"
+      ],
+      "default_flavor_id": "FLV_VINHA_ALHOS",
+      "compatible_flavor_ids": [
+        "FLV_VINHA_ALHOS",
+        "FLV_PIRIPIRI_FRIGIDEIRA"
+      ],
+      "portions_summary": "140 g peito de pato sem pele cozinhado (≈180 g cru) · 180 g arroz cozido (≈65 g seco) · 35 g fiambre fumado",
+      "macros": {
+        "kcal": 535,
+        "p": 47,
+        "c": 56,
+        "f": 13
+      },
+      "ingredients_list_pt": [
+        "180 g peito de pato (magret) sem pele cortado em tiras/cubos (fica ~140 g cozinhado; Lidl / Continente / Mercadona)",
+        "65 g arroz vaporizado ou agulha seco (fica ~180 g cozido solto)",
+        "35 g fiambre de frango/peru fumado em rodelas (tosta no topo estilo chouriço magro)",
+        "½ cebola picada, 2 dentes de alho, 1 folha de louro, 1 c. chá pimentão fumado, sumo de ½ laranja (ou 2 c. sopa vinho branco), 180 ml água quente, sal, pimenta e 1 spray de azeite"
+      ],
+      "steps_pt": [
+        "Retira completamente a pele do peito de pato, corta em cubos pequenos e tempera com alho, pimentão fumado, louro, sal e pimenta.",
+        "Sela o pato numa frigideira larga ou tacho durante 5 minutos até dourar bem; junta a cebola picada e o sumo de ½ laranja (dá o aroma autêntico de pato assado!) e deixa reduzir 2 min.",
+        "Adiciona os 65 g de arroz seco, envolve 1 minuto no molho e junta os 180 ml de água quente; tapa e cozinha 11–12 minutos até o arroz absorver o caldo.",
+        "Transfere para uma travessa pequena própria para Air Fryer (ou forno), dispõe as rodelas de fiambre fumado no topo e tosta a 200 °C durante 4–5 minutos até a superfície ficar ligeiramente crocante.",
+        "Divide ao meio se fizeres 2× — na marmita mantém o sabor intenso do arroz de pato caseiro!"
+      ],
+      "reheat_tip": "Aquece na marmita com 1 c. sopa de água por cima durante 90 s no micro-ondas a 70% de potência.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_156_salada",
+          "label": "Salada verde c/ tomate cherry (+100 g)",
+          "kcal": 20,
+          "p": 1,
+          "c": 4,
+          "f": 0,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_157",
+      "title": "Salada Fria de Massa Mediterrânica com Tiras de Frango 99% Mercadona",
+      "tagline": "Marmita fria de verão/trabalho em 12 min — zero micro-ondas, tiras prontas Hacendado e 53 g de proteína",
+      "category": "jantar_almoco",
+      "style_tag": "Marmita Fria 12 min",
+      "image": "assets/recipes/pasta.jpg",
+      "prep_min": 12,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_TIRAS_FRANGO_MERCADONA",
+        "ING_MASSA",
+        "ING_MOZZARELLA_LIGHT",
+        "ING_GREGO_LIGEIRO"
+      ],
+      "default_flavor_id": "FLV_CREME_ALHO_LIMAO",
+      "compatible_flavor_ids": [
+        "FLV_CREME_ALHO_LIMAO",
+        "FLV_MOSTARDA_MEL_ZERO",
+        "FLV_BIG_MAC_FIT"
+      ],
+      "portions_summary": "140 g tiras de frango 99% prontas · 165 g massa espirais cozida (≈70 g seca) · 30 g mozzarella light",
+      "macros": {
+        "kcal": 510,
+        "p": 53,
+        "c": 59,
+        "f": 6
+      },
+      "ingredients_list_pt": [
+        "140 g Tiras de Frango 99% ao Natural já assadas (Hacendado Mercadona — prontas a comer frias ou quentes)",
+        "70 g massa espirais ou fusilli seca (fica ~165 g cozida al dente)",
+        "30 g Queijo Mozzarella Light em cubinhos ou bolinhas escorridas",
+        "80 g tomate cherry cortado ao meio + pepino em cubos + orégãos secos, sal, pimenta e sumo de limão"
+      ],
+      "steps_pt": [
+        "Coze os 70 g de massa espirais em água a ferver com sal (8–9 min). Escorre e passa imediatamente por água fria para arrefecer e ficar bem solta.",
+        "Prepara o molho frio de Alho & Ervas (ou Mostarda & Mel) numa taça pequena seguindo os passos do molho escolhido.",
+        "Junta na taça ou diretamente na marmita a massa fria, os 140 g de Tiras de Frango 99% Mercadona, os 30 g de mozzarella light, o tomate cherry e o pepino.",
+        "Envolve metade do molho (guarda a outra metade num potinho se levares para o dia seguinte) e polvilha com orégãos secos."
+      ],
+      "reheat_tip": "Marmita 100% fria — mistura o molho na hora de almoçar para a massa ficar super cremosa sem precisar de micro-ondas!",
+      "optional_extras": [
+        {
+          "id": "ext_REC_157_azeite",
+          "label": "1 c. chá Azeite Virgem Extra (+5 g)",
+          "kcal": 45,
+          "p": 0,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        },
+        {
+          "id": "ext_REC_157_ovo",
+          "label": "1 Ovo Cozido em quartos (+55 g)",
+          "kcal": 79,
+          "p": 7,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_158",
+      "title": "Linguado Dourado de Limão & Alho com Puré Cremoso de Batata-Doce",
+      "tagline": "Peixe leve em 15 minutos + puré aveludado de batata-doce sem manteiga nem natas — 49 g de proteína",
+      "category": "jantar_almoco",
+      "style_tag": "Peixe Rápido 15 min",
+      "image": "assets/recipes/peixe.jpg",
+      "prep_min": 15,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_LINGUADO",
+        "ING_BATATA_DOCE",
+        "ING_QUEIJO_CREME_LIGHT",
+        "ING_AZEITE_SPRAY"
+      ],
+      "default_flavor_id": "FLV_PIRIPIRI_FRIGIDEIRA",
+      "compatible_flavor_ids": [
+        "FLV_PIRIPIRI_FRIGIDEIRA",
+        "FLV_MOSTARDA_MEL_ZERO",
+        "FLV_VINHA_ALHOS"
+      ],
+      "portions_summary": "175 g linguado dourado (≈215 g filetes crus) · 210 g puré de batata-doce (≈250 g crua)",
+      "macros": {
+        "kcal": 460,
+        "p": 49,
+        "c": 53,
+        "f": 6
+      },
+      "ingredients_list_pt": [
+        "215 g filetes de linguado limpos (fica ~175 g cozinhado; Continente / Pingo Doce / Mercadona)",
+        "250 g batata-doce descascada em cubos pequenos (fica ~210 g cozida em puré)",
+        "20 g Queijo Creme Light (tipo Philadelphia Light — dá a cremosidade ao puré sem natas nem manteiga)",
+        "Sumo de ½ limão, 1 dente de alho em pó, salsa picada, noz-moscada, sal, pimenta preta e 2 sprays de azeite"
+      ],
+      "steps_pt": [
+        "Coze os 250 g de cubos de batata-doce em água a ferver com sal durante 10–11 minutos (ou 6 min no micro-ondas em taça tapada com 3 c. sopa de água) até ficarem macios.",
+        "Escorre a batata-doce reservando 3 c. sopa da água quente; esmaga com um garfo ou varinha mágica juntando os 20 g de queijo creme light, a água reservada, sal e uma pitada de noz-moscada até ficar um puré laranja super aveludado.",
+        "Seca bem os filetes de linguado com papel de cozinha, tempera com sal, pimenta e alho em pó e grelha numa frigideira antiaderente quente com 2 sprays de azeite (2,5–3 min de cada lado).",
+        "Rega o peixe nos últimos 30 segundos com o molho Piri-Piri & Limão (ou Mostarda & Mel) e serve ao lado do puré cremoso com salsa fresca."
+      ],
+      "reheat_tip": "Na marmita: o puré de batata-doce aquece em 90 s no micro-ondas a 65% de potência sem secar o linguado.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_158_azeite",
+          "label": "1 c. chá Azeite Virgem Extra (+5 g)",
+          "kcal": 45,
+          "p": 0,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        },
+        {
+          "id": "ext_REC_158_legumes",
+          "label": "Brócolos ou feijão-verde cozido (+120 g)",
+          "kcal": 40,
+          "p": 3,
+          "c": 7,
+          "f": 0,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_159",
+      "title": "Tosta Salgada de Queijo Cottage, Ovo Cozido & Fiambre de Peru",
+      "tagline": "Pequeno-almoço salgado português em 7 minutos — pão de mistura estaladiço e 37 g de proteína",
+      "category": "pequeno_almoco",
+      "style_tag": "Salgado 7 min",
+      "image": "assets/recipes/tosta.jpg",
+      "prep_min": 7,
+      "batch_2x_safe": false,
+      "ingredient_ids": [
+        "ING_PAO_MISTURA",
+        "ING_QUEIJO_COTTAGE",
+        "ING_OVOS_INTEIROS",
+        "ING_FIAMBRE_PERU"
+      ],
+      "default_flavor_id": null,
+      "compatible_flavor_ids": [],
+      "portions_summary": "1 pão de mistura (70 g) · 100 g queijo cottage · 1 ovo cozido · 60 g fiambre de peru",
+      "macros": {
+        "kcal": 420,
+        "p": 37,
+        "c": 40,
+        "f": 12
+      },
+      "ingredients_list_pt": [
+        "1 pão de mistura ou papo-seco (70 g) aberto ao meio e bem torrado",
+        "100 g Queijo Cottage (Lidl / Mercadona / Continente) bem escorrido",
+        "60 g fiambre de peru ou perna extra (~3–4 fatias)",
+        "1 ovo cozido (55 g) cortado às rodelas (dica: coze 4 ovos ao domingo para ter prontos)",
+        "Orégãos secos, pimenta preta moída na hora e 3 rodelas de tomate fresco (opcional)"
+      ],
+      "steps_pt": [
+        "Abre o pão de mistura ao meio e coloca na torradeira (ou Air Fryer 3 min a 190 °C) até ficar dourado e estaladiço.",
+        "Espalha os 100 g de queijo cottage generosamente sobre as duas metades quentes do pão.",
+        "Dispõe as fatias de fiambre de peru dobradas e as rodelas de ovo cozido por cima.",
+        "Finaliza com orégãos, pimenta preta moída na hora e tomate fresco se gostares — pronto em menos de 7 minutos!"
+      ],
+      "reheat_tip": "Podes montar como sandes fechada em papel vegetal e comer no trabalho com um café.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_159_clara",
+          "label": "1 Ovo Cozido extra (+55 g)",
+          "kcal": 79,
+          "p": 7,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        },
+        {
+          "id": "ext_REC_159_fruta",
+          "label": "1 Peça de Fruta à escolha (+130 g)",
+          "kcal": 72,
+          "p": 0,
+          "c": 18,
+          "f": 0,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_160",
+      "title": "Wrap Matinal Tostado de Ovos Mexidos, Claras, Espinafres & Queijo Light",
+      "tagline": "Breakfast burrito salgado em 8 minutos — quente, cremoso, 41 g de proteína e fácil de comer em movimento",
+      "category": "pequeno_almoco",
+      "style_tag": "Salgado 8 min",
+      "image": "assets/recipes/wrap.jpg",
+      "prep_min": 8,
+      "batch_2x_safe": false,
+      "ingredient_ids": [
+        "ING_WRAP_PROTEICO",
+        "ING_OVOS_INTEIROS",
+        "ING_CLARAS_LIQUIDAS",
+        "ING_QUEIJO_FLAMENGO_LIGHT",
+        "ING_AZEITE_SPRAY"
+      ],
+      "default_flavor_id": null,
+      "compatible_flavor_ids": [],
+      "portions_summary": "1 wrap proteico (60 g) · 1 ovo + 120 g claras cozinhadas · 30 g queijo flamengo light",
+      "macros": {
+        "kcal": 400,
+        "p": 41,
+        "c": 23,
+        "f": 15
+      },
+      "ingredients_list_pt": [
+        "1 wrap proteico grande (60 g; Lidl / Mercadona / Continente)",
+        "1 ovo inteiro (55 g) + 120 g claras líquidas pasteurizadas",
+        "30 g Queijo Flamengo Light -50% MG (2 fatias partidas)",
+        "30 g folhas de espinafres frescos, pitada de alho em pó, sal, pimenta preta e 1 spray de azeite"
+      ],
+      "steps_pt": [
+        "Bate ligeiramente o ovo com as 120 g de claras, sal, pimenta e uma pitada de alho em pó.",
+        "Aquece uma frigideira antiaderente com 1 spray de azeite em lume médio, murcha os espinafres 30 segundos e deita a mistura de ovos; vai mexendo suavemente 2 minutos até ficarem ovos mexidos cremosos.",
+        "Estende o wrap proteico, coloca os ovos mexidos ainda quentes no centro e cobre com as 2 fatias de queijo flamengo light para derreter com o calor.",
+        "Enrola bem apertado dobrando as pontas para dentro e tosta 1 minuto de cada lado na mesma frigideira seca até ficar dourado e estaladiço."
+      ],
+      "reheat_tip": "Embrulha em papel alumínio se quiseres levar quente para comer à secretária no início da manhã.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_160_fiambre",
+          "label": "Fiambre de Frango picado (+40 g)",
+          "kcal": 36,
+          "p": 7,
+          "c": 1,
+          "f": 1,
+          "default_on": false
+        },
+        {
+          "id": "ext_REC_160_banana",
+          "label": "1 Banana média para acompanhar (+100 g)",
+          "kcal": 89,
+          "p": 1,
+          "c": 23,
+          "f": 0,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_161",
+      "title": "Papas Express de Aveia, Café Expresso & Whey Baunilha (em Água)",
+      "tagline": "Junta o teu café matinal e a aveia numa taça quente estilo cappuccino proteico — 31 g de proteína em 5 min",
+      "category": "pequeno_almoco",
+      "style_tag": "Doce 5 min",
+      "image": "assets/recipes/bowl.jpg",
+      "prep_min": 5,
+      "batch_2x_safe": false,
+      "ingredient_ids": [
+        "ING_AVEIA",
+        "ING_WHEY",
+        "ING_QUEIJO_BATIDO_SKYR",
+        "ING_BANANA"
+      ],
+      "default_flavor_id": null,
+      "compatible_flavor_ids": [],
+      "portions_summary": "1 taça quente (~360 g) · 45 g aveia · 100 g Skyr · ½ banana · 1 café expresso",
+      "macros": {
+        "kcal": 345,
+        "p": 31,
+        "c": 45,
+        "f": 4
+      },
+      "ingredients_list_pt": [
+        "45 g flocos de aveia finos (Continente / Lidl / Mercadona)",
+        "1 café expresso curto (40 ml) + 130 ml de água natural",
+        "100 g Skyr Natural ou Queijo Fresco Batido 0% (envolve no fim para dar textura super cremosa)",
+        "½ banana madura (~60 g) às rodelas + pitada de canela em pó (a Whey de baunilha 20 g está no extra ativo abaixo)"
+      ],
+      "steps_pt": [
+        "Coloca numa taça funda os 45 g de aveia, os 130 ml de água e o café expresso; leva ao micro-ondas 2 minutos (parando a meio para mexer) ou ferve 3 minutos num tachinho.",
+        "Deixa arrefecer 30 segundos fora do calor e envolve bem os 100 g de Skyr Natural e os 20 g de Whey baunilha (se ativa) até criar um creme espesso de café com baunilha.",
+        "Termina com as rodelas de banana por cima e polvilha canela em pó."
+      ],
+      "reheat_tip": "Também funciona em versão Overnight Oats fria no frigorífico de um dia para o outro!",
+      "optional_extras": [
+        {
+          "id": "ext_REC_161_whey",
+          "label": "Proteína Whey baunilha (+20 g)",
+          "kcal": 75,
+          "p": 16,
+          "c": 1,
+          "f": 1,
+          "default_on": true
+        },
+        {
+          "id": "ext_REC_161_pb",
+          "label": "Manteiga de Amendoim 100% (+10 g)",
+          "kcal": 60,
+          "p": 3,
+          "c": 1,
+          "f": 5,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_162",
+      "title": "Omelete Salgada de Claras, Tomate Cherry & Fiambre no Pão de Mistura",
+      "tagline": "Clássico matinal salgado português — omelete fofa com fiambre dourado e pão torrado, 40 g de proteína",
+      "category": "pequeno_almoco",
+      "style_tag": "Salgado 8 min",
+      "image": "assets/recipes/omelete.jpg",
+      "prep_min": 8,
+      "batch_2x_safe": false,
+      "ingredient_ids": [
+        "ING_CLARAS_LIQUIDAS",
+        "ING_OVOS_INTEIROS",
+        "ING_FIAMBRE_FRANGO",
+        "ING_PAO_MISTURA",
+        "ING_AZEITE_SPRAY"
+      ],
+      "default_flavor_id": null,
+      "compatible_flavor_ids": [],
+      "portions_summary": "1 omelete grande (1 ovo + 150 g claras + 60 g fiambre) · 1 pão de mistura torrado (65 g)",
+      "macros": {
+        "kcal": 395,
+        "p": 40,
+        "c": 39,
+        "f": 8
+      },
+      "ingredients_list_pt": [
+        "1 ovo inteiro (55 g) + 150 g claras líquidas pasteurizadas",
+        "60 g fiambre de frango (~4 fatias cortadas em tirinhas)",
+        "1 pão de mistura ou papo-seco (65 g) torrado",
+        "50 g tomate cherry partido ao meio, orégãos, cebolinho ou salsa, sal, pimenta preta e 1 spray de azeite"
+      ],
+      "steps_pt": [
+        "Bate com um garfo o ovo, as 150 g de claras, sal, pimenta e orégãos durante 20 segundos até espumar ligeiramente.",
+        "Aquece uma frigideira antiaderente média com 1 spray de azeite, salteia as tirinhas de fiambre e os tomates cherry 1 minuto e verte a mistura de ovos por cima.",
+        "Cozinha em lume médio-baixo com tampa durante 3–4 minutos até a omelete ficar fofa e firme; dobra ao meio.",
+        "Serve quente ao lado do pão de mistura bem torrado (ou dentro do pão estilo bifana matinal de omelete!)."
+      ],
+      "reheat_tip": "Podes colocar a omelete dobrada dentro do pão torrado e levar embrulhada em papel vegetal.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_162_queijo",
+          "label": "1 Fatia Queijo Flamengo Light (+15 g)",
+          "kcal": 37,
+          "p": 5,
+          "c": 0,
+          "f": 2,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_163",
+      "title": "Taça Pré-Treino de Iogurte +Proteínas, Banana & Bolachas de Aveia",
+      "tagline": "Pronto em 3 min na secretária antes do ginásio — energia rápida + 30 g de proteína sem ligar o fogão",
+      "category": "lanche_pre_treino",
+      "style_tag": "Pré-Treino 3 min",
+      "image": "assets/recipes/bowl.jpg",
+      "prep_min": 3,
+      "batch_2x_safe": false,
+      "ingredient_ids": [
+        "ING_IOGURTE_PROT_MERCADONA",
+        "ING_BANANA",
+        "ING_BOLACHAS_AVEIA",
+        "ING_WHEY"
+      ],
+      "default_flavor_id": null,
+      "compatible_flavor_ids": [],
+      "portions_summary": "1 taça (~310 g) · 160 g Iogurte +Proteínas · 1 banana média · 2 bolachas de aveia (22 g)",
+      "macros": {
+        "kcal": 340,
+        "p": 30,
+        "c": 44,
+        "f": 6
+      },
+      "ingredients_list_pt": [
+        "160 g Iogurte +Proteínas 0% (Mercadona Hacendado — natural, baunilha ou caramelo)",
+        "1 banana média (~100 g) cortada às rodelas",
+        "2 bolachas de aveia (~22 g, metade de um pacote individual de 4 un.) esfareladas por cima",
+        "Pitada de canela em pó (a Whey 15 g está no extra ativo abaixo — podes desligar se preferires 18 g P mais leve)"
+      ],
+      "steps_pt": [
+        "Coloca os 160 g de Iogurte +Proteínas bem frio numa taça e envolve os 15 g de Whey (se ativa) até ficar com textura de mousse cremosa.",
+        "Dispõe as rodelas de banana por cima e esfarela grosseiramente as 2 bolachas de aveia mesmo antes de comer para manter o crocante.",
+        "Polvilha com canela e consome 45–60 minutos antes do treino para energia estável sem pesar no estômago."
+      ],
+      "reheat_tip": "Zero confeção: leva o iogurte, a banana e o pacote de bolachas na mochila e monta em 60 segundos no trabalho.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_163_whey",
+          "label": "Proteína Whey baunilha (+15 g)",
+          "kcal": 56,
+          "p": 12,
+          "c": 1,
+          "f": 1,
+          "default_on": true
+        },
+        {
+          "id": "ext_REC_163_mel",
+          "label": "1 c. chá Mel (+8 g)",
+          "kcal": 24,
+          "p": 0,
+          "c": 7,
+          "f": 0,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_164",
+      "title": "Wrap Frio de Tiras de Frango 99% Mercadona, Mostarda-Mel & Alface",
+      "tagline": "Lanche salgado portátil pronto em 4 min sem fogão — ideal para levar na mochila com 40 g de proteína",
+      "category": "lanche_pre_treino",
+      "style_tag": "Portátil 4 min",
+      "image": "assets/recipes/wrap.jpg",
+      "prep_min": 4,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_TIRAS_FRANGO_MERCADONA",
+        "ING_WRAP_PROTEICO",
+        "ING_GREGO_LIGEIRO",
+        "ING_MEL"
+      ],
+      "default_flavor_id": "FLV_MOSTARDA_MEL_ZERO",
+      "compatible_flavor_ids": [
+        "FLV_MOSTARDA_MEL_ZERO",
+        "FLV_CREME_ALHO_LIMAO",
+        "FLV_BIG_MAC_FIT"
+      ],
+      "portions_summary": "1 wrap frio (60 g) · 110 g tiras de frango 99% prontas · 35 g iogurte grego 2%",
+      "macros": {
+        "kcal": 355,
+        "p": 40,
+        "c": 31,
+        "f": 7
+      },
+      "ingredients_list_pt": [
+        "110 g Tiras de Frango 99% já assadas (Hacendado Mercadona — abrir e usar)",
+        "1 wrap proteico grande (60 g)",
+        "35 g Iogurte Grego Ligeiro 2% misturado com 1 c. sopa de mostarda e 1 c. chá de mel (molho Mostarda & Mel cremoso)",
+        "40 g alface crocante ou mistura de salada lavada + pitada de pimenta preta"
+      ],
+      "steps_pt": [
+        "Mistura os 35 g de Iogurte Grego Ligeiro com o molho Mostarda & Mel escolhido numa taça pequena até ficar um creme homogéneo.",
+        "Estende o wrap proteico, barra o molho deixando 2 cm livres nas bordas e dispõe a alface e os 110 g de tiras de frango 99%.",
+        "Dobra as pontas laterais para dentro, enrola bem apertado e corta na diagonal ao meio.",
+        "Embrulha em papel alumínio ou película aderente — mantém-se fresco 6–8 horas na lancheira térmica!"
+      ],
+      "reheat_tip": "Feito para comer FRIO — zero micro-ondas e zero fogão. Se quiseres quente, 2 min na tostadeira.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_164_queijo",
+          "label": "1 Fatia Queijo Flamengo Light (+15 g)",
+          "kcal": 37,
+          "p": 5,
+          "c": 0,
+          "f": 2,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_165",
+      "title": "Hambúrguer de Aves Pré-Treino na Air Fryer em Pão de Mistura",
+      "tagline": "Lanche quente e saciante em 10 min com hambúrguer de frango/peru de talho ou supermercado — 31 g de proteína",
+      "category": "lanche_pre_treino",
+      "style_tag": "Air Fryer 10 min",
+      "image": "assets/recipes/burger.jpg",
+      "prep_min": 10,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_BURGER_FRANGO",
+        "ING_PAO_MISTURA",
+        "ING_QUEIJO_FLAMENGO_LIGHT",
+        "ING_AZEITE_SPRAY"
+      ],
+      "default_flavor_id": "FLV_BIG_MAC_FIT",
+      "compatible_flavor_ids": [
+        "FLV_BIG_MAC_FIT",
+        "FLV_MOSTARDA_MEL_ZERO",
+        "FLV_PIRIPIRI_FRIGIDEIRA"
+      ],
+      "portions_summary": "80 g hambúrguer de aves cozinhado (≈100 g cru) · 1 pão de mistura (65 g) · 20 g queijo light",
+      "macros": {
+        "kcal": 385,
+        "p": 31,
+        "c": 42,
+        "f": 10
+      },
+      "ingredients_list_pt": [
+        "1 hambúrguer de aves magro — frango ou peru (100 g cru, fica ~80 g cozinhado; Continente / Pingo Doce / Mercadona / Lidl)",
+        "1 pão de mistura ou papo-seco (65 g) ligeiramente tostado",
+        "20 g Queijo Flamengo Light -50% MG (1 fatia generosa)",
+        "2 folhas de alface, 2 rodelas de tomate, sal, pimenta preta e 1 spray de azeite"
+      ],
+      "steps_pt": [
+        "Borrifa o hambúrguer de aves com 1 spray de azeite, tempera com pimenta preta e leva à Air Fryer a 200 °C durante 8–9 minutos (virando a meio) — ou grelha 4 min de cada lado na frigideira.",
+        "No último minuto, coloca a fatia de queijo flamengo light em cima do hambúrguer para derreter ligeiramente e aproveita o calor para tostar o pão de mistura 1 minuto.",
+        "Barra o pão com o molho Big Mac Fit (ou Mostarda & Mel), coloca a alface, o tomate e o hambúrguer quente.",
+        "Excelente lanche reforçado 90 minutos antes do treino ou refeição ligeira de fim de tarde!"
+      ],
+      "reheat_tip": "Se preparares para levar, guarda o molho à parte num potinho e aquece o pão com o hambúrguer 45 s no micro-ondas.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_165_ovo",
+          "label": "1 Ovo Estrelado s/ óleo (+55 g)",
+          "kcal": 79,
+          "p": 7,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_166",
+      "title": "Sandes Portátil de Pão de Centeio, Fiambre de Peru, Skyr & Maçã",
+      "tagline": "Contraste doce-salgado crocante pronto em 4 min — sem fogão, fácil de levar e 27 g de proteína",
+      "category": "lanche_pre_treino",
+      "style_tag": "Portátil 4 min",
+      "image": "assets/recipes/tosta.jpg",
+      "prep_min": 4,
+      "batch_2x_safe": false,
+      "ingredient_ids": [
+        "ING_PAO_CENTEIO",
+        "ING_FIAMBRE_PERU",
+        "ING_QUEIJO_BATIDO_SKYR",
+        "ING_MACA_PERA"
+      ],
+      "default_flavor_id": null,
+      "compatible_flavor_ids": [],
+      "portions_summary": "70 g pão de centeio · 75 g fiambre de peru · 80 g Skyr / queijo batido 0% · ½ maçã (75 g)",
+      "macros": {
+        "kcal": 335,
+        "p": 27,
+        "c": 49,
+        "f": 3
+      },
+      "ingredients_list_pt": [
+        "70 g pão de centeio ou mistura fatiado (2 fatias médias)",
+        "75 g fiambre de peru / perna extra (~4–5 fatias finas)",
+        "80 g Queijo Fresco Batido 0% ou Skyr Natural (misturado com 1 c. chá de mostarda Dijon e pimenta preta para barrar)",
+        "½ maçã crocante (~75 g, tipo Fuji ou Royal Gala) laminada muito fina + 1 punhado de rúcula ou alface (opcional)"
+      ],
+      "steps_pt": [
+        "Numa taça pequena, mistura os 80 g de Queijo Fresco Batido 0% com 1 c. chá de mostarda Dijon, uma pitada de sal e pimenta preta até obter um creme estilo maionese leve.",
+        "Barra generosamente ambas as fatias de pão de centeio com este creme proteico.",
+        "Coloca as fatias de fiambre de peru dobradas, dispõe as lâminas finas de maçã (dão crocância e frescura!) e fecha a sandes.",
+        "Embrulha em papel vegetal ou guarda numa caixa — lanche perfeito para a tarde no escritório antes de ir treinar!"
+      ],
+      "reheat_tip": "Lanche 100% frio e pronto a levar. Se preferires quente, substitui a maçã por comer à parte e tosta a sandes.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_166_queijo",
+          "label": "1 Fatia Queijo Flamengo Light (+15 g)",
+          "kcal": 37,
+          "p": 5,
+          "c": 0,
+          "f": 2,
+          "default_on": false
+        },
+        {
+          "id": "ext_REC_166_maca",
+          "label": "Outra metade da maçã à parte (+75 g)",
+          "kcal": 41,
+          "p": 0,
+          "c": 10,
+          "f": 0,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_167",
+      "title": "Arroz Doce Fit Cremoso à Portuguesa (Em Água, Skyr, Limão & Canela)",
+      "tagline": "A sobremesa mais portuguesa de sempre sem leite líquido — cremosidade total, 25 g de proteína e só 290 kcal",
+      "category": "sobremesa_fit",
+      "style_tag": "Clássico PT Fit",
+      "image": "assets/recipes/sobremesa_cremosa.jpg",
+      "prep_min": 14,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_ARROZ_VAPORIZADO",
+        "ING_QUEIJO_BATIDO_SKYR",
+        "ING_WHEY",
+        "ING_MEL"
+      ],
+      "default_flavor_id": null,
+      "compatible_flavor_ids": [],
+      "portions_summary": "1 taça generosa (~290 g) · 115 g arroz cozido (≈40 g seco) · 120 g Skyr · 10 g mel",
+      "macros": {
+        "kcal": 290,
+        "p": 25,
+        "c": 45,
+        "f": 1
+      },
+      "ingredients_list_pt": [
+        "40 g arroz carolino ou vaporizado seco (fica ~115 g cozido bem cremoso)",
+        "220 ml de água natural + 1 tira de casca de limão (só a parte amarela) + 1 pau de canela + pitada mínima de sal",
+        "120 g Skyr Natural ou Queijo Fresco Batido 0% bem frio",
+        "10 g mel de abelha (1 c. chá cheia) ou adoçante zero + canela em pó para polvilhar (a Whey baunilha 15 g está no extra ativo abaixo)"
+      ],
+      "steps_pt": [
+        "Num tachinho pequeno, coze os 40 g de arroz nos 220 ml de água com a casca de limão, o pau de canela e uma pitada mínima de sal em lume brando durante 11–12 minutos, mexendo ocasionalmente até o arroz ficar bem macio e quase sem água livre.",
+        "Retira a casca de limão e o pau de canela, DESLIGA o lume e deixa arrefecer 2 minutos (importante para o Skyr não talhar).",
+        "Envolve energicamente os 120 g de Skyr Natural, os 15 g de Whey baunilha (se ativa) e o mel até formar um arroz doce super aveludado e brilhante.",
+        "Serve numa taça de sobremesa (morno ou bem fresco do frigorífico) e decora com bastante canela em pó!"
+      ],
+      "reheat_tip": "Guarda até 3 dias no frigorífico — come-se frio estilo tradicional ou 25 s no micro-ondas com 1 c. sopa de água.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_167_whey",
+          "label": "Proteína Whey baunilha (+15 g)",
+          "kcal": 56,
+          "p": 12,
+          "c": 1,
+          "f": 1,
+          "default_on": true
+        },
+        {
+          "id": "ext_REC_167_gema",
+          "label": "1 Gema envolvida no fim para cor dourada (+17 g)",
+          "kcal": 55,
+          "p": 3,
+          "c": 0,
+          "f": 5,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_168",
+      "title": "Bolo de Bolacha Proteico no Copo (Bolachas de Aveia, Café & Creme de Skyr)",
+      "tagline": "Clássico tuga em 5 minutos sem forno nem manteiga — camadas de café, bolacha de aveia e 26 g de proteína",
+      "category": "sobremesa_fit",
+      "style_tag": "Sem Forno 5 min",
+      "image": "assets/recipes/sobremesa_cremosa.jpg",
+      "prep_min": 5,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_BOLACHAS_AVEIA",
+        "ING_QUEIJO_BATIDO_SKYR",
+        "ING_QUEIJO_CREME_LIGHT",
+        "ING_WHEY",
+        "ING_MEL"
+      ],
+      "default_flavor_id": null,
+      "compatible_flavor_ids": [],
+      "portions_summary": "1 copo alto (~270 g) · 2 bolachas de aveia (22 g) · 130 g Skyr · 25 g queijo creme light",
+      "macros": {
+        "kcal": 280,
+        "p": 26,
+        "c": 26,
+        "f": 8
+      },
+      "ingredients_list_pt": [
+        "2 bolachas de aveia (~22 g; metade de 1 pacote individual — Mercadona / Continente / Gullón)",
+        "1 café expresso curto (40 ml, já morno ou frio — pode ser descafeinado à noite)",
+        "130 g Skyr Natural ou Queijo Fresco Batido 0% bem frio",
+        "25 g Queijo Creme Light (tipo Philadelphia Light — dá a textura rica de creme de manteiga leve)",
+        "6 g mel (1 c. chá rasa) + ½ c. chá essência de baunilha + pitada de cacau ou café solúvel (a Whey baunilha 15 g está no extra ativo abaixo)"
+      ],
+      "steps_pt": [
+        "Numa taça pequena, bate com uma colher os 130 g de Skyr, os 25 g de queijo creme light, os 15 g de Whey baunilha (se ativa), o mel, a baunilha e 1 c. chá do café até formar um creme bege espesso e brilhante.",
+        "Parte as 2 bolachas de aveia em pedaços médios e passa rapidamente (2 segundos!) pelo resto do café expresso.",
+        "Num copo ou taça de vidro, alterna camadas de bolacha humedecida em café e creme proteico (2–3 camadas).",
+        "Termina com uma camada lisa de creme e migalhas de bolacha por cima; come logo ou deixa 30 minutos no frigorífico para ficar igual a bolo de bolacha autêntico!"
+      ],
+      "reheat_tip": "Fica ainda melhor preparado ao jantar para comer no dia seguinte — a bolacha absorve o café e o creme firma perfeitamente.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_168_whey",
+          "label": "Proteína Whey baunilha ou caramelo (+15 g)",
+          "kcal": 56,
+          "p": 12,
+          "c": 1,
+          "f": 1,
+          "default_on": true
+        },
+        {
+          "id": "ext_REC_168_bolacha",
+          "label": "1 Bolacha de Aveia extra (+11 g)",
+          "kcal": 52,
+          "p": 1,
+          "c": 7,
+          "f": 2,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_169",
+      "title": "Pudim Proteico de Caramelo & Baunilha na Air Fryer (Sem Leite)",
+      "tagline": "Textura autêntica de pudim caseiro feita só com ovos, Skyr e baunilha — 36 g de proteína e 265 kcal",
+      "category": "sobremesa_fit",
+      "style_tag": "Air Fryer 15 min",
+      "image": "assets/recipes/sobremesa_cremosa.jpg",
+      "prep_min": 15,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_OVOS_INTEIROS",
+        "ING_CLARAS_LIQUIDAS",
+        "ING_QUEIJO_BATIDO_SKYR",
+        "ING_WHEY",
+        "ING_MEL"
+      ],
+      "default_flavor_id": null,
+      "compatible_flavor_ids": [],
+      "portions_summary": "1 pudim individual (~270 g) · 1 ovo + 70 g claras · 120 g Skyr · 12 g mel caramelizado",
+      "macros": {
+        "kcal": 265,
+        "p": 36,
+        "c": 16,
+        "f": 6
+      },
+      "ingredients_list_pt": [
+        "1 ovo inteiro (55 g) + 70 g claras líquidas pasteurizadas",
+        "120 g Skyr Natural ou Queijo Fresco Batido 0%",
+        "12 g mel de abelha (1 c. sobremesa — metade no fundo da forma para caramelizar, metade na massa)",
+        "½ c. chá essência de baunilha, raspa de limão e 2 c. sopa de água natural (a Whey baunilha 15 g está no extra ativo abaixo)"
+      ],
+      "steps_pt": [
+        "Numa taça, mistura bem com um garfo (sem bater demasiado para não criar espuma) o ovo, as 70 g de claras, os 120 g de Skyr, os 15 g de Whey baunilha (se ativa), metade do mel, a baunilha, a raspa de limão e as 2 c. sopa de água até ficar liso.",
+        "Espalha a outra metade do mel (ou 1 c. chá de caramelo zero) no fundo de um ramekin/taça própria para forno ou forma de silicone.",
+        "Verte o preparado no ramekin e leva à Air Fryer a 155 °C durante 13–15 minutos até o centro abanar ligeiramente como gelatina firme (não cozinhar a temperatura alta para ficar super macio!).",
+        "Deixa arrefecer 10 minutos à temperatura ambiente e refrigera 30–60 minutos antes de desenformar — textura aveludada de pudim tradicional!"
+      ],
+      "reheat_tip": "Faz 2 de uma vez na Air Fryer e guarda no frigorífico até 3 dias — sobremesa proteica sempre pronta.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_169_whey",
+          "label": "Proteína Whey baunilha ou caramelo (+15 g)",
+          "kcal": 56,
+          "p": 12,
+          "c": 1,
+          "f": 1,
+          "default_on": true
+        },
+        {
+          "id": "ext_REC_169_fruta",
+          "label": "Frutos vermelhos frescos por cima (+60 g)",
+          "kcal": 25,
+          "p": 0,
+          "c": 5,
+          "f": 0,
+          "default_on": false
+        }
+      ]
+    },
+    {
+      "id": "REC_170",
+      "title": "Crumble Quente de Pera Rocha, Canela & Aveia na Air Fryer",
+      "tagline": "Contraste viciante de fruta quente caramelizada, crosta crocante de aveia e creme frio — 28 g de proteína",
+      "category": "sobremesa_fit",
+      "style_tag": "Quente & Frio 14 min",
+      "image": "assets/recipes/bowl.jpg",
+      "prep_min": 14,
+      "batch_2x_safe": true,
+      "ingredient_ids": [
+        "ING_MACA_PERA",
+        "ING_AVEIA",
+        "ING_IOGURTE_PROT_MERCADONA",
+        "ING_MEL",
+        "ING_WHEY"
+      ],
+      "default_flavor_id": null,
+      "compatible_flavor_ids": [],
+      "portions_summary": "1 taça quente + creme frio (~320 g) · 150 g pera Rocha · 30 g aveia · 120 g Iogurte +Proteínas",
+      "macros": {
+        "kcal": 345,
+        "p": 28,
+        "c": 51,
+        "f": 4
+      },
+      "ingredients_list_pt": [
+        "150 g Pera Rocha portuguesa (ou maçã) cortada em cubos médios",
+        "30 g flocos de aveia grossos ou finos",
+        "120 g Iogurte +Proteínas 0% sabor baunilha ou natural bem frio (para servir por cima)",
+        "8 g mel de abelha (1 c. chá generosa), 1 c. chá canela em pó, gotas de limão e 1 spray de azeite (a Whey baunilha 15 g está no extra ativo abaixo)"
+      ],
+      "steps_pt": [
+        "Coloca os cubos de pera Rocha numa taça pequena própria para forno/Air Fryer, rega com gotas de limão, metade da canela e metade do mel; envolve bem.",
+        "Numa taça à parte, mistura os 30 g de aveia com o resto do mel, a canela, 1 c. sopa de água e 1 spray de azeite até formar grumos húmidos de crumble; espalha por cima da pera.",
+        "Leva à Air Fryer a 180 °C durante 11–12 minutos até a pera ficar macia e a cobertura de aveia bem dourada e crocante.",
+        "Envolve os 120 g de Iogurte +Proteínas frio com os 15 g de Whey baunilha (se ativa) e coloca uma colherada generosa por cima do crumble acabado de sair!"
+      ],
+      "reheat_tip": "Podes assar a base de pera e crumble com antecedência e aquecer 3 min na Air Fryer a 170 °C antes de juntar o creme frio.",
+      "optional_extras": [
+        {
+          "id": "ext_REC_170_whey",
+          "label": "Proteína Whey baunilha no creme (+15 g)",
+          "kcal": 56,
+          "p": 12,
+          "c": 1,
+          "f": 1,
+          "default_on": true
+        },
+        {
+          "id": "ext_REC_170_pb",
+          "label": "Manteiga de Amendoim 100% em fio (+10 g)",
+          "kcal": 60,
+          "p": 3,
+          "c": 1,
+          "f": 5,
+          "default_on": false
+        }
+      ]
     }
   ]
 }

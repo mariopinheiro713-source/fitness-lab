@@ -281,7 +281,7 @@ export function updateAdaptiveNutrition(weights, intakes, state, opts = {}) {
     eaFloorKcal,
     targetKcal: nextTarget,
     hitEaFloor: rawNextTarget < hardFloor,
-    recompGuardActive: recompGuard && (idealTarget - state.targetKcal < -deadbandKcal),
+    recompGuardActive: recompGuard && (idealTarget - state.targetKcal <= -deadbandKcal),
     lastUpdateDay: latestDay,
     status: 'updated'
   };
@@ -587,7 +587,7 @@ export function searchCuratedRecipes(recipesLib, pantryIds, flavorData, opts = {
     category = 'todas',
     quickOnly = false,
     query = '',
-    limit = 160
+    limit = 250
   } = opts;
 
   const list = Array.isArray(recipesLib?.recipes) ? recipesLib.recipes : [];
@@ -684,6 +684,21 @@ export function validateAiRecipe(aiPayload, pantryIds, catalogData, flavorData, 
     || flavorData.flavor_systems[0];
 
   const solved = solveMealGrams(proteinIng, carbIng, flavor, targets, aiPayload.method || null);
+  const toFlavorBrief = (f) => ({
+    id: f.id,
+    name: f.name,
+    profile: f.profile,
+    kcal_per_serving: f.kcal_per_serving || 0,
+    p: f.p || 0,
+    c: f.c || 0,
+    f: f.f || 0,
+    ingredients_pt: f.ingredients_pt,
+    prep_steps_pt: f.prep_steps_pt || [],
+    add_after_reheat: !!f.add_after_reheat
+  });
+  const flavorList = flavor && !compatFlavors.some(f => f.id === flavor.id)
+    ? [flavor, ...compatFlavors]
+    : compatFlavors;
 
   return {
     ok: true,
@@ -697,17 +712,8 @@ export function validateAiRecipe(aiPayload, pantryIds, catalogData, flavorData, 
       prep_min: Math.min(30, Math.max(5, Number(aiPayload.prep_min) || 14)),
       protein: solved.protein,
       carb: solved.carb,
-      flavor: {
-        id: flavor.id,
-        name: flavor.name,
-        profile: flavor.profile,
-        ingredients_pt: flavor.ingredients_pt,
-        prep_steps_pt: flavor.prep_steps_pt || []
-      },
-      compatibleFlavors: compatFlavors.map(f => ({
-        id: f.id, name: f.name, profile: f.profile, kcal_per_serving: f.kcal_per_serving,
-        ingredients_pt: f.ingredients_pt, prep_steps_pt: f.prep_steps_pt || []
-      })),
+      flavor: flavor ? toFlavorBrief(flavor) : null,
+      compatibleFlavors: flavorList.map(toFlavorBrief),
       macros: solved.macros,
       steps_pt: Array.isArray(aiPayload.steps_pt) && aiPayload.steps_pt.length
         ? aiPayload.steps_pt.slice(0, 6).map(String)
@@ -765,11 +771,12 @@ export function getScarPhase(dateStr, programData, manualOverride = null) {
   if (manualOverride && ['1', '2', '3', '4'].includes(String(manualOverride))) {
     return String(manualOverride);
   }
-  const d = String(dateStr).slice(0, 10);
-  const sd = programData.scar_dates;
-  if (d <= sd.suture_removal_date) return '1';
-  if (d < sd.phase3_start) return '2';
-  if (d < sd.phase4_start) return '3';
+  const sd = programData?.scar_dates;
+  if (!sd) return '4';
+  const d = String(dateStr || '').slice(0, 10);
+  if (sd.suture_removal_date && d <= sd.suture_removal_date) return '1';
+  if (sd.phase3_start && d < sd.phase3_start) return '2';
+  if (sd.phase4_start && d < sd.phase4_start) return '3';
   return '4';
 }
 
@@ -794,13 +801,6 @@ export function computeSessionDurationMin(exercises, tiredMode = false) {
     totalSec += sets * setWorkSec + Math.max(0, sets - 1) * effectiveRest + 60; // +60s machine setup/transition
   }
   return Math.round(totalSec / 60);
-}
-
-function roundGymWeight(kg) {
-  const v = Number(kg) || 0;
-  if (v <= 0) return 0;
-  const step = v >= 40 ? 5 : 2.5;
-  return Math.max(step, Math.round(v / step) * step);
 }
 
 export function computeDoubleProgression(lastSets, rule) {
@@ -899,13 +899,22 @@ export function computeDoubleProgression(lastSets, rule) {
       suggestion: `Sobe para ${fmtKg(next)} (todas as ${rule.sets} séries bateram ${rule.rep_max} reps a ${fmtKg(targetKg)}!)`
     };
   }
-  if (allBelowMin && targetKg > 5) {
-    const dec = rule.incrementKg ?? (rule.isIsolation ? 1.25 : 2.5);
-    const next = Math.max(0, Number((targetKg - dec).toFixed(2)));
+  if (allBelowMin && (rule?.bodyweight ? targetKg > 0 : targetKg >= 5)) {
+    let next;
+    if (rule?.bodyweight && targetKg <= 5) {
+      next = 0;
+    } else if (targetKg === 5) {
+      next = Math.max(0, Number((targetKg - (rule.incrementKg ?? 2.5)).toFixed(2)));
+    } else {
+      const dec = rule.incrementKg ?? (rule.isIsolation ? 1.25 : 2.5);
+      next = Math.max(0, Number((targetKg - dec).toFixed(2)));
+    }
     return {
       action: 'reduce',
       nextKg: next,
-      suggestion: `Ajusta para ${fmtKg(next)} para voltar confortavelmente a ${rule.rep_min}–${rule.rep_max} reps`
+      suggestion: next === 0 && rule?.bodyweight
+        ? `Volta a Peso Corporal (0 kg extra) para voltar confortavelmente a ${rule.rep_min}–${rule.rep_max} reps`
+        : `Ajusta para ${fmtKg(next)} para voltar confortavelmente a ${rule.rep_min}–${rule.rep_max} reps`
     };
   }
   return {
@@ -930,6 +939,36 @@ export function normalizeExerciseHistory(exerciseHistory) {
   return merged;
 }
 
+function resolveExerciseDef(exId, programData) {
+  if (!programData?.exercises) return null;
+  if (programData.exercises[exId]) return programData.exercises[exId];
+  if (exId.endsWith('__b2')) {
+    const baseDef = programData.exercises[exId.slice(0, -4)];
+    if (baseDef?.block2_alt) {
+      const b2 = baseDef.block2_alt;
+      return {
+        ...baseDef,
+        ...b2,
+        bodyweight: typeof b2.bodyweight === 'boolean' ? b2.bodyweight : !!baseDef.bodyweight,
+        isIsolation: typeof b2.isIsolation === 'boolean' ? b2.isIsolation : !!baseDef.isIsolation
+      };
+    }
+  }
+  const parentDef = Object.values(programData.exercises).find(
+    (e) => e?.block2_alt && (e.block2_alt.id === exId || e.block2_alt.alt_id === exId)
+  );
+  if (parentDef?.block2_alt) {
+    const b2 = parentDef.block2_alt;
+    return {
+      ...parentDef,
+      ...b2,
+      bodyweight: typeof b2.bodyweight === 'boolean' ? b2.bodyweight : !!parentDef.bodyweight,
+      isIsolation: typeof b2.isIsolation === 'boolean' ? b2.isIsolation : !!parentDef.isIsolation
+    };
+  }
+  return null;
+}
+
 export function analyzeExerciseEvolution(exerciseHistory, programData) {
   const results = [];
   const hist = normalizeExerciseHistory(exerciseHistory);
@@ -950,6 +989,8 @@ export function analyzeExerciseEvolution(exerciseHistory, programData) {
     const sessions = Object.keys(byDate).sort().map(date => {
       const sets = byDate[date];
       let bestE1rm = 0;
+      let bestReps = 0;
+      let totalReps = 0;
       let topSet = sets[0];
       let tonnage = 0;
       for (const s of sets) {
@@ -962,12 +1003,16 @@ export function analyzeExerciseEvolution(exerciseHistory, programData) {
           bestE1rm = e1;
           topSet = s;
         }
+        if (sReps > bestReps) bestReps = sReps;
+        totalReps += sReps;
         tonnage += sKg * sReps;
       }
       return {
         date,
         setsCount: sets.length,
         bestE1rm,
+        bestReps,
+        totalReps,
         topKg: Number(topSet.kg) || 0,
         topReps: Number(topSet.reps) || 0,
         tonnage: Math.round(tonnage)
@@ -975,42 +1020,81 @@ export function analyzeExerciseEvolution(exerciseHistory, programData) {
     });
 
     const prE1rm = Math.max(...sessions.map(s => s.bestE1rm));
+    const prReps = Math.max(...sessions.map(s => s.bestReps));
     const first = sessions[0];
     const latest = sessions[sessions.length - 1];
     const prev = sessions.length >= 2 ? sessions[sessions.length - 2] : null;
-    const isPrToday = prev ? latest.bestE1rm > prev.bestE1rm && latest.bestE1rm >= prE1rm : latest.bestE1rm > 0;
+    const priorSessions = sessions.slice(0, -1);
+    const isPureBwHistory = sessions.every(s => s.bestE1rm === 0);
 
+    let isPrToday = false;
     let deltaPct = 0;
     let totalGainPct = 0;
     let trend = 'baseline';
     let advice_pt = '1.ª sessão registada (base). Na próxima sessão, tenta +1 rep na 1.ª série ou igualar o topo das reps em todas as séries para subir a carga.';
 
-    if (first && first.bestE1rm > 0 && sessions.length >= 2) {
-      totalGainPct = Number((((latest.bestE1rm - first.bestE1rm) / first.bestE1rm) * 100).toFixed(1));
-    }
-    if (prev && prev.bestE1rm > 0) {
-      deltaPct = Number((((latest.bestE1rm - prev.bestE1rm) / prev.bestE1rm) * 100).toFixed(1));
-      if (deltaPct >= 1.5) {
+    if (isPureBwHistory) {
+      const priorMaxReps = priorSessions.length ? Math.max(...priorSessions.map(s => s.bestReps)) : 0;
+      const priorMaxTotalReps = priorSessions.length ? Math.max(...priorSessions.map(s => s.totalReps)) : 0;
+      isPrToday = prev
+        ? (latest.bestReps > priorMaxReps || (latest.bestReps === priorMaxReps && latest.totalReps > priorMaxTotalReps))
+        : (latest.bestReps > 0);
+
+      if (first && first.bestReps > 0 && sessions.length >= 2) {
+        totalGainPct = first.bestReps !== latest.bestReps
+          ? Number((((latest.bestReps - first.bestReps) / first.bestReps) * 100).toFixed(1))
+          : Number((((latest.totalReps - first.totalReps) / Math.max(1, first.totalReps)) * 100).toFixed(1));
+      }
+      if (prev && prev.bestReps > 0) {
+        deltaPct = prev.bestReps !== latest.bestReps
+          ? Number((((latest.bestReps - prev.bestReps) / prev.bestReps) * 100).toFixed(1))
+          : Number((((latest.totalReps - prev.totalReps) / Math.max(1, prev.totalReps)) * 100).toFixed(1));
+        if (deltaPct >= 1.5) {
+          trend = 'improving';
+          advice_pt = `Peso Corporal a evoluir (+${deltaPct}% vs sessão anterior — melhor série ${latest.bestReps} reps, ${latest.totalReps} reps totais)! Quando todas as séries baterem o topo das reps, adiciona +5 kg.`;
+        } else if (deltaPct <= -3.0) {
+          trend = 'fatigue';
+          advice_pt = `Ligeira quebra em Peso Corporal (${deltaPct}% · ${latest.bestReps} reps / ${latest.totalReps} totais). Confirma sono (≥7 h) e proteína do dia; prioriza técnica limpa.`;
+        } else {
+          trend = 'stable';
+          advice_pt = `Peso Corporal estável (${latest.bestReps} reps / ${latest.totalReps} totais) — no próximo treino tenta +1 repetição em pelo menos 1 série ou dá +15 s de descanso.`;
+        }
+      }
+    } else {
+      const priorMaxE1rm = priorSessions.length ? Math.max(...priorSessions.map(s => s.bestE1rm)) : 0;
+      isPrToday = prev ? (latest.bestE1rm > priorMaxE1rm) : (latest.bestE1rm > 0);
+
+      if (first && first.bestE1rm > 0 && sessions.length >= 2) {
+        totalGainPct = Number((((latest.bestE1rm - first.bestE1rm) / first.bestE1rm) * 100).toFixed(1));
+      }
+      if (prev && prev.bestE1rm > 0) {
+        deltaPct = Number((((latest.bestE1rm - prev.bestE1rm) / prev.bestE1rm) * 100).toFixed(1));
+        if (deltaPct >= 1.5) {
+          trend = 'improving';
+          advice_pt = `A evoluir (+${deltaPct}% vs sessão anterior)! Continua com técnica limpa; quando todas as séries baterem o topo das reps, sobe +2,5 kg (ou +1,25 kg em isolamentos).`;
+        } else if (deltaPct <= -3.0) {
+          trend = 'fatigue';
+          advice_pt = `Ligeira quebra (${deltaPct}%). Confirma sono (≥7 h) e proteína do dia; se repetir 2 treinos seguidos, faz 1 sessão leve de descarga (deload).`;
+        } else {
+          trend = 'stable';
+          advice_pt = 'Estável — no próximo treino tenta +1 repetição na 1.ª série ou dá +15 s de descanso para desbloquear progressão.';
+        }
+      } else if (prev && prev.bestE1rm === 0 && latest.bestE1rm > 0) {
         trend = 'improving';
-        advice_pt = `A evoluir (+${deltaPct}% vs sessão anterior)! Continua com técnica limpa; quando todas as séries baterem o topo das reps, sobe +2,5 kg (ou +1,25 kg em isolamentos).`;
-      } else if (deltaPct <= -3.0) {
-        trend = 'fatigue';
-        advice_pt = `Ligeira quebra (${deltaPct}%). Confirma sono (≥7 h) e proteína do dia; se repetir 2 treinos seguidos, faz 1 sessão leve de descarga (deload).`;
-      } else {
-        trend = 'stable';
-        advice_pt = 'Estável — no próximo treino tenta +1 repetição na 1.ª série ou dá +15 s de descanso para desbloquear progressão.';
+        advice_pt = `Passaste de Peso Corporal puro para carga externa (+${latest.topKg} kg)! Consolida técnica limpa e sobe reps até ao topo.`;
       }
     }
 
-    const exDef = programData?.exercises?.[exId];
+    const exDef = resolveExerciseDef(exId, programData);
     results.push({
       id: exId,
       name_pt: exDef?.name_pt || exId,
       muscle: exDef?.muscle || 'Geral',
       anchor: !!exDef?.anchor,
-      bodyweight: !!exDef?.bodyweight,
+      bodyweight: !!exDef?.bodyweight || isPureBwHistory,
       sessionsCount: sessions.length,
       prE1rm,
+      prReps,
       latest,
       prev,
       isPrToday,
@@ -1113,35 +1197,131 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
   }
 
   const normHist = normalizeExerciseHistory(exerciseHistory);
-  const rawList = tiredMode ? sessionDef.express : sessionDef.normal;
-  const resolved = [];
+  const rawList = (tiredMode ? sessionDef.express : sessionDef.normal) || [];
+  const validItems = rawList.filter((item) => Boolean(programData.exercises?.[item.ex]));
   const omitted = Array.isArray(sessionDef.omitted) ? [...sessionDef.omitted] : [];
-  const seenEx = new Set();
+  const exercisesMap = programData.exercises || {};
 
-  for (const item of rawList) {
+  const resolveBlock2Info = (baseExId, baseDef) => {
+    const b2 = baseDef?.block2_alt;
+    if (!b2) return null;
+    const matchedEntry = (!b2.id && !b2.alt_id && b2.media_id)
+      ? Object.entries(exercisesMap).find(([oid, oex]) => oid !== baseExId && oex?.media_id === b2.media_id)
+      : null;
+    const rawId = b2.id || b2.alt_id || (matchedEntry ? matchedEntry[0] : `${baseExId}__b2`);
+    const catalogDef = exercisesMap[rawId] || (matchedEntry ? matchedEntry[1] : null);
+    return { b2, rawId, catalogDef };
+  };
+
+  // Pass 1: resolve every slot's active exercise safely without ever dropping a slot or colliding with another slot
+  const baseSlotIds = validItems.map((item) => item.ex);
+  const chosenIds = [...baseSlotIds];
+  const slotPlans = [];
+
+  for (let i = 0; i < validItems.length; i++) {
+    const item = validItems[i];
     const slotId = item.ex;
-    const origDef = programData.exercises[slotId];
-    if (!origDef) continue;
+    const origDef = exercisesMap[slotId];
 
-    // Validate optional swap for today (must exist and respect scar min_phase)
+    const otherIds = new Set();
+    for (let j = 0; j < validItems.length; j++) {
+      if (j === i) continue;
+      otherIds.add(baseSlotIds[j]);
+      otherIds.add(chosenIds[j]);
+    }
+
+    const b2InfoIfUnSwapped = (block >= 2 && phase === '4' && origDef.block2_alt)
+      ? resolveBlock2Info(slotId, origDef)
+      : null;
+
+    // Combine original and Block 2 swap options for validating swapsToday[slotId]
+    const combinedRawSwaps = [...(origDef.swap_options || [])];
+    if (b2InfoIfUnSwapped) {
+      const b2Swaps = Array.isArray(b2InfoIfUnSwapped.b2.swap_options)
+        ? b2InfoIfUnSwapped.b2.swap_options
+        : (b2InfoIfUnSwapped.catalogDef?.swap_options || []);
+      for (const opt of b2Swaps) {
+        if (!combinedRawSwaps.some((x) => x.ex === opt.ex)) combinedRawSwaps.push(opt);
+      }
+    }
+
+    const validSwapTargets = combinedRawSwaps.filter(
+      (o) => (o.min_phase || 2) <= phaseNum && exercisesMap[o.ex] && !otherIds.has(o.ex)
+    );
+
     const wantedSwap = swapsToday && swapsToday[slotId];
-    const allowedSwapList = (origDef.swap_options || []).filter((o) => (o.min_phase || 2) <= phaseNum && programData.exercises[o.ex]);
-    const isSwapValid = Boolean(wantedSwap && allowedSwapList.some((o) => o.ex === wantedSwap));
-    const exId = isSwapValid ? wantedSwap : slotId;
-    const exDef = programData.exercises[exId];
-    if (!exDef || seenEx.has(exId)) continue;
-    seenEx.add(exId);
+    const isSwapValid = Boolean(wantedSwap && validSwapTargets.some((o) => o.ex === wantedSwap));
+    const baseExId = isSwapValid ? wantedSwap : slotId;
+    const baseExDef = exercisesMap[baseExId];
 
-    const useBlock2 = !isSwapValid && block >= 2 && exDef.block2_alt && phase === '4';
-    const displayNamePt = useBlock2 ? exDef.block2_alt.name_pt : exDef.name_pt;
-    const displayNameEn = useBlock2 ? exDef.block2_alt.name_en : exDef.name_en;
-    const mediaId = useBlock2 ? exDef.block2_alt.media_id : exDef.media_id;
+    const useBlock2 = !isSwapValid && Boolean(b2InfoIfUnSwapped);
+    let effectiveId = baseExId;
+    let b2Info = null;
+    if (useBlock2) {
+      b2Info = b2InfoIfUnSwapped;
+      effectiveId = otherIds.has(b2Info.rawId) ? `${baseExId}__b2` : b2Info.rawId;
+    }
 
-    const isBW = !!exDef.bodyweight;
-    const progRule = { ...item, isIsolation: !!exDef.isIsolation, bodyweight: isBW };
-    const prog = computeDoubleProgression(normHist[exId], progRule);
+    chosenIds[i] = effectiveId;
+    slotPlans.push({
+      item,
+      slotId,
+      origDef,
+      isSwapValid,
+      baseExId,
+      baseExDef,
+      useBlock2,
+      b2Info,
+      effectiveId
+    });
+  }
 
-    const workingHist = (normHist[exId] || []).filter(s => !s.isWarmup && Number(s.reps) > 0);
+  // Pass 2: build resolved exercise payloads with collision-free swapOptions
+  const resolved = [];
+  for (let i = 0; i < slotPlans.length; i++) {
+    const { item, slotId, origDef, isSwapValid, baseExDef, useBlock2, b2Info, effectiveId } = slotPlans[i];
+
+    const otherSessionIds = new Set();
+    for (let j = 0; j < slotPlans.length; j++) {
+      if (j === i) continue;
+      otherSessionIds.add(baseSlotIds[j]);
+      otherSessionIds.add(chosenIds[j]);
+    }
+
+    const b2 = useBlock2 ? b2Info.b2 : null;
+    const b2Cat = useBlock2 ? b2Info.catalogDef : null;
+
+    const displayNamePt = useBlock2 ? (b2.name_pt || b2Cat?.name_pt || baseExDef.name_pt) : baseExDef.name_pt;
+    const displayNameEn = useBlock2 ? (b2.name_en || b2Cat?.name_en || baseExDef.name_en) : baseExDef.name_en;
+    const mediaId = useBlock2 ? (b2.media_id || b2Cat?.media_id || baseExDef.media_id) : baseExDef.media_id;
+    const muscle = useBlock2 ? (b2.muscle || b2Cat?.muscle || baseExDef.muscle) : baseExDef.muscle;
+    const isBW = useBlock2
+      ? (typeof b2.bodyweight === 'boolean' ? b2.bodyweight : (b2Cat ? !!b2Cat.bodyweight : !!baseExDef.bodyweight))
+      : !!baseExDef.bodyweight;
+    const isIso = useBlock2
+      ? (typeof b2.isIsolation === 'boolean' ? b2.isIsolation : (b2Cat ? !!b2Cat.isIsolation : !!baseExDef.isIsolation))
+      : !!baseExDef.isIsolation;
+    const stepsPt = useBlock2
+      ? ((Array.isArray(b2.steps_pt) && b2.steps_pt.length) ? b2.steps_pt : ((Array.isArray(b2Cat?.steps_pt) && b2Cat.steps_pt.length) ? b2Cat.steps_pt : baseExDef.steps_pt))
+      : baseExDef.steps_pt;
+
+    const rawSwapSource = useBlock2
+      ? (Array.isArray(b2.swap_options) ? b2.swap_options : (b2Cat?.swap_options || origDef.swap_options || []))
+      : (origDef.swap_options || []);
+
+    const allowedSwapList = rawSwapSource.filter((o) => {
+      if ((o.min_phase || 2) > phaseNum) return false;
+      if (!exercisesMap[o.ex]) return false;
+      if (otherSessionIds.has(o.ex)) return false;
+      // Avoid suggesting the currently active exercise as a swap when not swapped
+      if (!isSwapValid && o.ex === effectiveId) return false;
+      return true;
+    });
+
+    const progRule = { ...item, isIsolation: isIso, bodyweight: isBW };
+    const prog = computeDoubleProgression(normHist[effectiveId], progRule);
+
+    const workingHist = (normHist[effectiveId] || []).filter(s => !s.isWarmup && Number(s.reps) > 0);
     let bestE1rm = 0;
     let bestWorkingSet = null;
     for (const s of workingHist) {
@@ -1159,12 +1339,12 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
 
     const swapOptions = allowedSwapList.map((o) => ({
       id: o.ex,
-      name_pt: programData.exercises[o.ex].name_pt,
-      muscle: programData.exercises[o.ex].muscle
+      name_pt: exercisesMap[o.ex].name_pt,
+      muscle: exercisesMap[o.ex].muscle
     }));
 
     resolved.push({
-      id: exId,
+      id: effectiveId,
       slotId,
       originalId: slotId,
       originalNamePt: origDef.name_pt,
@@ -1173,9 +1353,9 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       role_pt: item.role_pt || null,
       name_pt: displayNamePt,
       name_en: displayNameEn,
-      muscle: exDef.muscle,
-      anchor: !!exDef.anchor,
-      isIsolation: !!exDef.isIsolation,
+      muscle,
+      anchor: !!baseExDef.anchor,
+      isIsolation: isIso,
       bodyweight: isBW,
       media_id: mediaId,
       images: [`assets/exercises/${mediaId}/0.jpg`, `assets/exercises/${mediaId}/1.jpg`],
@@ -1186,7 +1366,7 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       rest_s: item.rest_s,
       superset: item.superset || null,
       lockLoadIncrease: !!item.lockLoadIncrease,
-      steps_pt: exDef.steps_pt,
+      steps_pt: stepsPt,
       scarNote: item.scarNote || null,
       bestE1rm,
       bestWorkingSet,
@@ -1324,7 +1504,7 @@ function parseTimeMinutes(str) {
   return hh * 60 + mm;
 }
 
-function inferCsvDateOrder(lines, dateCol, delim, rawHeaders = []) {
+function inferCsvDateOrder(lines, dateCol, delim, rawHeaders = [], timeCol = -1) {
   if (dateCol < 0) return 'DMY';
   let sawFirstGt12 = false;
   let sawSecondGt12 = false;
@@ -1332,7 +1512,8 @@ function inferCsvDateOrder(lines, dateCol, delim, rawHeaders = []) {
   for (let i = 1; i < lines.length; i++) {
     const cols = splitCsvLine(lines[i], delim);
     const cell = String(cols[dateCol] || '');
-    if (/\b(am|pm)\b/i.test(cell)) sawAmPm = true;
+    const timeCell = timeCol >= 0 ? String(cols[timeCol] || '') : '';
+    if (/\b(am|pm)\b/i.test(cell) || /\b(am|pm)\b/i.test(timeCell)) sawAmPm = true;
     const m = cell.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/);
     if (m) {
       const a = parseInt(m[1], 10);
@@ -1409,8 +1590,12 @@ function parseRenphoDate(rawDate, rawTime = '', dateOrder = 'DMY') {
   }
 
   if (!y || !mo || !d || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const checkDt = new Date(Date.UTC(y, mo - 1, d));
+  if (checkDt.getUTCFullYear() !== y || (checkDt.getUTCMonth() + 1) !== mo || checkDt.getUTCDate() !== d) {
+    return null;
+  }
   const isoDate = `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  const day = Math.floor(Date.UTC(y, mo - 1, d) / 86400000);
+  const day = Math.floor(checkDt.getTime() / 86400000);
   const hhmm = timeMin !== null
     ? `${String(Math.floor(timeMin / 60)).padStart(2, '0')}:${String(timeMin % 60).padStart(2, '0')}`
     : null;
@@ -1475,7 +1660,7 @@ export function parseRenphoCsv(csvText) {
   const waistCol = findCol(['waist', 'cintura']);
 
   if (weightCol < 0) return [];
-  const dateOrder = inferCsvDateOrder(lines, dateCol, delim, rawHeaders);
+  const dateOrder = inferCsvDateOrder(lines, dateCol, delim, rawHeaders, timeCol);
 
   const isHdrLb = (idx) => idx >= 0 && /\b(lb|lbs)\b/i.test(rawHeaders[idx] || '');
   const isHdrSt = (idx) => idx >= 0 && /\b(st|stone)\b/i.test(rawHeaders[idx] || '');
@@ -1558,7 +1743,9 @@ function normalizeWeightRow(r) {
   let day = typeof r.day === 'number' && Number.isFinite(r.day) ? Math.floor(r.day) : null;
   if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
     const [y, m, d] = date.split('-').map(Number);
-    day = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || (dt.getUTCMonth() + 1) !== m || dt.getUTCDate() !== d) return null;
+    day = Math.floor(dt.getTime() / 86400000);
   } else if (day !== null) {
     date = new Date(day * 86400000).toISOString().slice(0, 10);
   } else {
@@ -1576,6 +1763,44 @@ function normalizeWeightRow(r) {
   };
 }
 
+function arbitrateWeightRows(prev, inc) {
+  const prevBia = countBiaFields(prev);
+  const incBia = countBiaFields(inc);
+  const prevMorn = isMorningWindow(prev.timeMin);
+  const incMorn = isMorningWindow(inc.timeMin);
+
+  let preferIncomingCore = false;
+  if (inc.source === 'pwa') {
+    preferIncomingCore = true;
+  } else if (incBia > prevBia) {
+    preferIncomingCore = true;
+  } else if (incBia === prevBia) {
+    if (incMorn && !prevMorn) preferIncomingCore = true;
+    else if (incMorn === prevMorn && typeof inc.timeMin === 'number' && typeof prev.timeMin === 'number' && inc.timeMin < prev.timeMin) {
+      preferIncomingCore = true;
+    }
+  }
+
+  const base = preferIncomingCore ? { ...prev, ...inc } : { ...inc, ...prev };
+
+  for (const key of [...BIA_FIELDS, 'waistCm', 'measuredAt', 'timeMin', 'isFastedMorning']) {
+    const pVal = prev[key];
+    const iVal = inc[key];
+    if (preferIncomingCore) {
+      base[key] = (iVal !== null && iVal !== undefined) ? iVal : (pVal !== null && pVal !== undefined ? pVal : null);
+    } else {
+      base[key] = (pVal !== null && pVal !== undefined) ? pVal : (iVal !== null && iVal !== undefined ? iVal : null);
+    }
+  }
+  // Recalculate FFM if manual PWA weight changed while retaining BIA %BF
+  if (inc.source === 'pwa' && typeof base.bfPct === 'number' && (inc.ffmKg === null || inc.ffmKg === undefined)) {
+    base.ffmKg = Number((base.kg * (1 - base.bfPct / 100)).toFixed(2));
+  } else if (base.ffmKg === null && typeof base.bfPct === 'number') {
+    base.ffmKg = Number((base.kg * (1 - base.bfPct / 100)).toFixed(2));
+  }
+  return base;
+}
+
 /**
  * 10. Lossless Weight History Merger (never overwrites past dates, prefers fasted morning BIA 04:00-11:59, preserves manual waist)
  */
@@ -1588,7 +1813,8 @@ export function mergeWeightHistory(existing = [], incoming = []) {
   for (const raw of existing || []) {
     const r = normalizeWeightRow(raw);
     if (!r) continue;
-    byDate.set(r.date, r);
+    const prev = byDate.get(r.date);
+    byDate.set(r.date, prev ? arbitrateWeightRows(prev, r) : r);
   }
 
   for (const raw of incoming || []) {
@@ -1601,41 +1827,7 @@ export function mergeWeightHistory(existing = [], incoming = []) {
       continue;
     }
 
-    const prevBia = countBiaFields(prev);
-    const incBia = countBiaFields(inc);
-    const prevMorn = isMorningWindow(prev.timeMin);
-    const incMorn = isMorningWindow(inc.timeMin);
-
-    let preferIncomingCore = false;
-    if (inc.source === 'pwa') {
-      preferIncomingCore = true;
-    } else if (incBia > prevBia) {
-      preferIncomingCore = true;
-    } else if (incBia === prevBia) {
-      if (incMorn && !prevMorn) preferIncomingCore = true;
-      else if (incMorn === prevMorn && typeof inc.timeMin === 'number' && typeof prev.timeMin === 'number' && inc.timeMin < prev.timeMin) {
-        preferIncomingCore = true;
-      }
-    }
-
-    const base = preferIncomingCore ? { ...prev, ...inc } : { ...inc, ...prev };
-
-    for (const key of [...BIA_FIELDS, 'waistCm', 'measuredAt', 'timeMin', 'isFastedMorning']) {
-      const pVal = prev[key];
-      const iVal = inc[key];
-      if (preferIncomingCore) {
-        base[key] = (iVal !== null && iVal !== undefined) ? iVal : (pVal !== null && pVal !== undefined ? pVal : null);
-      } else {
-        base[key] = (pVal !== null && pVal !== undefined) ? pVal : (iVal !== null && iVal !== undefined ? iVal : null);
-      }
-    }
-    // Recalculate FFM if manual PWA weight changed while retaining BIA %BF
-    if (inc.source === 'pwa' && typeof base.bfPct === 'number' && (inc.ffmKg === null || inc.ffmKg === undefined)) {
-      base.ffmKg = Number((base.kg * (1 - base.bfPct / 100)).toFixed(2));
-    } else if (base.ffmKg === null && typeof base.bfPct === 'number') {
-      base.ffmKg = Number((base.kg * (1 - base.bfPct / 100)).toFixed(2));
-    }
-
+    const base = arbitrateWeightRows(prev, inc);
     const compareKeys = ['date', 'day', 'kg', 'waistCm', 'measuredAt', 'timeMin', ...BIA_FIELDS];
     const changed = compareKeys.some((k) => (prev[k] ?? null) !== (base[k] ?? null));
     if (changed) {
@@ -1775,7 +1967,8 @@ export function analyzeBodyComposition(weights = [], profile = {}) {
   const activeWeightDelta = Number((latest.trend - activeFirst.trend).toFixed(2));
   let lmri = null;
   if (activeSpanDays >= 28 && activeWeightDelta <= -1.0 && ffm.delta !== null && biaConfidence >= 65) {
-    lmri = Number((1 - Math.max(0, -ffm.delta) / Math.abs(activeWeightDelta)).toFixed(2));
+    const rawLmri = 1 - Math.max(0, -ffm.delta) / Math.abs(activeWeightDelta);
+    lmri = Number(Math.max(0, Math.min(1.5, rawLmri)).toFixed(2));
   }
 
   // Evidence-based coaching diagnosis strictly on activeEpoch (never triggered across multi-month hiatus!)
@@ -1800,40 +1993,53 @@ export function analyzeBodyComposition(weights = [], profile = {}) {
 
   if (weeklyRateKg !== null && activeSpanDays >= 10 && active.length >= 5) {
     const bfDropping = biaConfidence >= 65 && bf.delta !== null && bf.delta <= -0.5;
-    const ffmRising = biaConfidence >= 65 && ffm.delta !== null && ffm.delta >= 0.25;
-    const ffmStableOrUp = (ffm.delta !== null && ffm.delta >= -0.25) || (muscle.delta !== null && muscle.delta >= -0.2);
-    const waistDropping = waist.delta !== null && waist.delta <= -0.8;
+    const ffmRising = biaConfidence >= 65 && ffm.delta !== null && ffm.delta >= 0.20;
+    const ffmStableOrUp = (ffm.delta !== null && ffm.delta >= -0.1) || (muscle.delta !== null && muscle.delta >= -0.1);
+    const waistDropping = waist.delta !== null && waist.delta <= -0.5;
+    const compImproving = waistDropping || bfDropping || ffmRising;
 
     if (weeklyRatePct <= -1.05 || (weeklyRateKg <= -0.75 && ffm.delta !== null && ffm.delta <= -0.5 && biaConfidence >= 65)) {
       status = 'too_fast';
       headline = 'Perda demasiado rápida — proteger massa muscular';
       recommendedDeltaKcal = 100;
       summary = `Tendência a ${weeklyRateKg} kg/sem (${weeklyRatePct}%/sem). Acima de 1%/sem aumenta o risco de perda muscular — recomenda-se +100 kcal (hidratos) mantendo a proteína alta.`;
-    } else if (Math.abs(weeklyRateKg) < 0.15 && (waistDropping || bfDropping || ffmRising)) {
-      status = 'recomp';
-      recompActive = true;
-      headline = 'Recomposição corporal ativa (não cortar calorias)';
-      recommendedDeltaKcal = 0;
-      summary = `Peso estável (${weeklyRateKg >= 0 ? '+' : ''}${weeklyRateKg} kg/sem) enquanto a composição melhora${waistDropping ? ` (cintura ${waist.delta} cm)` : ''}${bfDropping ? ` (%MG ${bf.delta} pp)` : ''}${ffmRising ? ` (FFM +${ffm.delta} kg)` : ''}. Mantém as ${targetKcal} kcal atuais.`;
     } else if (weeklyRatePct <= -0.35 && weeklyRatePct >= -1.05) {
       status = 'optimal';
       headline = 'Zona ótima de perda de gordura';
       recommendedDeltaKcal = 0;
       summary = `Ritmo de ${weeklyRateKg} kg/sem (${Math.abs(weeklyRatePct)}%/sem)${ffmStableOrUp ? ' com boa preservação de massa magra' : ''}. Mantém a meta atual (${targetKcal} kcal).`;
+    } else if (weeklyRateKg <= -0.10 && compImproving) {
+      status = 'recomp';
+      recompActive = true;
+      headline = 'Perda moderada com recomposição ativa (não cortar calorias)';
+      recommendedDeltaKcal = 0;
+      summary = `Descida controlada (${weeklyRateKg} kg/sem · ${Math.abs(weeklyRatePct)}%/sem) enquanto a composição melhora${waistDropping ? ` (cintura ${waist.delta} cm)` : ''}${bfDropping ? ` (%MG ${bf.delta} pp)` : ''}${ffmRising ? ` (FFM +${ffm.delta} kg)` : ''}. Mantém as ${targetKcal} kcal atuais.`;
+    } else if (weeklyRateKg <= -0.10) {
+      status = 'steady_loss';
+      headline = 'Perda ativa sustentada — manter meta';
+      recommendedDeltaKcal = 0;
+      summary = `Ritmo moderado e sustentável de ${weeklyRateKg} kg/sem (${Math.abs(weeklyRatePct)}%/sem)${ffmStableOrUp ? ' com massa magra preservada' : ''}. Sem razão para cortar calorias — mantém as ${targetKcal} kcal atuais.`;
+    } else if (weeklyRateKg < 0.15 && compImproving) {
+      status = 'recomp';
+      recompActive = true;
+      headline = 'Recomposição corporal ativa (não cortar calorias)';
+      recommendedDeltaKcal = 0;
+      summary = `Peso estável (${weeklyRateKg >= 0 ? '+' : ''}${weeklyRateKg} kg/sem) enquanto a composição melhora${waistDropping ? ` (cintura ${waist.delta} cm)` : ''}${bfDropping ? ` (%MG ${bf.delta} pp)` : ''}${ffmRising ? ` (FFM +${ffm.delta} kg)` : ''}. Mantém as ${targetKcal} kcal atuais.`;
     } else if (weeklyRateKg >= 0.15 && activeSpanDays >= 14 && !hydrationFlag) {
       status = 'gaining';
       const nextTarget = Math.max(eaFloorKcal, targetKcal - 100);
       recommendedDeltaKcal = nextTarget - targetKcal;
       headline = 'Tendência de subida de peso';
       summary = `Tendência em +${weeklyRateKg} kg/sem nos últimos ${Math.min(21, activeSpanDays)} dias. ${recommendedDeltaKcal < 0 ? `Recomenda-se ajustar ${recommendedDeltaKcal} kcal (→ ${nextTarget} kcal) ou subir passos diários.` : 'Já estás no piso de segurança energética — foca em consistência de passos e registo.'}`;
-    } else if (activeSpanDays >= 14 && active.length >= 6 && !hydrationFlag) {
+    } else if (activeSpanDays >= 21 && active.length >= 6 && !hydrationFlag && !waistDropping && !compImproving) {
       const nextTarget = Math.max(eaFloorKcal, targetKcal - 100);
       recommendedDeltaKcal = nextTarget - targetKcal;
       status = 'plateau';
-      headline = 'Estagnação confirmada (≥14 dias)';
-      summary = `Peso e composição estáveis há ${Math.min(21, activeSpanDays)} dias na fase atual. ${recommendedDeltaKcal < 0 ? `Ajuste seguro sugerido: ${recommendedDeltaKcal} kcal (→ ${nextTarget} kcal) sem descer abaixo do piso FFM (${eaFloorKcal} kcal).` : `Já estás no piso energético seguro (${eaFloorKcal} kcal) — aumenta +1 500 passos/dia em vez de cortar comida.`}`;
+      headline = 'Estagnação confirmada (≥21 dias)';
+      summary = `Peso e composição estáveis há ${Math.min(28, activeSpanDays)} dias na fase atual sem redução de cintura. ${recommendedDeltaKcal < 0 ? `Ajuste seguro sugerido: ${recommendedDeltaKcal} kcal (→ ${nextTarget} kcal) sem descer abaixo do piso FFM (${eaFloorKcal} kcal).` : `Já estás no piso energético seguro (${eaFloorKcal} kcal) — aumenta +1 500 passos/dia em vez de cortar comida.`}`;
     } else {
       status = 'steady';
+      recommendedDeltaKcal = 0;
       headline = 'Ritmo ligeiro e sustentável';
       summary = `Tendência em ${weeklyRateKg >= 0 ? '+' : ''}${weeklyRateKg} kg/sem na fase atual. Mantém consistência mais alguns dias antes de mexer nas calorias.`;
     }
@@ -1929,7 +2135,8 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
   const protHit = (m.p || 0) >= (targetP - 5);
   const fatFloor = 45;
   const remFatFloor = Math.max(0, fatFloor - (m.f || 0));
-  const fatFloorRisk = remFatFloor >= 12 && (hour >= 17 || remKcal <= 450);
+  const fatFloorRisk = (remFatFloor >= 12 && (hour >= 17 || remKcal <= 450))
+    || (protHit && remFatFloor > 5 && remKcal >= -150 && remKcal <= 200);
 
   const dayMeals = (st.mealsByDate && st.mealsByDate[activeDate]) || [];
   const creatineLogged = dayMeals.some((x) => x.refId === 'stp_creatina' || /creatina/i.test(String(x.title || '')));
@@ -1958,6 +2165,7 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
   let todayTonnageKg = 0;
   for (const sets of Object.values(normHist)) {
     for (const s of sets || []) {
+      if (s.isWarmup || (Number(s.reps) || 0) <= 0) continue;
       if (s.date === activeDate) {
         todaySetsCount++;
         todayTonnageKg += (Number(s.kg) || 0) * (Number(s.reps) || 0);
@@ -1966,13 +2174,18 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
     }
   }
   const orderKeys = program?.queue_order || ['UPPER_A', 'LOWER_A', 'UPPER_B', 'LOWER_B'];
+  const curPhaseForFallback = getScarPhase(activeDate, program || null, st.scarOverride || null);
   for (const key of orderKeys) {
     if (weekDoneSet.has(key)) continue;
-    const sessDef = program?.sessions?.[key];
-    const exList = sessDef?.phase2_safe_exercises || sessDef?.exercises || [];
+    const sessDef = program?.phase_sessions?.[curPhaseForFallback]?.[key] || program?.sessions?.[key];
+    const rawItems = [
+      ...(Array.isArray(sessDef?.normal) ? sessDef.normal : []),
+      ...(Array.isArray(sessDef?.express) ? sessDef.express : [])
+    ];
+    const exList = Array.from(new Set(rawItems.map((it) => (typeof it === 'string' ? it : it?.ex)).filter(Boolean)));
     let matched = 0;
     for (const exId of exList) {
-      if ((normHist[exId] || []).some((s) => s.date && isoWeekKeySimple(s.date) === curWeek)) matched++;
+      if ((normHist[exId] || []).some((s) => !s.isWarmup && (Number(s.reps) || 0) > 0 && s.date && isoWeekKeySimple(s.date) === curWeek)) matched++;
     }
     if (matched >= 2) weekDoneSet.add(key);
   }
@@ -1981,7 +2194,9 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
   const overview = program ? computeWorkoutOverview(normHist, program) : { exercises: [] };
   const todayPrs = (overview.exercises || []).filter((e) => e.isPrToday && e.latest?.date === activeDate);
   const nextSess = program ? getNextWorkoutSession(realQueueIdx, program, { dateStr: activeDate, scarOverride: st.scarOverride || null, tiredMode: st.tiredMode, block: st.trainingBlock || 1, exerciseHistory: normHist }) : null;
-  const scarPhase = nextSess?.phase || getScarPhase(activeDate, st.scarOverride || null);
+  const scarPhase = nextSess?.phase || getScarPhase(activeDate, program || null, st.scarOverride || null);
+  const isClinicalRestDay = Boolean(nextSess?.isRestDay || scarPhase === '1');
+  const canTrainToday = !isClinicalRestDay && !trainedToday && weekDoneCount < 4;
   const isUpperNext = String(nextSess?.sessionKey || orderKeys[realQueueIdx] || '').toUpperCase().startsWith('UPPER');
   const lastScarDiscomfort = Number(st.lastScarDiscomfort) || 0;
 
@@ -2023,13 +2238,14 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
     hydration_low: Boolean(todayWeight?.waterPct && todayWeight.waterPct < 50),
     weekly_rate_kg: bc?.weeklyRateKg ?? null,
     week_workouts_done: weekDoneCount,
-    next_workout: nextWorkoutLbl,
+    next_workout: isClinicalRestDay ? 'Descanso Clínico' : nextWorkoutLbl,
     trained_today: trainedToday,
     today_sets: todaySetsCount,
     today_tonnage_kg: Math.round(todayTonnageKg),
     today_pr_name: todayPrs[0]?.name_pt || null,
     scar_phase: scarPhase,
     scar_discomfort: lastScarDiscomfort,
+    is_rest_day: isClinicalRestDay,
     sleep_hours: sleepHours,
     mood_1_5: mood,
     steps: steps,
@@ -2075,8 +2291,8 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
     };
   }
 
-  // 3. Over-target day: adherence-neutral calm reset (zero guilt!)
-  if (overKcal > 200) {
+  // 3. Over-target day: adherence-neutral calm reset (zero guilt! Closes +151..+200 gap)
+  if (overKcal > 150) {
     return pick('S12_OVER_TARGET', [
       {
         tone: 'recovery',
@@ -2091,7 +2307,9 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
         tone: 'recovery',
         badge: `Reset Calmo · +${overKcal} kcal`,
         observation: `Dia mais alto em energia (+${overKcal} kcal) com ${m.p} g de proteína — o motor adaptativo absorve isto sem drama.`,
-        priorityTitle: `Usa esse glicogénio extra para treinar forte em ${nextWorkoutLbl} em vez de entrar em modo culpa.`,
+        priorityTitle: isClinicalRestDay
+          ? 'Usa essa energia extra para acelerar a recuperação e cicatrização em vez de entrar em modo culpa.'
+          : `Usa esse glicogénio extra para treinar forte em ${nextWorkoutLbl} em vez de entrar em modo culpa.`,
         whyItMatters: 'A aderência média ao longo de 30 dias decide os resultados infinitamente mais do que um dia perfeito.',
         nextStepText: 'Dorme bem hoje e retoma o batido matinal amanhã normalmente.',
         cta: null
@@ -2099,8 +2317,9 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
     ]);
   }
 
-  // 4. Sunday weekly review (Sunday >= 17h)
-  if (dow === 0 && hour >= 17) {
+  // 4. Sunday weekly review (Sunday >= 17h — NEVER overrides critical protein/fat/post-workout/clinical-rest alerts)
+  const hasCriticalSundayAlert = trainedToday || isClinicalRestDay || remP >= 35 || (fatFloorRisk && remP <= 25);
+  if (dow === 0 && hour >= 17 && !hasCriticalSundayAlert) {
     return {
       scenarioId: 'S14_SUNDAY_REVIEW',
       tone: 'review',
@@ -2139,11 +2358,13 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
         badge: 'Hidratos & Recuperação',
         observation: `Proteína já está no saco (${m.p}/${targetP} g) e ainda tens ${remKcal} kcal livres${todayWeight ? `, com a balança hoje em ${todayWeight.kg} kg` : ''}.`,
         priorityTitle: `Usa estas ${remKcal} kcal em hidratos${remFatFloor > 5 ? ' e gordura boa' : ''} — zero necessidade de forçar mais proteína.`,
-        whyItMatters: `Acima de ~2,0 g/kg a síntese muscular já está saturada; hidratos agora enchem glicogénio para ${nextWorkoutLbl} e evitam fadiga.`,
+        whyItMatters: isClinicalRestDay
+          ? 'Acima de ~2,0 g/kg a síntese proteica já está saturada; hidratos limpos apoiam a recuperação tecidular e o sono.'
+          : `Acima de ~2,0 g/kg a síntese muscular já está saturada; hidratos agora enchem glicogénio para ${nextWorkoutLbl} e evitam fadiga.`,
         nextStepText: remFatFloor > 5
           ? `Garante primeiro +${remFatFloor} g de gordura boa (azeite, frutos secos ou chocolate negro) e fecha o resto com fruta, pão ou arroz.`
           : 'Fruta, arroz, batata, tosta ou aveia fecham a energia do dia de forma leve.',
-        cta: !trainedToday && weekDoneCount < 4
+        cta: canTrainToday
           ? { id: 'btn-coach-treino', label: `🏋️ Abrir ${nextWorkoutLbl}`, style: 'btn-secondary' }
           : (remKcal >= 300 ? { id: 'btn-coach-kitchen', label: '📖 Ideias na Cozinha', style: 'btn-secondary' } : null)
       },
@@ -2154,14 +2375,14 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
         priorityTitle: `Esquece o peito de frango extra: dirige estas ${remKcal} kcal para combustível muscular (hidratos${remFatFloor > 5 ? ' + gordura boa' : ''}).`,
         whyItMatters: 'Em défice, poupar hidratos quando a proteína já está fechada só rouba rendimento ao treino e qualidade ao sono.',
         nextStepText: `Encosta às ${targetKcal} kcal com hidratos limpos e garante a creatina à noite.`,
-        cta: !trainedToday && weekDoneCount < 4
+        cta: canTrainToday
           ? { id: 'btn-coach-treino', label: `🏋️ Abrir ${nextWorkoutLbl}`, style: 'btn-secondary' }
           : null
       }
     ]);
   }
 
-  // 7. Hormonal fat floor risk late in the day
+  // 7. Hormonal fat floor risk late in the day (also catches protHit with remFatFloor 6..11 & remKcal <= 200)
   if (fatFloorRisk && remP <= 25) {
     return {
       scenarioId: 'S03_FAT_FLOOR',
@@ -2193,8 +2414,27 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
     ]);
   }
 
+  // 8b. Phase 1 clinical rest day (e.g. suture removal — NEVER tell user to train!)
+  if (isClinicalRestDay) {
+    return {
+      scenarioId: 'S11_SCAR_REST_DAY',
+      tone: 'recovery',
+      badge: 'Fase 1 · Descanso Clínico',
+      observation: `Hoje é dia de descanso clínico obrigatório da cicatriz (Fase 1 — sem treino de força). Nutrição em ${m.kcal}/${targetKcal} kcal e ${m.p}/${targetP} g de proteína.`,
+      priorityTitle: remP >= 25
+        ? `Zero ginásio hoje: foca na cicatrização e fecha os ${remP} g de proteína em falta (${Math.max(0, remKcal)} kcal livres).`
+        : 'Zero ginásio hoje: mantém hidratação, caminhada leve se confortável e ≥7–8 h de sono para fechar a cicatrização.',
+      whyItMatters: 'Respeitar o descanso obrigatório na remoção dos pontos evita deiscência e permite retomar o plano completo sem atrasos.',
+      nextStepText: 'Mantém a proteína alta para síntese de colagénio e prepara a retoma gradual na Fase 2.',
+      cta: remP >= 25
+        ? { id: 'btn-coach-kitchen', label: '📖 Ver opções na Cozinha', style: 'btn-secondary' }
+        : { id: 'btn-coach-rotina', label: '🌙 Registar sono & recuperação', style: 'btn-outline' },
+      snapshot
+    };
+  }
+
   // 9. Pre-workout window (16:00–18:59)
-  if (hour >= 16 && hour < 19 && !trainedToday && weekDoneCount < 4) {
+  if (hour >= 16 && hour < 19 && canTrainToday) {
     const scarLine = (scarPhase === '2' && isUpperNext) ? ' Cicatriz Fase 2: controlo total e 0/10 repuxo.' : '';
     return {
       scenarioId: 'S07_PRE_WORKOUT',
@@ -2222,12 +2462,12 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
       tone: 'recovery',
       badge: 'Gestão de Fadiga',
       observation: `${sleepHours !== null && sleepHours < 6.2 ? `Sono curto (${sleepHours} h)` : 'Energia reportada em baixo'}${steps !== null ? ` · ${steps.toLocaleString('pt-PT')} passos` : ''} · proteína em ${m.p}/${targetP} g.`,
-      priorityTitle: !trainedToday && weekDoneCount < 4
+      priorityTitle: canTrainToday
         ? `Não faltes nem forces PR: usa o Modo Express (~32 min) em ${nextWorkoutLbl} mantendo técnica limpa.`
         : `Reduz atrito hoje: garante pelo menos ${lowProtFloor} g de proteína e aponta para ≥7,5 h de sono.`,
       whyItMatters: 'Sono curto eleva a fome (grelina) e reduz recuperação neuromuscular; gerir a fadiga hoje salva o resto da semana.',
       nextStepText: 'Zero cafeína depois das 15h e 15 min de caminhada leve para baixar o stress.',
-      cta: !trainedToday && weekDoneCount < 4
+      cta: canTrainToday
         ? { id: 'btn-coach-express', label: '⚡ Ativar Modo Express', style: 'btn-secondary' }
         : { id: 'btn-coach-rotina', label: '🌙 Atualizar Check-in', style: 'btn-outline' },
       snapshot
@@ -2273,18 +2513,32 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
     ]);
   }
 
-  // 13. Fresh scale low (validate without euphoria or over-cutting!)
+  // 13. Fresh scale low (validate without euphoria or over-cutting! Guard hydration!)
   if (isFreshLow14d && hour < 16) {
+    const hasWater = typeof todayWeight.waterPct === 'number' && Number.isFinite(todayWeight.waterPct);
+    const waterStable = hasWater && todayWeight.waterPct >= 50 && !bc?.hydrationFlag;
+    const waterLow = hasWater && todayWeight.waterPct < 50;
+    const waterNote = waterStable
+      ? `, água corporal estável (${todayWeight.waterPct}%)`
+      : waterLow
+        ? `, atenção: hidratação baixa (${todayWeight.waterPct}% < 50%) — parte desta descida pode ser perda hídrica`
+        : (hasWater && bc?.hydrationFlag ? `, com oscilação hídrica (${todayWeight.waterPct}%)` : '');
     return pick('S04_FRESH_LOW', [
       {
-        tone: 'positive',
-        badge: `Novo Mínimo · ${todayWeight.kg} kg`,
-        observation: `Balança a ceder para ${todayWeight.kg} kg (${deltaVsPrev} kg vs anterior · tendência EWMA ${ewmaTrend?.toFixed(2)} kg)${todayWeight.waterPct ? `, água corporal estável (${todayWeight.waterPct}%)` : ''}.`,
-        priorityTitle: `Não mexas nas calorias nem cortes mais comida — mantém exatamente as ${targetKcal} kcal e ${targetP} g de proteína.`,
-        whyItMatters: 'Uma descida limpa prova que o défice atual está a trabalhar; acelerar demasiado agora só aumenta fome e risco de perda muscular.',
-        nextStepText: !trainedToday && weekDoneCount < 4
-          ? `Mantém o ritmo fechando ${nextWorkoutLbl} (${weekDoneCount}/4 esta semana).`
-          : 'Mantém a rotina normal de refeições e passos.',
+        tone: waterLow ? 'caution' : 'positive',
+        badge: waterLow ? `Mínimo · Hidratação Baixa (${todayWeight.waterPct}%)` : `Novo Mínimo · ${todayWeight.kg} kg`,
+        observation: `Balança a ceder para ${todayWeight.kg} kg (${deltaVsPrev} kg vs anterior · tendência EWMA ${ewmaTrend?.toFixed(2)} kg)${waterNote}.`,
+        priorityTitle: waterLow
+          ? `Reforça a hidratação (+500–750 ml de água e eletrólitos) e mantém exatamente as ${targetKcal} kcal — não cortes comida por uma descida desidratada.`
+          : `Não mexas nas calorias nem cortes mais comida — mantém exatamente as ${targetKcal} kcal e ${targetP} g de proteína.`,
+        whyItMatters: waterLow
+          ? 'Água corporal abaixo de 50% subestima o peso real na balança e inflaciona artificialmente a % de gordura na BIA.'
+          : 'Uma descida limpa prova que o défice atual está a trabalhar; acelerar demasiado agora só aumenta fome e risco de perda muscular.',
+        nextStepText: waterLow
+          ? 'Hidrata bem ao longo do dia e confirma o peso amanhã em jejum.'
+          : (canTrainToday
+            ? `Mantém o ritmo fechando ${nextWorkoutLbl} (${weekDoneCount}/4 esta semana).`
+            : 'Mantém a rotina normal de refeições e passos.'),
         cta: { id: 'btn-coach-progresso', label: '📊 Ver tendência em Progresso', style: 'btn-outline' }
       }
     ]);
@@ -2303,10 +2557,10 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
       whyItMatters: `Distribuir proteína desde cedo controla a fome à tarde e torna simples fechar os ${targetP} g sem esforço ao jantar.`,
       nextStepText: !todayWeight
         ? 'Importa o CSV em Progresso assim que te pesares.'
-        : (weekDoneCount < 4 ? `Define já a hora para fechar ${nextWorkoutLbl} hoje.` : 'Semana de treinos fechada — foco em passos e alimentação.'),
+        : (canTrainToday ? `Define já a hora para fechar ${nextWorkoutLbl} hoje.` : 'Semana de treinos fechada — foco em passos e alimentação.'),
       cta: !todayWeight
         ? { id: 'btn-coach-renpho', label: '⚖️ Importar RENPHO', style: 'btn-outline' }
-        : (weekDoneCount < 4 ? { id: 'btn-coach-treino', label: `🏋️ Ver ${nextWorkoutLbl}`, style: 'btn-secondary' } : null),
+        : (canTrainToday ? { id: 'btn-coach-treino', label: `🏋️ Ver ${nextWorkoutLbl}`, style: 'btn-secondary' } : null),
       snapshot
     };
   }
@@ -2349,8 +2603,8 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
         ? `Foco no próximo prato: ~${Math.min(48, Math.max(25, Math.round(remP / (remKcal > 800 ? 2 : 1))))} g de proteína dentro das ${Math.max(0, remKcal)} kcal livres.`
         : `Proteína controlada — mantém a distribuição de hidratos e passos até ao fim do dia.`,
       whyItMatters: 'Consistência em 4/4 sessões semanais com défice moderado entrega mais recomposição do que qualquer semana extrema.',
-      nextStepText: !trainedToday ? `Deixa a mochila pronta para ${nextWorkoutLbl} hoje ou amanhã.` : 'Fecha o resto do dia dentro das macros.',
-      cta: !trainedToday ? { id: 'btn-coach-treino', label: `🏋️ Ver ${nextWorkoutLbl}`, style: 'btn-secondary' } : null
+      nextStepText: canTrainToday ? `Deixa a mochila pronta para ${nextWorkoutLbl} hoje ou amanhã.` : 'Fecha o resto do dia dentro das macros.',
+      cta: canTrainToday ? { id: 'btn-coach-treino', label: `🏋️ Ver ${nextWorkoutLbl}`, style: 'btn-secondary' } : null
     }
   ]);
 }
@@ -2397,24 +2651,72 @@ export function computeWeeklyReview(state, programData, todayIso) {
   const avgCarbsG = foodDays ? Math.round(cSum / foodDays) : null;
   const avgFatG = foodDays ? Math.round(fSum / foodDays) : null;
 
-  // 2. Current ISO Week Training
+  // 2. Current ISO Week Training + Rolling 7-day PR Detection
   const curWeek = isoWeekKeySimple(today);
   const normHist = normalizeExerciseHistory(st.exerciseHistory || {});
   const weekDoneSet = new Set((st.weeklyWorkoutLog || []).filter((w) => w.weekKey === curWeek).map((w) => w.sessionKey));
   let weekSets = 0;
   let weekTonnageKg = 0;
+  let weekPrsCount = 0;
+
   for (const sets of Object.values(normHist)) {
-    for (const s of (sets || [])) {
-      if (s.isWarmup || !s.date) continue;
-      if (isoWeekKeySimple(s.date) === curWeek) {
+    const valid = (sets || []).filter((s) => !s.isWarmup && (Number(s.reps) || 0) > 0 && Number(s.kg) >= 0 && s.date);
+    if (!valid.length) continue;
+
+    const byDate = {};
+    for (const s of valid) {
+      const d = String(s.date).slice(0, 10);
+      if (isoWeekKeySimple(d) === curWeek) {
         weekSets++;
         weekTonnageKg += (Number(s.kg) || 0) * (Number(s.reps) || 0);
         if (s.sessionKey) weekDoneSet.add(s.sessionKey);
       }
+      if (!byDate[d]) byDate[d] = [];
+      byDate[d].push(s);
     }
+
+    // Detect if ANY session inside the rolling 7-day window beat this exercise's prior best
+    const dates = Object.keys(byDate).sort();
+    const isPureBw = valid.every((s) => (Number(s.kg) || 0) === 0);
+    let runningBestE1rm = 0;
+    let runningBestReps = 0;
+    let runningBestTotalReps = 0;
+    let hasPrior = false;
+    let exHadPrInWindow = false;
+
+    for (const d of dates) {
+      const dn = toDayNum(d);
+      const daySets = byDate[d];
+      let bestE1rm = 0;
+      let bestReps = 0;
+      let totalReps = 0;
+      for (const s of daySets) {
+        const e1 = computeEpleyE1rm(s.kg, s.reps);
+        const r = Number(s.reps) || 0;
+        if (e1 > bestE1rm) bestE1rm = e1;
+        if (r > bestReps) bestReps = r;
+        totalReps += r;
+      }
+
+      if (hasPrior && dn >= cutoffDayNum && dn <= todayDayNum) {
+        if (isPureBw) {
+          if (bestReps > runningBestReps || (bestReps === runningBestReps && totalReps > runningBestTotalReps)) {
+            exHadPrInWindow = true;
+          }
+        } else if (bestE1rm > runningBestE1rm) {
+          exHadPrInWindow = true;
+        }
+      }
+
+      if (bestE1rm > runningBestE1rm) runningBestE1rm = bestE1rm;
+      if (bestReps > runningBestReps) runningBestReps = bestReps;
+      if (totalReps > runningBestTotalReps) runningBestTotalReps = totalReps;
+      hasPrior = true;
+    }
+
+    if (exHadPrInWindow) weekPrsCount++;
   }
-  const overview = programData ? computeWorkoutOverview(normHist, programData) : { exercises: [] };
-  const weekPrsCount = (overview.exercises || []).filter((e) => e.isPrToday && e.latest?.date && isoWeekKeySimple(e.latest.date) === curWeek).length;
+
   const weekWorkoutsDone = weekDoneSet.size;
 
   // 3. Body Composition & Waist
@@ -2441,25 +2743,43 @@ export function computeWeeklyReview(state, programData, todayIso) {
   let verdictBody = 'Regista refeições e treinos ao longo de 4–7 dias para um balanço semanal completo.';
 
   if (foodDays >= 3 || weekWorkoutsDone >= 2) {
+    const eaFloor = bc?.eaFloorKcal ?? Math.max(1500, Number(st.eaFloorKcal) || 1750);
     const protOk = avgProteinG === null || avgProteinG >= targetP - 15;
-    const kcalOk = avgKcal === null || Math.abs(avgKcal - targetKcal) <= 180;
+    const underEating = avgKcal !== null && avgKcal < targetKcal - 180;
+    const severeUnderEating = avgKcal !== null && (avgKcal < eaFloor || avgKcal < targetKcal - 350);
+    const overEating = avgKcal !== null && avgKcal > targetKcal + 180;
+    const kcalOk = avgKcal === null || (!underEating && !overEating);
     const trainOk = weekWorkoutsDone >= 3;
+    const remainingWorkouts = Math.max(0, 4 - weekWorkoutsDone);
+
     if (protOk && kcalOk && trainOk) {
       verdictTone = 'good';
       verdictTitle = 'Semana sólida — manter exatamente o plano';
       verdictBody = `Aderência forte (${weekWorkoutsDone}/4 treinos${avgProteinG ? ` · ${avgProteinG} g P/dia` : ''}${avgKcal ? ` · ${avgKcal} kcal/dia` : ''}). Zero necessidade de mexer nas calorias.`;
+    } else if (severeUnderEating) {
+      verdictTone = 'warn';
+      verdictTitle = 'Alerta de sub-ingestão — proteger massa magra e energia';
+      verdictBody = `Média de ${avgKcal} kcal/dia (${avgKcal - targetKcal} kcal vs alvo ${targetKcal} kcal${avgKcal < eaFloor ? ` e abaixo do piso de disponibilidade energética de ${eaFloor} kcal` : ''}). Défices excessivos aumentam fadiga e risco de perda muscular — reforça hidratos e refeições completas até perto das ${targetKcal} kcal${!protOk && avgProteinG !== null ? ` e sobe proteína (${avgProteinG}/${targetP} g)` : ''}.`;
     } else if (!protOk) {
       verdictTone = 'warn';
       verdictTitle = 'Prioridade da semana: subir consistência proteica';
       verdictBody = `Média proteica em ${avgProteinG} g/dia (alvo ${targetP} g). Garante o bloco matinal + 2 pratos principais com ≥35–45 g P para proteger a massa magra.`;
-    } else if (avgKcal !== null && avgKcal > targetKcal + 180) {
+    } else if (underEating) {
+      verdictTone = 'warn';
+      verdictTitle = 'Média calórica abaixo do alvo — evitar sub-ingestão';
+      verdictBody = `Média de ${avgKcal} kcal/dia (${avgKcal - targetKcal} kcal vs alvo ${targetKcal} kcal${avgProteinG ? ` · ${avgProteinG} g P` : ''}). Comer demasiado abaixo da meta prejudica recuperação e preservação muscular — fecha o défice com hidratos limpos.`;
+    } else if (overEating) {
       verdictTone = 'warn';
       verdictTitle = 'Média calórica acima do alvo';
       verdictBody = `Média de ${avgKcal} kcal/dia (+${avgKcal - targetKcal} kcal vs ${targetKcal} kcal). Sem cortes radicais: volta ao plano base amanhã e mantém ≥8 000 passos.`;
-    } else {
+    } else if (remainingWorkouts > 0) {
       verdictTone = 'focus';
-      verdictTitle = `Bom caminho — foco em fechar ${Math.max(0, 4 - weekWorkoutsDone)} treino(s)`;
+      verdictTitle = `Bom caminho — foco em fechar ${remainingWorkouts} treino${remainingWorkouts === 1 ? '' : 's'}`;
       verdictBody = `Nutrição controlada${avgKcal ? ` (${avgKcal} kcal · ${avgProteinG} g P)` : ''}. Fechar os 4/4 treinos desta semana consolida força e recomposição.`;
+    } else {
+      verdictTone = 'good';
+      verdictTitle = 'Treinos 4/4 concluídos — manter consistência';
+      verdictBody = `Os 4/4 treinos da semana estão fechados${avgKcal ? ` (${avgKcal} kcal · ${avgProteinG} g P)` : ''}. Prioriza recuperação, sono e passos diários.`;
     }
   }
 

@@ -15,7 +15,7 @@ import {
   analyzeBodyComposition,
   computeEliteCoach,
   computeWeeklyReview
-} from './engine.js?v=4.8';
+} from './engine.js?v=4.9';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
@@ -26,9 +26,9 @@ import {
   flushOutbox,
   requestBackgroundSync,
   lookupOpenFoodFactsEan
-} from './api.js?v=4.7';
+} from './api.js?v=4.9';
 
-const APP_VERSION = '4.8';
+const APP_VERSION = '4.9';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -154,10 +154,10 @@ const DEFAULT_STATE = {
   mealHistory: [],
   favoriteMeals: [],
   waterMlByDate: {},
+  waistByDate: {},
   weights: [{ date: '2026-12-01', day: Math.floor(Date.parse('2026-12-01') / 86400000), kg: 69.0, bfPct: null, waistCm: null }],
   exerciseHistory: {},
   extraSetsByDate: {},
-  warmupSetsByDate: {},
   workoutSwapsByDate: {},
   workoutDrafts: {},
   weeklyWorkoutLog: [],
@@ -195,8 +195,11 @@ const APP = {
   state: null,
   restTimerId: null,
   restSecondsLeft: 0,
+  restEndAt: null,
+  draftSaveTimer: null,
   demoIntervalId: null,
   scannerStop: null,
+  modalOnCancel: null,
   audioCtx: null
 };
 
@@ -216,6 +219,163 @@ function formatDateChipPt(iso) {
   if (iso === shiftIsoDate(today, -1)) return 'Ontem';
   const [y, m, d] = iso.split('-').map(Number);
   return new Intl.DateTimeFormat('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
+}
+
+function updateHeaderDate() {
+  const el = document.getElementById('header-date');
+  if (!el) return;
+  el.textContent = new Intl.DateTimeFormat('pt-PT', {
+    weekday: 'long', day: 'numeric', month: 'long'
+  }).format(new Date());
+}
+
+function normSearchText(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function slotForRecipeCategory(cat) {
+  if (cat === 'pequeno_almoco') return 'Pequeno-almoço';
+  if (cat === 'lanche_pre_treino') return 'Lanche';
+  if (cat === 'sobremesa_fit') return 'Sobremesa';
+  return 'Jantar';
+}
+
+function computeSleepHours(bedtime, waketime) {
+  if (!bedtime || !waketime || !String(bedtime).includes(':') || !String(waketime).includes(':')) return null;
+  const [bh, bm] = String(bedtime).split(':').map(Number);
+  const [wh, wm] = String(waketime).split(':').map(Number);
+  if (![bh, bm, wh, wm].every(Number.isFinite)) return null;
+  let mins = (wh * 60 + wm) - (bh * 60 + bm);
+  if (mins <= 0) mins += 1440;
+  return Number((mins / 60).toFixed(2));
+}
+
+function pruneDatedMap(obj, keepDays = 30) {
+  if (!obj || typeof obj !== 'object') return {};
+  const cutoff = shiftIsoDate(TODAY_ISO(), -keepDays);
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    const datePart = String(k).slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(datePart) && datePart < cutoff) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
+function pruneOldDatedState() {
+  if (!APP.state) return;
+  APP.state.workoutDrafts = pruneDatedMap(APP.state.workoutDrafts, 30);
+  APP.state.extraSetsByDate = pruneDatedMap(APP.state.extraSetsByDate, 30);
+  APP.state.workoutSwapsByDate = pruneDatedMap(APP.state.workoutSwapsByDate, 30);
+  APP.state.waterMlByDate = pruneDatedMap(APP.state.waterMlByDate, 30);
+  APP.state.waistByDate = pruneDatedMap(APP.state.waistByDate, 90);
+}
+
+function scheduleDraftSave() {
+  clearTimeout(APP.draftSaveTimer);
+  APP.draftSaveTimer = setTimeout(() => {
+    saveState().catch(() => {});
+  }, 350);
+}
+
+function serializeWeightForSync(w) {
+  const numOrNull = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const muscle = numOrNull(w.muscleKg ?? w.muscleMassKg);
+  const bone = numOrNull(w.boneKg ?? w.boneMassKg);
+  const bmr = numOrNull(w.bmrScale ?? w.bmrKcal);
+  const subq = numOrNull(w.subcutFatPct ?? w.subqFatPct);
+  return {
+    date: w.date || TODAY_ISO(),
+    kg: numOrNull(w.kg),
+    bfPct: numOrNull(w.bfPct),
+    waistCm: numOrNull(w.waistCm),
+    waistOnly: Boolean(w.waistOnly),
+    source: w.source || 'pwa',
+    bmi: numOrNull(w.bmi),
+    muscleKg: muscle,
+    muscleMassKg: muscle,
+    skeletalMusclePct: numOrNull(w.skeletalMusclePct),
+    visceralFat: numOrNull(w.visceralFat),
+    waterPct: numOrNull(w.waterPct),
+    ffmKg: numOrNull(w.ffmKg),
+    bmrScale: bmr,
+    bmrKcal: bmr,
+    metabolicAge: numOrNull(w.metabolicAge),
+    boneKg: bone,
+    boneMassKg: bone,
+    proteinPct: numOrNull(w.proteinPct),
+    subcutFatPct: subq,
+    subqFatPct: subq
+  };
+}
+
+function normalizeIncomingWeight(w) {
+  if (!w || !w.date) return null;
+  const numOrNull = (v) => {
+    if (v === '' || v === null || v === undefined) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  return {
+    date: String(w.date).slice(0, 10),
+    kg: numOrNull(w.kg),
+    bfPct: numOrNull(w.bfPct),
+    waistCm: numOrNull(w.waistCm),
+    waistOnly: Boolean(w.waistOnly),
+    source: w.source || 'sheet',
+    client_uuid: w.client_uuid || w.clientUuid || '',
+    bmi: numOrNull(w.bmi),
+    muscleKg: numOrNull(w.muscleKg ?? w.muscleMassKg),
+    skeletalMusclePct: numOrNull(w.skeletalMusclePct),
+    visceralFat: numOrNull(w.visceralFat),
+    waterPct: numOrNull(w.waterPct),
+    ffmKg: numOrNull(w.ffmKg),
+    bmrScale: numOrNull(w.bmrScale ?? w.bmrKcal),
+    metabolicAge: numOrNull(w.metabolicAge),
+    boneKg: numOrNull(w.boneKg ?? w.boneMassKg),
+    proteinPct: numOrNull(w.proteinPct),
+    subcutFatPct: numOrNull(w.subcutFatPct ?? w.subqFatPct)
+  };
+}
+
+function mapTodayWorkingSlots(list, todayStr) {
+  const bySlot = new Map();
+  const indexBySlot = new Map();
+  const unslotted = [];
+  (list || []).forEach((s, i) => {
+    if (!s || s.date !== todayStr || s.isWarmup) return;
+    const n = Number(s.setNum);
+    if (Number.isInteger(n) && n >= 1 && !bySlot.has(n)) {
+      bySlot.set(n, s);
+      indexBySlot.set(n, i);
+    } else {
+      unslotted.push({ s, i });
+    }
+  });
+  let cursor = 1;
+  for (const item of unslotted) {
+    while (bySlot.has(cursor)) cursor++;
+    bySlot.set(cursor, item.s);
+    indexBySlot.set(cursor, item.i);
+    cursor++;
+  }
+  const maxSlot = bySlot.size ? Math.max(...bySlot.keys()) : 0;
+  return { bySlot, indexBySlot, maxSlot, count: bySlot.size };
+}
+
+function inferStapleRefId(slot, title) {
+  const sNorm = normSearchText(slot).trim();
+  const tNorm = normSearchText(title).trim();
+  const allStaples = [
+    ...Object.values(buildDailyStaples('pao')),
+    ...Object.values(buildDailyStaples('iogurte'))
+  ];
+  for (const stp of allStaples) {
+    if (normSearchText(stp.slot).trim() === sNorm && normSearchText(stp.title).trim() === tNorm) {
+      return stp.id;
+    }
+  }
+  return '';
 }
 
 function esc(s) {
@@ -310,17 +470,38 @@ async function saveState() {
   await kvSet('app_state', APP.state);
 }
 
-async function queueAndTrySync(type, payload) {
-  await enqueueOutbox(type, payload);
-  await updateSyncBadge();
+async function queueAndTrySync(type, payload, opts = {}) {
+  const item = await enqueueOutbox(type, payload);
+  updateSyncBadge().catch(() => {});
   requestBackgroundSync();
   const cfg = await getSyncConfig();
-  if (cfg.webAppUrl && cfg.appToken && validateGasUrl(cfg.webAppUrl).ok && navigator.onLine) {
+  const canSync = Boolean(cfg.webAppUrl && cfg.appToken && validateGasUrl(cfg.webAppUrl).ok && navigator.onLine);
+  if (opts.nonBlocking) {
+    if (canSync) {
+      flushOutbox().then(() => updateSyncBadge()).catch(() => {});
+    }
+    return { ok: true, queued: true, client_uuid: item.client_uuid };
+  }
+  if (canSync) {
     const res = await flushOutbox();
     await updateSyncBadge();
-    return res;
+    return { ...res, client_uuid: item.client_uuid };
   }
-  return { ok: true, offlineQueued: true };
+  return { ok: true, offlineQueued: true, client_uuid: item.client_uuid };
+}
+
+function syncExtraState() {
+  if (!APP.state) return;
+  const waterMlByDate = pruneDatedMap(APP.state.waterMlByDate || {}, 30);
+  const workoutSwapsByDate = pruneDatedMap(APP.state.workoutSwapsByDate || {}, 30);
+  const waistByDate = pruneDatedMap(APP.state.waistByDate || {}, 30);
+  const favoriteMeals = Array.isArray(APP.state.favoriteMeals) ? APP.state.favoriteMeals.slice(0, 40) : [];
+  return queueAndTrySync('state_sync', {
+    waterMlByDate,
+    favoriteMeals,
+    workoutSwapsByDate,
+    waistByDate
+  }, { nonBlocking: true });
 }
 
 async function updateSyncBadge() {
@@ -353,22 +534,25 @@ async function updateSyncBadge() {
   }
 }
 
-/* ---------------- Rest Timer (Audio Chime + Vibration) ---------------- */
+/* ---------------- Rest Timer (Wall-Clock + Audio Chime + Vibration) ---------------- */
 function unlockAudioCtx() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     if (!APP.audioCtx) APP.audioCtx = new AC();
-    if (APP.audioCtx.state === 'suspended') APP.audioCtx.resume();
+    if (APP.audioCtx.state === 'suspended') APP.audioCtx.resume().catch(() => {});
     return APP.audioCtx;
   } catch { return null; }
 }
 
-function playRestDoneChime() {
+async function playRestDoneChime() {
   try {
     const ctx = unlockAudioCtx();
     if (!ctx) return;
-    const now = ctx.currentTime;
+    if (ctx.state === 'suspended') {
+      await ctx.resume();
+    }
+    const now = ctx.currentTime + 0.02;
     [660, 880, 1046.5].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -385,54 +569,69 @@ function playRestDoneChime() {
   } catch {}
 }
 
-function startRestTimer(seconds) {
-  stopRestTimer();
-  unlockAudioCtx();
-  APP.restSecondsLeft = Math.max(5, Number(seconds) || 90);
-  const bar = document.getElementById('rest-timer-bar');
+function updateRestDisplay() {
+  if (!APP.restEndAt) return;
+  const rem = Math.max(0, Math.ceil((APP.restEndAt - Date.now()) / 1000));
+  APP.restSecondsLeft = rem;
   const cd = document.getElementById('rest-countdown');
-  bar.classList.remove('hidden');
-  const tick = () => {
-    const rem = Math.max(0, APP.restSecondsLeft);
+  if (cd) {
     const mm = String(Math.floor(rem / 60)).padStart(2, '0');
     const ss = String(rem % 60).padStart(2, '0');
     cd.textContent = `${mm}:${ss}`;
-    if (APP.restSecondsLeft <= 0) {
-      stopRestTimer();
-      playRestDoneChime();
-      toast('⏱️ Descanso terminado — pronto para a próxima série!');
-      if (navigator.vibrate) navigator.vibrate([180, 90, 180, 90, 260]);
-    }
-    APP.restSecondsLeft--;
-  };
-  tick();
-  APP.restTimerId = setInterval(tick, 1000);
+  }
+  if (rem <= 0) {
+    stopRestTimer();
+    playRestDoneChime();
+    toast('⏱️ Descanso terminado — pronto para a próxima série!');
+    if (navigator.vibrate) navigator.vibrate([180, 90, 180, 90, 260]);
+  }
+}
+
+function startRestTimer(seconds) {
+  stopRestTimer();
+  unlockAudioCtx();
+  const dur = Math.max(5, Number(seconds) || 90);
+  APP.restEndAt = Date.now() + dur * 1000;
+  APP.restSecondsLeft = dur;
+  const bar = document.getElementById('rest-timer-bar');
+  if (bar) bar.classList.remove('hidden');
+  updateRestDisplay();
+  APP.restTimerId = setInterval(updateRestDisplay, 500);
 }
 
 function stopRestTimer() {
   clearInterval(APP.restTimerId);
   APP.restTimerId = null;
-  document.getElementById('rest-timer-bar').classList.add('hidden');
+  APP.restEndAt = null;
+  APP.restSecondsLeft = 0;
+  const bar = document.getElementById('rest-timer-bar');
+  if (bar) bar.classList.add('hidden');
 }
 
 /* ---------------- Modal ---------------- */
-function openModal(html, onMount) {
-  closeModal();
+function openModal(html, onMount, onCancel = null) {
+  closeModal(false);
   const backdrop = document.getElementById('modal-backdrop');
   const content = document.getElementById('modal-content');
   content.innerHTML = html;
+  APP.modalOnCancel = typeof onCancel === 'function' ? onCancel : null;
   backdrop.classList.remove('hidden');
   if (onMount) onMount(content);
 }
 
-function closeModal() {
+function closeModal(triggerCancel = false) {
   clearInterval(APP.demoIntervalId);
   APP.demoIntervalId = null;
   if (typeof APP.scannerStop === 'function') {
     try { APP.scannerStop(); } catch {}
     APP.scannerStop = null;
   }
+  const cancelCb = APP.modalOnCancel;
+  APP.modalOnCancel = null;
   document.getElementById('modal-backdrop').classList.add('hidden');
+  if (triggerCancel === true && typeof cancelCb === 'function') {
+    cancelCb();
+  }
 }
 
 /* ---------------- IN-APP AI / SMART RECIPE GENERATOR (NEVER LEAVES APP!) ---------------- */
@@ -441,7 +640,7 @@ async function generateRecipeInsideApp(btnEl) {
   const byId = Object.fromEntries(catalog.ingredients.map((i) => [i.id, i]));
   const selectedIds = APP.recipeMode === 'escolher' && APP.selectedIngs.length ? APP.selectedIngs : [];
   const poolIds = selectedIds.length ? selectedIds : APP.state.pantryIds;
-  const poolNames = poolIds.slice(0, 14).map((id) => byId[id]?.name?.split('(')[0]?.trim()).filter(Boolean);
+  const poolItems = poolIds.map((id) => byId[id]).filter((i) => i && !i.contains_liquid_milk && i.role !== 'prepared');
   const mainTarget = getMainMealTarget();
   const cfg = await getSyncConfig();
 
@@ -464,46 +663,17 @@ async function generateRecipeInsideApp(btnEl) {
       }
     }
 
-    // Path 2: Direct Gemini API inside app using user's optional free local key
+    // Path 2: Direct Gemini API inside app using user's optional free local key (validated deterministically!)
     if (cfg.localGeminiKey && navigator.onLine) {
-      const direct = await generateRecipeWithGeminiDirect(cfg.localGeminiKey, poolNames, mainTarget);
+      const direct = await generateRecipeWithGeminiDirect(cfg.localGeminiKey, poolItems, APP.flavorData.flavor_systems, mainTarget);
       if (direct && direct.ok && direct.data) {
-        const d = direct.data;
-        const built = {
-          id: `AI_DIR_${Date.now()}`,
-          source: 'gemini_direct',
-          image: 'assets/recipes/wok.jpg',
-          style_tag: `Gemini IA (${direct.model})`,
-          title: d.title,
-          tagline: d.tagline,
-          prep_min: Number(d.prep_min) || 15,
-          portions_summary: d.portions_summary,
-          batch_2x_safe: true,
-          macros: { kcal: Number(d.kcal) || 520, p: Number(d.p) || 42, c: Number(d.c) || 52, f: Number(d.f) || 14 },
-          ingredients_list_pt: d.ingredients_list_pt || [],
-          flavor: d.sauce_name ? {
-            id: 'AI_SAUCE',
-            name: d.sauce_name,
-            kcal_per_serving: 25, p: 1, c: 3, f: 1,
-            ingredients_pt: d.sauce_ingredients_pt || '',
-            prep_steps_pt: d.sauce_steps_pt || []
-          } : null,
-          compatibleFlavors: [
-            ...(d.sauce_name ? [{
-              id: 'AI_SAUCE', name: d.sauce_name, kcal_per_serving: 25, p: 1, c: 3, f: 1,
-              ingredients_pt: d.sauce_ingredients_pt || '', prep_steps_pt: d.sauce_steps_pt || []
-            }] : []),
-            ...APP.flavorData.flavor_systems.slice(0, 4).map((f) => ({
-              id: f.id, name: f.name, profile: f.profile, kcal_per_serving: f.kcal_per_serving,
-              p: f.p || 0, c: f.c || 0, f: f.f || 0, ingredients_pt: f.ingredients_pt, prep_steps_pt: f.prep_steps_pt || []
-            }))
-          ],
-          steps_pt: d.steps_pt || [],
-          reheat_tip: d.reheat_tip || 'Marmita de amanhã: aquece a 65% de potência com 1 c. sopa de água.'
-        };
-        toast('✨ Receita criada pela Gemini dentro da app!');
-        openRecipeModal(built);
-        return;
+        const validated = validateAiRecipe(direct.data, APP.state.pantryIds, catalog, APP.flavorData, mainTarget);
+        if (validated.ok) {
+          validated.recipe.style_tag = `Gemini IA (${direct.model})`;
+          toast(`✨ Receita validada pela Gemini (${direct.model})!`);
+          openRecipeModal(validated.recipe);
+          return;
+        }
       }
     }
 
@@ -519,7 +689,7 @@ async function generateRecipeInsideApp(btnEl) {
     if (gen.recipes.length) {
       const pick = gen.recipes[APP.smartChefOffset % gen.recipes.length];
       APP.smartChefOffset++;
-      const hint = !cfg.localGeminiKey && !validateGasUrl(cfg.webAppUrl).ok
+      const hint = !cfg.localGeminiKey && !(cfg.appToken && validateGasUrl(cfg.webAppUrl).ok)
         ? 'Criada pelo Chef Inteligente offline (para IA Gemini, liga o URL /exec ou chave API em Rotina).'
         : 'Receita personalizada pronta!';
       toast(hint);
@@ -560,11 +730,12 @@ function renderHoje() {
     tone: validTones.includes(aiLive.tone) ? aiLive.tone : baseCoach.tone,
     badge: aiLive.badge ? `${aiLive.badge} · IA` : `${baseCoach.badge} · IA`,
     observation: aiLive.observation || baseCoach.observation,
-    priorityTitle: aiLive.priorityTitle || baseCoach.priorityTitle,
-    whyItMatters: aiLive.whyItMatters || baseCoach.whyItMatters,
-    nextStepText: aiLive.nextStepText || baseCoach.nextStepText
+    priorityTitle: aiLive.priorityTitle || aiLive.priority_title || baseCoach.priorityTitle,
+    whyItMatters: aiLive.whyItMatters || aiLive.why_it_matters || baseCoach.whyItMatters,
+    nextStepText: aiLive.nextStepText || aiLive.next_step || baseCoach.nextStepText
   } : baseCoach;
-  const canLiveAi = isToday && Boolean(APP._syncCfg?.localGeminiKey || validateGasUrl(APP._syncCfg?.webAppUrl).ok);
+  const hasGasConfigured = Boolean(APP._syncCfg?.appToken && validateGasUrl(APP._syncCfg?.webAppUrl).ok);
+  const canLiveAi = isToday && Boolean(APP._syncCfg?.localGeminiKey || hasGasConfigured);
 
   const curatedMains = searchCuratedRecipes(APP.recipesLib, st.pantryIds, APP.flavorData, { category: 'jantar_almoco', limit: 25 });
   const featured = curatedMains.length ? curatedMains[APP.recipeOffset % curatedMains.length] : null;
@@ -739,7 +910,7 @@ function renderHoje() {
     ${featured && isToday ? `
       <article class="recipe-card">
         <div class="recipe-hero">
-          <img src="./${featured.image}" alt="${esc(featured.title)}" loading="lazy" />
+          <img src="./${esc(featured.image)}" alt="${esc(featured.title)}" loading="lazy" />
           <div class="recipe-badges">
             <span class="pill-glass accent">Destaque do Dia · ${esc(featured.style_tag)}</span>
             <span class="pill-glass">⏱ ${featured.prep_min} min</span>
@@ -790,7 +961,7 @@ function renderRecipeCardHtml(r, idx) {
     <article class="recipe-card">
       ${r.image ? `
         <div class="recipe-hero">
-          <img src="./${r.image}" alt="${esc(r.title)}" loading="lazy" />
+          <img src="./${esc(r.image)}" alt="${esc(r.title)}" loading="lazy" />
           <div class="recipe-badges">
             <span class="pill-glass accent">${esc(r.style_tag || 'Receita Fit')}</span>
             <span class="pill-glass">⏱ ${r.prep_min} min</span>
@@ -819,61 +990,125 @@ function renderRecipeCardHtml(r, idx) {
   `;
 }
 
-function renderCozinha() {
-  const catalog = getMergedCatalog();
+function renderKitchenRecipesResultsHtml(catalog) {
   const st = APP.state;
   const mainTarget = getMainMealTarget();
+  let list = [];
+  let unlockSuggestions = [];
+  const qNorm = normSearchText(APP.recipeSearch.trim());
 
-  let body = '';
-  if (APP.kitchenSub === 'receitas') {
-    const pantryPickable = catalog.ingredients.filter((i) => st.pantryIds.includes(i.id) && i.role !== 'fat_spray');
-    let list = [];
-    let unlockSuggestions = [];
-    const q = APP.recipeSearch.trim().toLowerCase();
-
-    if (APP.recipeCategory === 'dinamicas') {
-      const gen = generateAppetizingRecipes(st.pantryIds, catalog, APP.flavorData, {
-        selectedIds: APP.recipeMode === 'escolher' ? APP.selectedIngs : [],
+  if (APP.recipeCategory === 'dinamicas') {
+    const gen = generateAppetizingRecipes(st.pantryIds, catalog, APP.flavorData, {
+      selectedIds: APP.recipeMode === 'escolher' ? APP.selectedIngs : [],
+      history: st.mealHistory,
+      targets: mainTarget,
+      batch2x: true,
+      quickOnly: APP.quickOnly,
+      limit: 18
+    });
+    list = qNorm.length >= 2
+      ? gen.recipes.filter((r) => normSearchText(`${r.title} ${r.tagline} ${r.protein?.name || ''} ${r.carb?.name || ''}`).includes(qNorm))
+      : gen.recipes;
+    unlockSuggestions = gen.unlockSuggestions;
+  } else {
+    const curated = searchCuratedRecipes(APP.recipesLib, st.pantryIds, APP.flavorData, {
+      selectedIds: APP.recipeMode === 'escolher' ? APP.selectedIngs : [],
+      category: APP.recipeCategory,
+      quickOnly: APP.quickOnly,
+      query: APP.recipeSearch,
+      limit: 250
+    });
+    if (APP.recipeMode === 'escolher' && APP.selectedIngs.length > 0) {
+      const dyn = generateAppetizingRecipes(st.pantryIds, catalog, APP.flavorData, {
+        selectedIds: APP.selectedIngs,
         history: st.mealHistory,
         targets: mainTarget,
         batch2x: true,
         quickOnly: APP.quickOnly,
-        limit: 18
+        limit: 6
       });
-      list = q.length >= 2
-        ? gen.recipes.filter((r) => `${r.title} ${r.tagline} ${r.protein?.name || ''} ${r.carb?.name || ''}`.toLowerCase().includes(q))
-        : gen.recipes;
-      unlockSuggestions = gen.unlockSuggestions;
+      const dynFiltered = qNorm.length >= 2
+        ? dyn.recipes.filter((r) => normSearchText(`${r.title} ${r.protein?.name || ''} ${r.carb?.name || ''}`).includes(qNorm))
+        : dyn.recipes;
+      list = [...curated, ...dynFiltered];
     } else {
-      const curated = searchCuratedRecipes(APP.recipesLib, st.pantryIds, APP.flavorData, {
-        selectedIds: APP.recipeMode === 'escolher' ? APP.selectedIngs : [],
-        category: APP.recipeCategory,
-        quickOnly: APP.quickOnly,
-        query: APP.recipeSearch,
-        limit: 160
-      });
-      if (APP.recipeMode === 'escolher' && APP.selectedIngs.length > 0) {
-        const dyn = generateAppetizingRecipes(st.pantryIds, catalog, APP.flavorData, {
-          selectedIds: APP.selectedIngs,
-          history: st.mealHistory,
-          targets: mainTarget,
-          batch2x: true,
-          quickOnly: APP.quickOnly,
-          limit: 6
-        });
-        const dynFiltered = q.length >= 2
-          ? dyn.recipes.filter((r) => `${r.title} ${r.protein?.name || ''} ${r.carb?.name || ''}`.toLowerCase().includes(q))
-          : dyn.recipes;
-        list = [...curated, ...dynFiltered];
-      } else {
-        list = curated;
-      }
-      const dynUnlock = generateAppetizingRecipes(st.pantryIds, catalog, APP.flavorData, { limit: 1 });
-      unlockSuggestions = dynUnlock.unlockSuggestions;
+      list = curated;
     }
+    const dynUnlock = generateAppetizingRecipes(st.pantryIds, catalog, APP.flavorData, { limit: 1 });
+    unlockSuggestions = dynUnlock.unlockSuggestions;
+  }
 
-    APP._lastRecipes = list;
-    const visibleList = q.length >= 2 ? list : list.slice(0, APP.recipePageLimit);
+  APP._lastRecipes = list;
+  const visibleList = qNorm.length >= 2 ? list : list.slice(0, APP.recipePageLimit);
+
+  return `
+    <div class="muted" style="padding:0 4px"><strong>${list.length}</strong> receitas encontradas${visibleList.length < list.length ? ` (a mostrar ${visibleList.length})` : ''}</div>
+
+    <div class="recipe-grid">
+      ${visibleList.length ? visibleList.map((r, idx) => renderRecipeCardHtml(r, idx)).join('') : `
+        <div class="card"><p class="muted">Sem receitas com esses filtros. Experimenta limpar a pesquisa ou desativar "Só rápidas".</p></div>
+      `}
+    </div>
+
+    ${visibleList.length < list.length ? `
+      <button class="btn btn-outline btn-full" id="btn-show-more-recipes" type="button">Ver mais receitas (${list.length - visibleList.length} restantes)</button>
+    ` : ''}
+
+    ${unlockSuggestions.length ? `
+      <div class="card card-subtle">
+        <h3 style="font-size:14.5px;margin-bottom:5px">Desbloqueia ainda mais pratos</h3>
+        <div class="chip-wrap" style="margin-top:6px">
+          ${unlockSuggestions.map((u) => `
+            <button class="chip" data-quick-pantry="${esc(u.id)}" type="button">+ ${esc(u.name.split('(')[0].trim())} (${esc(u.store)})</button>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+function renderPantryGroupsHtml(catalog) {
+  const st = APP.state;
+  const q = normSearchText(APP.pantrySearch.trim());
+  const groups = ['Proteínas', 'Hidratos, Pão & Leguminosas', 'Laticínios & Queijos', 'Fruta, Snacks & Despensa'];
+  const pantryPool = catalog.ingredients.filter((i) => i.role !== 'prepared');
+  const filtered = pantryPool.filter((i) => !q || normSearchText(i.name).includes(q) || normSearchText(i.store).includes(q) || normSearchText(i.category).includes(q));
+  if (!filtered.length) {
+    return `<p class="muted" style="font-size:13px">Sem ingredientes na despensa para "${esc(APP.pantrySearch)}".</p>`;
+  }
+  return groups.map((grp) => {
+    const items = filtered.filter((i) => {
+      const cat = i.category === 'Hidratos & Pão' ? 'Hidratos, Pão & Leguminosas' : (i.category || 'Fruta, Snacks & Despensa');
+      return cat === grp;
+    });
+    if (!items.length) return '';
+    return `
+      <div style="margin-bottom:14px">
+        <h3 style="font-size:13.5px;color:var(--primary-ink);margin-bottom:7px">${esc(grp)} (${items.length})</h3>
+        <div class="chip-wrap">
+          ${items.map((ing) => `
+            <button class="chip ${st.pantryIds.includes(ing.id) ? 'selected' : ''}" data-toggle-pantry="${esc(ing.id)}" type="button">
+              ${st.pantryIds.includes(ing.id) ? '✓ ' : ''}${esc(ing.name.split('(')[0].trim())}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderCozinha() {
+  const catalog = getMergedCatalog();
+  const st = APP.state;
+  const activeDate = getActiveDateIso();
+  const isPastDate = activeDate !== TODAY_ISO();
+  const pantryPool = catalog.ingredients.filter((i) => i.role !== 'prepared');
+  const preparedCount = catalog.ingredients.length - pantryPool.length;
+  const inPantryCount = pantryPool.filter((i) => st.pantryIds.includes(i.id)).length;
+
+  let body = '';
+  if (APP.kitchenSub === 'receitas') {
+    const pantryPickable = catalog.ingredients.filter((i) => st.pantryIds.includes(i.id) && i.role !== 'fat_spray');
 
     body = `
       <div class="card">
@@ -887,7 +1122,7 @@ function renderCozinha() {
         ${APP.recipeMode === 'escolher' ? `
           <div class="chip-wrap" style="margin-bottom:6px">
             ${pantryPickable.map((ing) => `
-              <button class="chip ${APP.selectedIngs.includes(ing.id) ? 'selected' : ''}" data-pick-ing="${ing.id}" type="button">${esc(ing.name.split('(')[0].trim())}</button>
+              <button class="chip ${APP.selectedIngs.includes(ing.id) ? 'selected' : ''}" data-pick-ing="${esc(ing.id)}" type="button">${esc(ing.name.split('(')[0].trim())}</button>
             `).join('')}
           </div>
           ${APP.selectedIngs.length ? `<div class="btn-row" style="margin-top:4px;margin-bottom:6px"><button class="btn btn-outline btn-xs" id="btn-clear-picks" type="button">Limpar seleção (${APP.selectedIngs.length})</button></div>` : ''}
@@ -908,61 +1143,23 @@ function renderCozinha() {
         </div>
       </div>
 
-      <div class="muted" style="padding:0 4px"><strong>${list.length}</strong> receitas encontradas${visibleList.length < list.length ? ` (a mostrar ${visibleList.length})` : ''}</div>
-
-      <div class="recipe-grid">
-        ${visibleList.length ? visibleList.map((r, idx) => renderRecipeCardHtml(r, idx)).join('') : `
-          <div class="card"><p class="muted">Sem receitas com esses filtros. Experimenta limpar a pesquisa ou desativar "Só rápidas".</p></div>
-        `}
+      <div id="recipe-results-container" style="display:flex;flex-direction:column;gap:14px">
+        ${renderKitchenRecipesResultsHtml(catalog)}
       </div>
-
-      ${visibleList.length < list.length ? `
-        <button class="btn btn-outline btn-full" id="btn-show-more-recipes" type="button">Ver mais receitas (${list.length - visibleList.length} restantes)</button>
-      ` : ''}
-
-      ${unlockSuggestions.length ? `
-        <div class="card card-subtle">
-          <h3 style="font-size:14.5px;margin-bottom:5px">Desbloqueia ainda mais pratos</h3>
-          <div class="chip-wrap" style="margin-top:6px">
-            ${unlockSuggestions.map((u) => `
-              <button class="chip" data-quick-pantry="${u.id}" type="button">+ ${esc(u.name.split('(')[0].trim())} (${esc(u.store)})</button>
-            `).join('')}
-          </div>
-        </div>
-      ` : ''}
     `;
   } else if (APP.kitchenSub === 'despensa') {
-    const normTxt = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const q = normTxt(APP.pantrySearch.trim());
-    const groups = ['Proteínas', 'Hidratos & Pão', 'Laticínios & Queijos', 'Fruta, Snacks & Despensa'];
-    const pantryPool = catalog.ingredients.filter((i) => i.role !== 'prepared');
-    const filtered = pantryPool.filter((i) => !q || normTxt(i.name).includes(q) || normTxt(i.store).includes(q));
-
     body = `
       <div class="card">
         <div class="section-head">
-          <h2>Despensa Portuguesa (${pantryPool.length} itens)</h2>
-          <span class="tag">${st.pantryIds.length} em casa</span>
+          <h2>Despensa Portuguesa (${pantryPool.length} base)</h2>
+          <span class="tag">${inPantryCount} em casa</span>
         </div>
-        <p class="muted" style="margin-bottom:10px">Mercadona, Continente, Lidl, Pingo Doce, Auchan e padaria. Toca para marcar o que tens em casa:</p>
-        <input id="pantry-search" class="input" type="search" placeholder="Filtrar ingrediente ou supermercado (ex: Mercadona, queijo, bacalhau)..." value="${esc(APP.pantrySearch)}" style="margin-bottom:12px" />
+        <p class="muted" style="margin-bottom:10px">Mercadona, Continente, Lidl, Pingo Doce, Auchan e padaria${preparedCount ? ` (+${preparedCount} pratos prontos no Prato Manual)` : ''}. Toca para marcar o que tens em casa:</p>
+        <input id="pantry-search" class="input" type="search" placeholder="Filtrar ingrediente ou supermercado (ex: Mercadona, arroz, queijo, bacalhau)..." value="${esc(APP.pantrySearch)}" style="margin-bottom:12px" />
 
-        ${groups.map((grp) => {
-          const items = filtered.filter((i) => (i.category || 'Fruta, Snacks & Despensa') === grp);
-          if (!items.length) return '';
-          return `
-            <div style="margin-bottom:14px">
-              <h3 style="font-size:13.5px;color:var(--primary-ink);margin-bottom:7px">${esc(grp)} (${items.length})</h3>
-              <div class="chip-wrap">
-                ${items.map((ing) => `
-                  <button class="chip ${st.pantryIds.includes(ing.id) ? 'selected' : ''}" data-toggle-pantry="${ing.id}" type="button">
-                    ${st.pantryIds.includes(ing.id) ? '✓ ' : ''}${esc(ing.name.split('(')[0].trim())}
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-          `;
-        }).join('')}
+        <div id="pantry-groups-container">
+          ${renderPantryGroupsHtml(catalog)}
+        </div>
       </div>
 
       <div class="card">
@@ -1003,7 +1200,7 @@ function renderCozinha() {
                     <div class="row-title">${esc(it.name)}</div>
                     <div class="row-sub">${it.kcal} kcal · ${it.p} g P /100g ${it.alert ? `· ⚠️ ${esc(it.alert)}` : ''}</div>
                   </div>
-                  <button class="btn ${it.inPantry ? 'btn-outline' : 'btn-secondary'} btn-sm" data-toggle-pantry="${it.id}" type="button">${it.inPantry ? 'Em casa' : '+ Comprei'}</button>
+                  <button class="btn ${it.inPantry ? 'btn-outline' : 'btn-secondary'} btn-sm" data-toggle-pantry="${esc(it.id)}" type="button">${it.inPantry ? 'Em casa' : '+ Comprei'}</button>
                 </div>
               `).join('')}
             </div>
@@ -1024,9 +1221,15 @@ function renderCozinha() {
   }
 
   return `
+    ${isPastDate ? `
+      <div class="active-date-banner">
+        <span>📅 A registar refeições em <strong>${esc(formatDateChipPt(activeDate))}</strong> (${esc(activeDate)})</span>
+        <button id="btn-kitchen-back-today" class="btn btn-primary btn-xs" type="button">Voltar a Hoje</button>
+      </div>
+    ` : ''}
     <div class="subtabs">
       <button class="subtab-btn ${APP.kitchenSub === 'receitas' ? 'active' : ''}" data-ksub="receitas" type="button">Receitas (${APP.recipesLib.recipes.length})</button>
-      <button class="subtab-btn ${APP.kitchenSub === 'despensa' ? 'active' : ''}" data-ksub="despensa" type="button">Despensa (${catalog.ingredients.length})</button>
+      <button class="subtab-btn ${APP.kitchenSub === 'despensa' ? 'active' : ''}" data-ksub="despensa" type="button">Despensa (${pantryPool.length})</button>
       <button class="subtab-btn ${APP.kitchenSub === 'compras' ? 'active' : ''}" data-ksub="compras" type="button">Compras</button>
     </div>
     ${body}
@@ -1211,21 +1414,6 @@ function renderTreino() {
     }
   }
   const orderKeys = APP.program.queue_order;
-  for (const key of orderKeys) {
-    if (weekDoneSet.has(key)) continue;
-    const sessDef = APP.program.sessions?.[key];
-    const exList = sessDef?.phase2_safe_exercises || sessDef?.exercises || [];
-    let matchedExThisWeek = 0;
-    for (const exId of exList) {
-      const hasThisWeek = (normHist[exId] || []).some((s) => {
-        if (!s.date) return false;
-        const dObj = new Date(`${s.date}T12:00:00`);
-        return !Number.isNaN(dObj.getTime()) && getIsoWeekKey(dObj) === curWeek;
-      });
-      if (hasThisWeek) matchedExThisWeek++;
-    }
-    if (matchedExThisWeek >= 2) weekDoneSet.add(key);
-  }
   const weekDoneCount = weekDoneSet.size;
   const weekComplete = weekDoneCount >= 4;
 
@@ -1319,28 +1507,25 @@ function renderTreino() {
       <div class="recipe-grid">
         ${session.exercises.map((ex, idx) => {
           const allHist = normHist[ex.id] || [];
-          const todayWarmups = allHist.filter((s) => s.date === todayStr && s.isWarmup);
-          const todayWorking = allHist.filter((s) => s.date === todayStr && !s.isWarmup);
+          const { bySlot, maxSlot, count: todayWorkingCount } = mapTodayWorkingSlots(allHist, todayStr);
           const prevWorking = allHist.filter((s) => s.date !== todayStr && !s.isWarmup);
           const extraCount = (st.extraSetsByDate || {})[`${todayStr}:${ex.id}`] || 0;
-          const warmupCount = Math.max((st.warmupSetsByDate || {})[`${todayStr}:${ex.id}`] || 0, todayWarmups.length);
-          const totalRows = Math.max(ex.sets + extraCount, todayWorking.length);
-          const isDoneToday = todayWorking.length >= ex.sets;
+          const totalRows = Math.max(ex.sets + extraCount, maxSlot);
+          const isDoneToday = todayWorkingCount >= ex.sets;
           const baseWorkKg = ex.progression.workingBaseKg || ex.progression.nextKg || (prevWorking.length ? prevWorking[prevWorking.length - 1].kg : '');
           const bestLabel = fmtBestSet(ex);
-          const warmupFracs = [0.5, 0.75, 0.9, 0.9];
-          const warmupRepsSug = [10, 5, 2, 2];
+          const hasSwapBtn = Boolean((ex.swapOptions && ex.swapOptions.length) || ex.isSwapped || swapsToday[ex.slotId]);
 
           return `
-            <article class="exercise-card" data-ex-card="${ex.id}">
+            <article class="exercise-card" data-ex-card="${esc(ex.id)}">
               <div class="ex-header">
                 <button class="ex-thumb-wrap" data-demo-ex="${idx}" type="button" title="Ver demonstração animada">
-                  <img class="ex-thumb" src="./${ex.images[0]}" alt="${esc(ex.name_pt)}" loading="lazy" />
+                  <img class="ex-thumb" src="./${esc(ex.images[0])}" alt="${esc(ex.name_pt)}" loading="lazy" />
                   <span class="ex-play-badge">▶ Ver</span>
                 </button>
                 <div style="flex:1;min-width:0">
                   ${ex.role_pt ? `<span class="role-pill">${esc(ex.role_pt)}</span>` : ''}
-                  <h3 style="font-size:15.5px">${ex.superset ? `<span class="tag tag-accent" style="margin-right:4px">${ex.superset}</span>` : ''}${esc(ex.name_pt)}</h3>
+                  <h3 style="font-size:15.5px">${ex.superset ? `<span class="tag tag-accent" style="margin-right:4px">${esc(ex.superset)}</span>` : ''}${esc(ex.name_pt)}</h3>
                   <div class="ex-title-en">${esc(ex.muscle)} · ${esc(ex.name_en)}${ex.isSwapped ? ` · <strong style="color:var(--sky)">Trocado hoje</strong>` : ''}</div>
                   <div class="recipe-meta" style="margin-top:6px">
                     <span class="tag tabular">${ex.sets} × ${ex.rep_min}–${ex.rep_max}</span>
@@ -1354,7 +1539,7 @@ function renderTreino() {
               ${ex.scarNote ? `<div class="card-warn" style="padding:9px 11px;font-size:12.5px">🛡️ ${esc(ex.scarNote)}</div>` : ''}
               ${isDoneToday ? `
                 <div class="prog-done">
-                  ✅ Exercício concluído hoje (${todayWorking.length}/${ex.sets} séries)
+                  ✅ Exercício concluído hoje (${todayWorkingCount}/${ex.sets} séries)
                   <div style="font-weight:500;font-size:12.5px;margin-top:3px">Próximo treino: ${esc(ex.progression.suggestion)}</div>
                 </div>
               ` : `
@@ -1369,7 +1554,8 @@ function renderTreino() {
                   <span style="text-align:center">OK</span>
                 </div>
                 ${Array.from({ length: totalRows }, (_, sIdx) => {
-                  const logged = todayWorking[sIdx];
+                  const slotNum = sIdx + 1;
+                  const logged = bySlot.get(slotNum);
                   const prevRef = prevWorking[sIdx] || prevWorking[prevWorking.length - 1];
                   const draftKey = `${todayStr}:${ex.id}:${sIdx}`;
                   const draft = (st.workoutDrafts || {})[draftKey];
@@ -1380,11 +1566,11 @@ function renderTreino() {
                   const canDeleteRow = Boolean(logged) || sIdx >= ex.sets;
                   return `
                     <div class="set-row ${logged ? 'set-done' : ''}">
-                      <span class="set-num tabular">S${sIdx + 1}</span>
-                      <input class="input input-sm tabular" type="number" step="0.5" min="0" placeholder="${esc(kgPlaceholder)}" id="kg-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="kg" value="${kgVal !== '' && kgVal !== undefined ? kgVal : ''}" />
-                      <input class="input input-sm tabular" type="number" step="1" min="1" placeholder="${ex.rep_min}-${ex.rep_max}" id="reps-${ex.id}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="reps" value="${repVal}" />
+                      <span class="set-num tabular">S${slotNum}</span>
+                      <input class="input input-sm tabular" type="number" step="0.5" min="0" placeholder="${esc(kgPlaceholder)}" id="kg-${esc(ex.id)}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="kg" value="${kgVal !== '' && kgVal !== undefined ? kgVal : ''}" />
+                      <input class="input input-sm tabular" type="number" step="1" min="1" placeholder="${ex.rep_min}-${ex.rep_max}" id="reps-${esc(ex.id)}-${sIdx}" data-draft-key="${esc(draftKey)}" data-draft-field="reps" value="${repVal}" />
                       <div class="set-actions">
-                        <button class="set-check-btn" data-log-set="${idx}" data-set-idx="${sIdx}" type="button" title="Registar série ${sIdx + 1}">${logged ? '✓' : '○'}</button>
+                        <button class="set-check-btn" data-log-set="${idx}" data-set-idx="${sIdx}" type="button" title="Registar série ${slotNum}">${logged ? '✓' : '○'}</button>
                         ${canDeleteRow ? `<button class="set-del-btn" data-del-set="${idx}" data-set-idx="${sIdx}" type="button" title="${logged ? 'Desmarcar série' : 'Remover série extra'}">✕</button>` : ''}
                       </div>
                     </div>
@@ -1394,8 +1580,8 @@ function renderTreino() {
 
               <div class="ex-footer-bar">
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <button class="btn btn-outline btn-xs" data-add-set="${ex.id}" type="button">+ Série</button>
-                  ${ex.swapOptions && ex.swapOptions.length ? `<button class="btn btn-outline btn-xs" data-swap-ex="${idx}" type="button">${ex.isSwapped ? '⇄ Trocar / Repor' : '⇄ Trocar'}</button>` : ''}
+                  <button class="btn btn-outline btn-xs" data-add-set="${esc(ex.id)}" type="button">+ Série</button>
+                  ${hasSwapBtn ? `<button class="btn btn-outline btn-xs" data-swap-ex="${idx}" type="button">${(ex.isSwapped || swapsToday[ex.slotId]) ? '⇄ Trocar / Repor' : '⇄ Trocar'}</button>` : ''}
                 </div>
                 ${!isDoneToday ? `<button class="btn btn-secondary btn-xs" data-quick-timer="${ex.rest_s}" type="button">⏱️ Descanso (${ex.rest_s}s)</button>` : `<span class="tag">✓ Completo</span>`}
               </div>
@@ -1426,7 +1612,7 @@ function renderTreino() {
             <option value="3">3+/10 — Desconforto claro (parar e confirmar com médico)</option>
           </select>
         </div>
-        <button class="btn btn-primary btn-full" id="btn-finish-workout" type="button">✓ Concluir Treino e Avançar Fila</button>
+        <button class="btn btn-primary btn-full" id="btn-finish-workout" type="button">${isPeeking ? `✓ Concluir ${esc(session.title)} e Avançar Fila` : '✓ Concluir Treino e Avançar Fila'}</button>
       </section>
     ` : ''}
   `;
@@ -1565,16 +1751,38 @@ function renderProgresso() {
         sub: latest.metabolicAge ? `Idade met. ${latest.metabolicAge}` : ''
       });
     }
-    if (bc.metrics.waist.latest !== null) {
+    const waistEntries = Object.entries(st.waistByDate || {})
+      .filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 45 && v <= 180)
+      .sort(([a], [b]) => a.localeCompare(b));
+    const latestWeightWaistRow = [...(st.weights || [])]
+      .filter((w) => typeof w.waistCm === 'number' && Number.isFinite(w.waistCm))
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+      .pop();
+    const latestStandaloneWaist = waistEntries.length ? { date: waistEntries[waistEntries.length - 1][0], cm: waistEntries[waistEntries.length - 1][1] } : null;
+    const effectiveWaistCm = (latestStandaloneWaist && (!latestWeightWaistRow || latestStandaloneWaist.date >= latestWeightWaistRow.date))
+      ? latestStandaloneWaist.cm
+      : bc.metrics.waist.latest;
+    const effectiveWaistDate = (latestStandaloneWaist && (!latestWeightWaistRow || latestStandaloneWaist.date >= latestWeightWaistRow.date))
+      ? latestStandaloneWaist.date
+      : (latestWeightWaistRow?.date || null);
+
+    if (effectiveWaistCm !== null && effectiveWaistCm !== undefined) {
+      const effWhtr = Number((effectiveWaistCm / 165).toFixed(3));
+      const effRfm = Number((64 - 20 * (165 / effectiveWaistCm)).toFixed(1));
+      const effZone = effWhtr < 0.50
+        ? { label: 'Saudável', tone: 'good' }
+        : effWhtr < 0.60
+          ? { label: 'Atenção', tone: 'warn' }
+          : { label: 'Elevado', tone: 'bad' };
       tiles.push({
         label: 'Cintura & WHtR',
-        val: `${bc.metrics.waist.latest} cm`,
+        val: `${effectiveWaistCm} cm`,
         sub: [
-          bc.whtr !== null ? `WHtR ${bc.whtr.toFixed(2)}` : '',
-          bc.rfmBfPct !== null ? `RFM ${bc.rfmBfPct}%` : '',
+          `WHtR ${effWhtr.toFixed(2)}`,
+          `RFM ${effRfm}%`,
           fmtDelta(bc.metrics.waist.delta, ' cm')
         ].filter(Boolean).join(' · '),
-        zone: bc.zones.whtr
+        zone: bc.zones.whtr || effZone
       });
     }
     if (bc.lmri !== null) {
@@ -1585,7 +1793,18 @@ function renderProgresso() {
         zone: bc.lmri >= 0.85 ? { label: 'Excelente', tone: 'good' } : bc.lmri >= 0.70 ? { label: 'Aceitável', tone: 'neutral' } : { label: 'Atenção', tone: 'warn' }
       });
     }
+    bc._effectiveWaistCm = effectiveWaistCm;
+    bc._effectiveWaistDate = effectiveWaistDate;
   }
+
+  const standaloneWaistFallback = (() => {
+    const entries = Object.entries(st.waistByDate || {})
+      .filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 45 && v <= 180)
+      .sort(([a], [b]) => a.localeCompare(b));
+    return entries.length ? { date: entries[entries.length - 1][0], cm: entries[entries.length - 1][1] } : null;
+  })();
+  const displayLatestWaist = bc?._effectiveWaistCm ?? standaloneWaistFallback?.cm ?? null;
+  const displayLatestWaistDate = bc?._effectiveWaistDate ?? standaloneWaistFallback?.date ?? null;
 
   const nextSuggestedKcal = bc && bc.recommendedDeltaKcal
     ? Math.max(bc.eaFloorKcal, st.targetKcal + bc.recommendedDeltaKcal)
@@ -1614,7 +1833,7 @@ function renderProgresso() {
         <div class="bc-tile">
           <span class="bc-label">Tendência EWMA</span>
           <strong class="bc-val tabular">${wk.weeklyRateKg !== null ? `${wk.weeklyRateKg > 0 ? '+' : ''}${wk.weeklyRateKg} kg/sem` : (wk.latestEwmaKg ? `${wk.latestEwmaKg.toFixed(1)} kg` : '—')}</strong>
-          <span class="bc-sub">${wk.latestWaistCm ? `Cintura ${wk.latestWaistCm} cm` : 'Sem cintura ainda'}</span>
+          <span class="bc-sub">${(wk.latestWaistCm ?? displayLatestWaist) ? `Cintura ${wk.latestWaistCm ?? displayLatestWaist} cm` : 'Sem cintura ainda'}</span>
         </div>
         <div class="bc-tile">
           <span class="bc-label">Passos · Sono · Água</span>
@@ -1721,12 +1940,13 @@ function renderProgresso() {
       <div class="form-grid">
         <div class="field">
           <label for="in-waist">Cintura em jejum (cm)</label>
-          <input id="in-waist" class="input tabular" type="number" step="0.5" placeholder="Ex: 84" value="${bc?.metrics?.waist?.latest ?? ''}" />
+          <input id="in-waist" class="input tabular" type="number" step="0.5" placeholder="Ex: 84" value="${displayLatestWaist ?? ''}" />
         </div>
         <div class="field">
           <button id="btn-log-waist-only" class="btn btn-primary btn-full" type="button">Guardar cintura</button>
         </div>
       </div>
+      ${displayLatestWaist !== null && displayLatestWaistDate ? `<p class="muted" style="margin-top:6px;font-size:12px">Última medição: <strong class="tabular">${displayLatestWaist} cm</strong> em ${esc(displayLatestWaistDate)}</p>` : ''}
       <details style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
         <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink-muted)">Registo manual de peso (caso estejas sem balança RENPHO)</summary>
         <div class="form-grid" style="margin-top:10px">
@@ -1973,7 +2193,7 @@ function openRecipeModal(recipe) {
       <h2 style="font-size:18px">${esc(recipe.title)}</h2>
       <button class="btn btn-outline btn-sm" id="modal-close" type="button">Fechar</button>
     </div>
-    ${recipe.image ? `<img class="modal-photo" src="./${recipe.image}" alt="${esc(recipe.title)}" />` : ''}
+    ${recipe.image ? `<img class="modal-photo" src="./${esc(recipe.image)}" alt="${esc(recipe.title)}" />` : ''}
     <p class="muted">${esc(recipe.tagline)} · ⏱ ${recipe.prep_min} min${recipe.batch_2x_safe !== false ? ' · Ideal 2 doses (jantar + marmita)' : ''}</p>
     <div class="recipe-meta" id="modal-macros">${renderMacrosHtml(liveMacros, activeFlavor)}</div>
 
@@ -2027,7 +2247,7 @@ function openRecipeModal(recipe) {
       <button class="btn btn-primary btn-full" id="modal-eat-recipe" type="button">✓ Registar (${liveMacros.kcal} kcal · ${liveMacros.p}g P)</button>
     </div>
   `, (el) => {
-    el.querySelector('#modal-close').onclick = closeModal;
+    el.querySelector('#modal-close').onclick = () => closeModal(false);
     const sel = el.querySelector('#modal-flavor-sel');
     const eatBtn = el.querySelector('#modal-eat-recipe');
     const macrosEl = el.querySelector('#modal-macros');
@@ -2063,7 +2283,7 @@ function openRecipeModal(recipe) {
       const sauceTag = activeFlavor ? ` (${activeFlavor.name})` : (compat.length ? ' (s/ molho)' : '');
       await logMeal({
         refId: recipe.id,
-        slot: recipe.category === 'pequeno_almoco' ? 'Pequeno-almoço' : (recipe.category === 'lanche_pre_treino' || recipe.category === 'sobremesa_fit') ? 'Lanche' : 'Jantar',
+        slot: slotForRecipeCategory(recipe.category),
         title: `${recipe.title}${sauceTag}`,
         kcal: liveMacros.kcal,
         p: liveMacros.p,
@@ -2073,7 +2293,7 @@ function openRecipeModal(recipe) {
         carbId: recipe.carb?.id || recipe.ingredient_ids?.[1],
         flavorId: activeFlavor?.id || 'NONE'
       });
-      closeModal();
+      closeModal(false);
     };
   });
 }
@@ -2089,7 +2309,7 @@ function openExerciseDemoModal(ex) {
       <button class="btn btn-outline btn-sm" id="modal-close" type="button">Fechar</button>
     </div>
     <div class="demo-stage">
-      <img id="demo-img" src="./${ex.images[0]}" alt="${esc(ex.name_pt)}" />
+      <img id="demo-img" src="./${esc(ex.images[0])}" alt="${esc(ex.name_pt)}" />
       <span class="ex-play-badge" id="demo-frame-lbl">Posição 1 / 2</span>
     </div>
     ${ex.scarNote ? `<div class="card-warn">🛡️ ${esc(ex.scarNote)}</div>` : ''}
@@ -2103,7 +2323,7 @@ function openExerciseDemoModal(ex) {
       <span>Descanso: ${ex.rest_s} s</span>
     </div>
   `, (el) => {
-    el.querySelector('#modal-close').onclick = closeModal;
+    el.querySelector('#modal-close').onclick = () => closeModal(false);
     const img = el.querySelector('#demo-img');
     const lbl = el.querySelector('#demo-frame-lbl');
     APP.demoIntervalId = setInterval(() => {
@@ -2117,6 +2337,16 @@ function openExerciseDemoModal(ex) {
 function openSwapExerciseModal(ex) {
   if (!ex) return;
   const todayKey = TODAY_ISO();
+  const activeSwapId = APP.state.workoutSwapsByDate?.[todayKey]?.[ex.slotId];
+  const hasActiveSwap = Boolean(ex.isSwapped || activeSwapId);
+  const otherSessionIds = new Set(
+    (APP._currentSession?.exercises || [])
+      .filter((e) => e.slotId !== ex.slotId)
+      .map((e) => e.id)
+  );
+  const eligibleOptions = (ex.swapOptions || []).filter((opt) => opt.id === ex.id || !otherSessionIds.has(opt.id));
+  const origName = ex.originalNamePt || APP.program?.exercises?.[ex.slotId]?.name_pt || ex.name_pt;
+
   openModal(`
     <div class="section-head" style="margin-bottom:0">
       <div>
@@ -2125,13 +2355,13 @@ function openSwapExerciseModal(ex) {
       </div>
       <button class="btn btn-outline btn-sm" id="modal-close" type="button">Fechar</button>
     </div>
-    ${ex.isSwapped ? `
+    ${hasActiveSwap ? `
       <button class="btn btn-secondary btn-full" id="btn-revert-swap" type="button">
-        ↩ Repor original: ${esc(ex.originalNamePt)}
+        ↩ Repor original: ${esc(origName)}
       </button>
     ` : ''}
     <div class="check-list">
-      ${(ex.swapOptions || []).map((opt) => {
+      ${eligibleOptions.length ? eligibleOptions.map((opt) => {
         const isCur = opt.id === ex.id;
         return `
           <div class="check-row ${isCur ? 'done' : ''}">
@@ -2142,30 +2372,43 @@ function openSwapExerciseModal(ex) {
             <button class="btn ${isCur ? 'btn-outline' : 'btn-primary'} btn-xs" data-pick-swap="${esc(opt.id)}" type="button" ${isCur ? 'disabled' : ''}>${isCur ? 'Ativo' : 'Escolher'}</button>
           </div>
         `;
-      }).join('')}
+      }).join('') : `<p class="muted" style="font-size:13px">Sem alternativas adicionais livres nesta sessão (as restantes já fazem parte do treino de hoje).</p>`}
     </div>
   `, (el) => {
-    el.querySelector('#modal-close').onclick = closeModal;
+    el.querySelector('#modal-close').onclick = () => closeModal(false);
     const rev = el.querySelector('#btn-revert-swap');
     if (rev) {
       rev.onclick = async () => {
         if (APP.state.workoutSwapsByDate?.[todayKey]) {
           delete APP.state.workoutSwapsByDate[todayKey][ex.slotId];
+          if (!Object.keys(APP.state.workoutSwapsByDate[todayKey]).length) {
+            delete APP.state.workoutSwapsByDate[todayKey];
+          }
         }
         await saveState();
-        closeModal();
-        toast(`↩ Reposto: ${ex.originalNamePt}`);
+        syncExtraState();
+        closeModal(false);
+        toast(`↩ Reposto: ${origName}`);
         render();
       };
     }
     el.querySelectorAll('[data-pick-swap]').forEach((b) => {
       b.onclick = async () => {
         const targetId = b.dataset.pickSwap;
+        if (otherSessionIds.has(targetId)) {
+          toast('Esse exercício já está nesta sessão.');
+          return;
+        }
         if (!APP.state.workoutSwapsByDate) APP.state.workoutSwapsByDate = {};
         if (!APP.state.workoutSwapsByDate[todayKey]) APP.state.workoutSwapsByDate[todayKey] = {};
-        APP.state.workoutSwapsByDate[todayKey][ex.slotId] = targetId;
+        if (targetId === ex.slotId) {
+          delete APP.state.workoutSwapsByDate[todayKey][ex.slotId];
+        } else {
+          APP.state.workoutSwapsByDate[todayKey][ex.slotId] = targetId;
+        }
         await saveState();
-        closeModal();
+        syncExtraState();
+        closeModal(false);
         toast(`⇄ Trocado hoje para ${APP.program.exercises[targetId]?.name_pt || targetId}`);
         render();
       };
@@ -2173,7 +2416,7 @@ function openSwapExerciseModal(ex) {
   });
 }
 
-function openBarcodeScannerModal(onBarcodeFound) {
+function openBarcodeScannerModal(onBarcodeFound, onCancel = null) {
   const hasNativeDetector = typeof window.BarcodeDetector === 'function';
   openModal(`
     <div class="section-head" style="margin-bottom:0">
@@ -2199,11 +2442,11 @@ function openBarcodeScannerModal(onBarcodeFound) {
       <button class="btn btn-primary" id="scan-manual-go" type="button">Procurar</button>
     </div>
   `, async (el) => {
-    el.querySelector('#modal-close').onclick = closeModal;
+    el.querySelector('#modal-close').onclick = () => closeModal(true);
     const goManual = () => {
       const code = (el.querySelector('#scan-manual-ean')?.value || '').replace(/[^0-9]/g, '');
       if (code.length < 8) { toast('Código inválido (mínimo 8 dígitos).'); return; }
-      closeModal();
+      closeModal(false);
       onBarcodeFound(code);
     };
     el.querySelector('#scan-manual-go').onclick = goManual;
@@ -2214,11 +2457,17 @@ function openBarcodeScannerModal(onBarcodeFound) {
     const status = el.querySelector('#scan-status');
     let active = true;
     let stream = null;
+    let loopTimer = null;
     const stopCam = () => {
       active = false;
+      clearTimeout(loopTimer);
+      loopTimer = null;
       if (stream) {
         stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
         stream = null;
+      }
+      if (video) {
+        try { video.srcObject = null; } catch {}
       }
     };
     APP.scannerStop = stopCam;
@@ -2229,37 +2478,53 @@ function openBarcodeScannerModal(onBarcodeFound) {
       video.srcObject = stream;
       await video.play();
       if (status) status.textContent = 'Aponta para o código de barras...';
-      const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+      const wantedFormats = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
+      let detectorOpts = { formats: wantedFormats };
+      if (typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+        const supported = await window.BarcodeDetector.getSupportedFormats().catch(() => wantedFormats);
+        const usable = wantedFormats.filter((f) => supported.includes(f));
+        detectorOpts = usable.length ? { formats: usable } : undefined;
+      }
+      const detector = detectorOpts ? new window.BarcodeDetector(detectorOpts) : new window.BarcodeDetector();
       const loop = async () => {
         if (!active) return;
         try {
-          const hits = await detector.detect(video);
-          if (hits && hits.length && hits[0].rawValue) {
-            const code = String(hits[0].rawValue).replace(/[^0-9]/g, '');
-            if (code.length >= 8) {
-              stopCam();
-              APP.scannerStop = null;
-              if (navigator.vibrate) navigator.vibrate(80);
-              closeModal();
-              onBarcodeFound(code);
-              return;
+          if (video.readyState >= 2) {
+            const hits = await detector.detect(video);
+            if (hits && hits.length && hits[0].rawValue) {
+              const code = String(hits[0].rawValue).replace(/[^0-9]/g, '');
+              if (code.length >= 8) {
+                stopCam();
+                APP.scannerStop = null;
+                if (navigator.vibrate) navigator.vibrate(80);
+                closeModal(false);
+                onBarcodeFound(code);
+                return;
+              }
             }
           }
         } catch {}
-        if (active) requestAnimationFrame(loop);
+        if (active) loopTimer = setTimeout(loop, 250);
       };
-      requestAnimationFrame(loop);
+      loopTimer = setTimeout(loop, 250);
     } catch {
+      stopCam();
+      APP.scannerStop = null;
       if (status) status.textContent = 'Câmara indisponível ou sem permissão — escreve o código EAN abaixo.';
     }
-  });
+  }, onCancel);
 }
 
 function getRecentManualMeals(limit = 12) {
   const stapleIds = new Set(['stp_batido', 'stp_manha', 'stp_tarde', 'stp_creatina']);
   const seen = new Set();
   const recent = [];
-  const dates = Object.keys(APP.state.mealsByDate || {}).sort().reverse().slice(0, 14);
+  const todayIso = TODAY_ISO();
+  const cutoffIso = shiftIsoDate(todayIso, -14);
+  const dates = Object.keys(APP.state.mealsByDate || {})
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= cutoffIso && d <= todayIso && Array.isArray(APP.state.mealsByDate[d]) && APP.state.mealsByDate[d].length > 0)
+    .sort()
+    .reverse();
   for (const d of dates) {
     const list = [...(APP.state.mealsByDate[d] || [])].reverse();
     for (const m of list) {
@@ -2283,7 +2548,7 @@ function getRecentManualMeals(limit = 12) {
 
 function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDateIso()) {
   const catalog = getMergedCatalog();
-  const normSearch = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const normSearch = normSearchText;
   const portfirItems = (APP.portfir?.foods || []).map((f) => ({
     id: `PF_${f.cod}`,
     name: f.name,
@@ -2318,15 +2583,16 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       APP.state.favoriteMeals.unshift({ id: `fav_${Date.now()}`, ...mealObj });
       APP.state.favoriteMeals = APP.state.favoriteMeals.slice(0, 40);
       await saveState();
+      syncExtraState();
     }
   };
 
-  const renderInner = (el) => {
+  const buildIngMatchesHtml = () => {
     const q = normSearch(searchQ.trim());
     let matches = [];
     if (!q) {
       matches = catalog.ingredients.filter((ing) =>
-        ing.default_pantry || ing.role === 'prepared' || ['Proteínas', 'Hidratos & Pão', 'Laticínios & Queijos'].includes(ing.category)
+        ing.default_pantry || ing.role === 'prepared' || ['Proteínas', 'Hidratos, Pão & Leguminosas', 'Laticínios & Queijos'].includes(ing.category)
       ).slice(0, 20);
     } else {
       const catHits = catalog.ingredients.filter((ing) =>
@@ -2340,7 +2606,19 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       };
       matches = [...catHits.sort(sortFn), ...pfHits.sort(sortFn)].slice(0, 28);
     }
+    return matches.length ? matches.map((ing) => {
+      const isSel = selectedIng && selectedIng.id === ing.id;
+      const sample = computeIngredientMacros(ing, 100, ing.isPortfir ? 'raw' : weightMode);
+      return `
+        <button class="ing-pick-btn ${isSel ? 'selected' : ''}" data-pick-ing="${esc(ing.id)}" type="button">
+          <span style="font-weight:600">${esc(ing.name)}${ing.isPortfir ? ' <span class="muted" style="font-size:10.5px;font-weight:500">(INSA)</span>' : ''}</span>
+          <span class="muted tabular" style="font-size:11.5px;white-space:nowrap">${sample.kcal} kcal · ${sample.p}g P /100g</span>
+        </button>
+      `;
+    }).join('') : `<p class="muted" style="font-size:12.5px;padding:6px">Sem resultados para "${esc(searchQ)}". Usa <strong>📷 EAN</strong> ou o separador <strong>⚡ Rótulo</strong> acima.</p>`;
+  };
 
+  const renderInner = (el) => {
     const effMode = selectedIng?.isPortfir ? 'raw' : weightMode;
     const previewMacros = selectedIng ? computeIngredientMacros(selectedIng, gramsInput, effMode) : { kcal: 0, p: 0, c: 0, f: 0 };
     const plateTotal = plateItems.reduce((acc, it) => ({
@@ -2362,7 +2640,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       <div class="field">
         <label for="cm-slot">Refeição</label>
         <select id="cm-slot" class="input">
-          ${['Almoço', 'Jantar', 'Pequeno-almoço', 'Lanche', 'Outro'].map((s) => `<option value="${s}" ${slotVal === s ? 'selected' : ''}>${s}</option>`).join('')}
+          ${['Almoço', 'Jantar', 'Pequeno-almoço', 'Lanche', 'Sobremesa', 'Outro'].map((s) => `<option value="${s}" ${slotVal === s ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
       </div>
 
@@ -2383,24 +2661,15 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
             <button class="btn ${weightMode === 'cooked' ? 'btn-primary' : 'btn-outline'} btn-xs" id="cm-wm-cooked" type="button">Cozinhado (no prato)</button>
             <button class="btn ${weightMode === 'raw' ? 'btn-primary' : 'btn-outline'} btn-xs" id="cm-wm-raw" type="button">Cru / Seco</button>
           </div>
-          <div class="ing-results">
-            ${matches.length ? matches.map((ing) => {
-              const isSel = selectedIng && selectedIng.id === ing.id;
-              const sample = computeIngredientMacros(ing, 100, ing.isPortfir ? 'raw' : weightMode);
-              return `
-                <button class="ing-pick-btn ${isSel ? 'selected' : ''}" data-pick-ing="${esc(ing.id)}" type="button">
-                  <span style="font-weight:600">${esc(ing.name)}${ing.isPortfir ? ' <span class="muted" style="font-size:10.5px;font-weight:500">(INSA)</span>' : ''}</span>
-                  <span class="muted tabular" style="font-size:11.5px;white-space:nowrap">${sample.kcal} kcal · ${sample.p}g P /100g</span>
-                </button>
-              `;
-            }).join('') : `<p class="muted" style="font-size:12.5px;padding:6px">Sem resultados para "${esc(searchQ)}". Usa <strong>📷 EAN</strong> ou o separador <strong>⚡ Rótulo</strong> acima.</p>`}
+          <div id="cm-ing-results" class="ing-results">
+            ${buildIngMatchesHtml()}
           </div>
 
           ${selectedIng ? `
             <div class="card-subtle" style="display:flex;flex-direction:column;gap:8px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                 <strong style="font-size:13.5px">${esc(selectedIng.name)}</strong>
-                <span class="tag tabular">${previewMacros.kcal} kcal · ${previewMacros.p}g P · ${previewMacros.c}g HC · ${previewMacros.f}g G</span>
+                <span id="cm-ing-macros" class="tag tabular">${previewMacros.kcal} kcal · ${previewMacros.p}g P · ${previewMacros.c}g HC · ${previewMacros.f}g G</span>
               </div>
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
                 <input id="cm-grams" class="input input-sm tabular" style="width:92px" type="number" min="1" max="1500" step="5" value="${gramsInput}" />
@@ -2494,19 +2763,19 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
           <div class="form-grid">
             <div class="field">
               <label for="cm-q-kcal">Calorias (kcal)</label>
-              <input id="cm-q-kcal" class="input tabular" type="number" step="10" placeholder="Ex: 580" />
+              <input id="cm-q-kcal" class="input tabular" type="number" min="1" step="10" placeholder="Ex: 580" />
             </div>
             <div class="field">
               <label for="cm-q-p">Proteína (g)</label>
-              <input id="cm-q-p" class="input tabular" type="number" step="1" placeholder="Ex: 32" />
+              <input id="cm-q-p" class="input tabular" type="number" min="0" step="1" placeholder="Ex: 32" />
             </div>
             <div class="field">
               <label for="cm-q-c">Hidratos (g, opcional)</label>
-              <input id="cm-q-c" class="input tabular" type="number" step="1" placeholder="Ex: 60" />
+              <input id="cm-q-c" class="input tabular" type="number" min="0" step="1" placeholder="Ex: 60" />
             </div>
             <div class="field">
               <label for="cm-q-f">Gordura (g, opcional)</label>
-              <input id="cm-q-f" class="input tabular" type="number" step="1" placeholder="Ex: 18" />
+              <input id="cm-q-f" class="input tabular" type="number" min="0" step="1" placeholder="Ex: 18" />
             </div>
           </div>
           <label class="extra-toggle" style="padding:7px 10px">
@@ -2520,20 +2789,35 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       `}
     `;
 
-    el.querySelector('#modal-close').onclick = closeModal;
+    el.querySelector('#modal-close').onclick = () => closeModal(false);
     el.querySelector('#cm-slot').onchange = (e) => { slotVal = e.target.value; };
     el.querySelector('#cm-tab-ing').onclick = () => { mode = 'ingredients'; renderInner(el); };
     el.querySelector('#cm-tab-favs').onclick = () => { mode = 'favs'; renderInner(el); };
     el.querySelector('#cm-tab-quick').onclick = () => { mode = 'quick'; renderInner(el); };
 
     if (mode === 'ingredients') {
+      const bindPickButtons = () => {
+        el.querySelectorAll('#cm-ing-results [data-pick-ing]').forEach((b) => {
+          b.onclick = () => {
+            selectedIng = allLookup.get(b.dataset.pickIng) || selectedIng;
+            gramsInput = selectedIng.id.includes('AZEITE') ? 10 : 150;
+            renderInner(el);
+          };
+        });
+      };
+      bindPickButtons();
+
       const searchEl = el.querySelector('#cm-search');
       searchEl.oninput = (e) => {
         searchQ = e.target.value;
-        renderInner(el);
-        const again = el.querySelector('#cm-search');
-        if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+        const box = el.querySelector('#cm-ing-results');
+        if (box) {
+          box.innerHTML = buildIngMatchesHtml();
+          bindPickButtons();
+        }
       };
+
+      const reopenPreservingPlate = () => openModal('', (mEl) => renderInner(mEl));
       const scanBtn = el.querySelector('#cm-scan-ean');
       if (scanBtn) {
         scanBtn.onclick = () => {
@@ -2543,45 +2827,53 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
               const res = await lookupOpenFoodFactsEan(ean);
               if (!res.ok) {
                 toast(res.error || 'Produto não encontrado no Open Food Facts.');
-                openCustomMealModal(slotVal, targetDate);
+                reopenPreservingPlate();
                 return;
               }
               const p = res.product;
               const newId = `ING_EAN_${p.ean}`;
-              const prodObj = {
+              const existing = APP.state.customIngredients.find((x) => x.id === newId);
+              const prodObj = existing || {
                 id: newId, name: p.name, role: 'prepared',
                 category: 'Pratos & Congelados PT', store: 'EAN',
                 kcal: p.kcal, p: p.p, c: p.c, f: p.f, fiber: 0,
                 yield_by_method: { ready: 1.0 }, default_method: 'ready',
                 reheat_moisture_score: 0.85, contains_liquid_milk: false, liking: 'ok', bounds_raw_g: [100, 220]
               };
-              if (!APP.state.customIngredients.some((x) => x.id === newId)) {
+              if (!existing) {
                 APP.state.customIngredients.push(prodObj);
+                catalog.ingredients.push(prodObj);
                 await saveState();
               }
               allLookup.set(newId, prodObj);
               selectedIng = prodObj;
               gramsInput = 100;
               searchQ = p.name.split('(')[0].trim();
-              toast(`✓ Encontrado: ${p.name} (${p.kcal} kcal/100g)`);
-              openModal('', (mEl) => renderInner(mEl));
+              toast(p.macroWarning
+                ? `✓ ${p.name} (${p.kcal} kcal/100g) — ⚠️ ${p.macroWarning}`
+                : `✓ Encontrado: ${p.name} (${p.kcal} kcal/100g)`);
+              reopenPreservingPlate();
             } catch {
               toast('Sem ligação para consultar código EAN.');
+              reopenPreservingPlate();
             }
-          });
+          }, reopenPreservingPlate);
         };
       }
       el.querySelector('#cm-wm-cooked').onclick = () => { weightMode = 'cooked'; renderInner(el); };
       el.querySelector('#cm-wm-raw').onclick = () => { weightMode = 'raw'; renderInner(el); };
-      el.querySelectorAll('[data-pick-ing]').forEach((b) => {
-        b.onclick = () => {
-          selectedIng = allLookup.get(b.dataset.pickIng) || selectedIng;
-          gramsInput = selectedIng.id.includes('AZEITE') ? 10 : 150;
-          renderInner(el);
-        };
-      });
+
       const gEl = el.querySelector('#cm-grams');
-      if (gEl) gEl.oninput = (e) => { gramsInput = Number(e.target.value) || 0; };
+      if (gEl) {
+        gEl.oninput = (e) => {
+          gramsInput = Math.max(0, Number(e.target.value) || 0);
+          const tagEl = el.querySelector('#cm-ing-macros');
+          if (tagEl && selectedIng) {
+            const live = computeIngredientMacros(selectedIng, gramsInput, selectedIng.isPortfir ? 'raw' : weightMode);
+            tagEl.textContent = `${live.kcal} kcal · ${live.p}g P · ${live.c}g HC · ${live.f}g G`;
+          }
+        };
+      }
       el.querySelectorAll('[data-preset-g]').forEach((b) => {
         b.onclick = () => { gramsInput = Number(b.dataset.presetG); renderInner(el); };
       });
@@ -2631,7 +2923,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
             f: plateTotal.f,
             proteinId: plateItems[0]?.id
           }, targetDate);
-          closeModal();
+          closeModal(false);
         };
       }
     } else if (mode === 'favs') {
@@ -2640,13 +2932,14 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
           const f = favList[Number(b.dataset.logFav)];
           if (!f) return;
           await logMeal({ refId: `fav_${Date.now()}`, slot: slotVal, title: f.title, kcal: f.kcal, p: f.p, c: f.c, f: f.f }, targetDate);
-          closeModal();
+          closeModal(false);
         };
       });
       el.querySelectorAll('[data-del-fav]').forEach((b) => {
         b.onclick = async () => {
           APP.state.favoriteMeals.splice(Number(b.dataset.delFav), 1);
           await saveState();
+          syncExtraState();
           renderInner(el);
         };
       });
@@ -2655,7 +2948,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
           const r = recentList[Number(b.dataset.logRecent)];
           if (!r) return;
           await logMeal({ refId: `rec_${Date.now()}`, slot: slotVal, title: r.title, kcal: r.kcal, p: r.p, c: r.c, f: r.f }, targetDate);
-          closeModal();
+          closeModal(false);
         };
       });
       el.querySelectorAll('[data-star-recent]').forEach((b) => {
@@ -2672,14 +2965,25 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       if (qFav) qFav.onchange = (e) => { saveAsFav = e.target.checked; };
       el.querySelector('#cm-save-quick').onclick = async () => {
         const title = (el.querySelector('#cm-q-title').value || '').trim();
-        const kcal = Math.round(Number(el.querySelector('#cm-q-kcal').value) || 0);
-        const p = Math.round(Number(el.querySelector('#cm-q-p').value) || 0);
-        const c = Math.round(Number(el.querySelector('#cm-q-c').value) || 0);
-        const f = Math.round(Number(el.querySelector('#cm-q-f').value) || 0);
-        if (!title || kcal <= 0) { toast('Indica o nome da refeição e as calorias.'); return; }
+        const rawKcal = Number(el.querySelector('#cm-q-kcal').value);
+        const rawP = el.querySelector('#cm-q-p').value === '' ? 0 : Number(el.querySelector('#cm-q-p').value);
+        const rawC = el.querySelector('#cm-q-c').value === '' ? 0 : Number(el.querySelector('#cm-q-c').value);
+        const rawF = el.querySelector('#cm-q-f').value === '' ? 0 : Number(el.querySelector('#cm-q-f').value);
+        if (!title || !Number.isFinite(rawKcal) || rawKcal <= 0) {
+          toast('Indica o nome da refeição e as calorias (> 0).');
+          return;
+        }
+        if (!Number.isFinite(rawP) || !Number.isFinite(rawC) || !Number.isFinite(rawF) || rawP < 0 || rawC < 0 || rawF < 0) {
+          toast('Proteína, hidratos e gordura não podem ser negativos.');
+          return;
+        }
+        const kcal = Math.round(rawKcal);
+        const p = Math.round(rawP);
+        const c = Math.round(rawC);
+        const f = Math.round(rawF);
         if (saveAsFav) await addFavoriteMeal({ title, kcal, p, c, f });
         await logMeal({ refId: `quick_${Date.now()}`, slot: slotVal, title, kcal, p, c, f }, targetDate);
-        closeModal();
+        closeModal(false);
       };
     }
   };
@@ -2690,13 +2994,28 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
 async function logMeal(meal, targetDate = getActiveDateIso()) {
   const d = targetDate || TODAY_ISO();
   if (!APP.state.mealsByDate[d]) APP.state.mealsByDate[d] = [];
-  APP.state.mealsByDate[d].push({ ...meal, ts: new Date().toISOString() });
+  const syncRes = await queueAndTrySync('meal', {
+    date: d,
+    slot: meal.slot,
+    title: meal.title,
+    kcal: meal.kcal,
+    p: meal.p,
+    c: meal.c,
+    f: meal.f,
+    fiberG: meal.fiberG || 0,
+    refId: meal.refId || '',
+    ref_id: meal.refId || ''
+  }, { nonBlocking: true });
+  APP.state.mealsByDate[d].push({
+    ...meal,
+    client_uuid: syncRes.client_uuid || '',
+    ts: new Date().toISOString()
+  });
   if (meal.proteinId) {
     APP.state.mealHistory.unshift({ daysAgo: 1, proteinId: meal.proteinId, flavorId: meal.flavorId, carbId: meal.carbId });
     APP.state.mealHistory = APP.state.mealHistory.slice(0, 15);
   }
   await saveState();
-  await queueAndTrySync('meal', { date: d, slot: meal.slot, title: meal.title, kcal: meal.kcal, p: meal.p, c: meal.c, f: meal.f });
   toast(`✓ Registado (${formatDateChipPt(d)}): ${meal.title} (${meal.kcal} kcal)`);
   render();
 }
@@ -2705,7 +3024,15 @@ async function removeMealAt(dateStr, idx) {
   const list = APP.state.mealsByDate[dateStr];
   if (!Array.isArray(list) || idx < 0 || idx >= list.length) return;
   const [removed] = list.splice(idx, 1);
+  if (!list.length) delete APP.state.mealsByDate[dateStr];
   await saveState();
+  queueAndTrySync('meal_delete', {
+    date: dateStr,
+    client_uuid: removed.client_uuid || '',
+    slot: removed.slot || '',
+    name: removed.title || '',
+    title: removed.title || ''
+  }, { nonBlocking: true });
   toast(`Removido: ${removed.title}`);
   render();
 }
@@ -2778,7 +3105,8 @@ function bindViewEvents() {
         let res = null;
         if (cfg.localGeminiKey) {
           res = await generateLiveCoachWithGeminiDirect(cfg.localGeminiKey, snap);
-        } else if (validateGasUrl(cfg.webAppUrl).ok) {
+        }
+        if ((!res || !res.ok || !res.briefing) && cfg.appToken && validateGasUrl(cfg.webAppUrl).ok) {
           res = await postGas('generateLiveCoach', { snapshot: snap }, 25000);
         }
         if (res && res.ok && res.briefing) {
@@ -2814,6 +3142,7 @@ function bindViewEvents() {
       const cur = Number(APP.state.waterMlByDate[activeDate]) || 0;
       APP.state.waterMlByDate[activeDate] = Math.max(0, Math.min(6000, cur + delta));
       await saveState();
+      syncExtraState();
       render();
     };
   });
@@ -2893,12 +3222,12 @@ function bindViewEvents() {
           `).join('')}
         </div>
       `, (el) => {
-        el.querySelector('#modal-close').onclick = closeModal;
+        el.querySelector('#modal-close').onclick = () => closeModal(false);
         el.querySelectorAll('[data-emg]').forEach((b) => {
           b.onclick = async () => {
             const e = APP.flavorData.zero_effort_emergency[Number(b.dataset.emg)];
             await logMeal({ refId: e.id, slot: 'Emergência proteica', title: e.name, kcal: e.kcal, p: e.p, c: e.c, f: e.f });
-            closeModal();
+            closeModal(false);
           };
         });
       });
@@ -2917,12 +3246,12 @@ function bindViewEvents() {
           <button class="btn btn-secondary btn-full" data-free="1300,45,130,62" type="button">Grande (~1300 kcal)</button>
         </div>
       `, (el) => {
-        el.querySelector('#modal-close').onclick = closeModal;
+        el.querySelector('#modal-close').onclick = () => closeModal(false);
         el.querySelectorAll('[data-free]').forEach((b) => {
           b.onclick = async () => {
             const [kcal, p, c, f] = b.dataset.free.split(',').map(Number);
             await logMeal({ refId: `free_${Date.now()}`, slot: 'Refeição livre', title: `Refeição livre (${kcal} kcal)`, kcal, p, c, f });
-            closeModal();
+            closeModal(false);
           };
         });
       });
@@ -2930,24 +3259,72 @@ function bindViewEvents() {
   }
 
   // COZINHA events
+  const btnKitchenBackToday = main.querySelector('#btn-kitchen-back-today');
+  if (btnKitchenBackToday) btnKitchenBackToday.onclick = () => { APP.selectedDate = null; render(); };
+
   main.querySelectorAll('[data-ksub]').forEach((b) => { b.onclick = () => { APP.kitchenSub = b.dataset.ksub; render(); }; });
   main.querySelectorAll('[data-rmode]').forEach((b) => { b.onclick = () => { APP.recipeMode = b.dataset.rmode; APP.recipePageLimit = 36; render(); }; });
   main.querySelectorAll('[data-rcat]').forEach((b) => { b.onclick = () => { APP.recipeCategory = b.dataset.rcat; APP.recipePageLimit = 36; render(); }; });
 
-  const btnShowMore = main.querySelector('#btn-show-more-recipes');
-  if (btnShowMore) btnShowMore.onclick = () => { APP.recipePageLimit += 40; render(); };
-
   const btnQuick = main.querySelector('#btn-toggle-quick');
   if (btnQuick) btnQuick.onclick = () => { APP.quickOnly = !APP.quickOnly; APP.recipePageLimit = 36; render(); };
+
+  const bindPantryToggleButtons = (root) => {
+    root.querySelectorAll('[data-toggle-pantry],[data-quick-pantry]').forEach((b) => {
+      b.onclick = async () => {
+        const id = b.dataset.togglePantry || b.dataset.quickPantry;
+        const set = new Set(APP.state.pantryIds);
+        if (set.has(id)) set.delete(id); else set.add(id);
+        APP.state.pantryIds = [...set];
+        await saveState();
+        queueAndTrySync('pantry_update', { pantryIds: APP.state.pantryIds }, { nonBlocking: true });
+        toast('Despensa atualizada!');
+        render();
+      };
+    });
+  };
+
+  const bindRecipeResultEvents = (root) => {
+    const btnShowMore = root.querySelector('#btn-show-more-recipes');
+    if (btnShowMore) btnShowMore.onclick = () => { APP.recipePageLimit += 40; render(); };
+
+    root.querySelectorAll('[data-log-recipe]').forEach((b) => {
+      b.onclick = () => {
+        const r = APP._lastRecipes?.[Number(b.dataset.logRecipe)];
+        if (r) {
+          logMeal({
+            refId: r.id,
+            slot: slotForRecipeCategory(r.category),
+            title: r.title,
+            kcal: r.macros.kcal,
+            p: r.macros.p,
+            c: r.macros.c,
+            f: r.macros.f,
+            proteinId: r.protein?.id,
+            carbId: r.carb?.id,
+            flavorId: r.flavor?.id
+          });
+        }
+      };
+    });
+    root.querySelectorAll('[data-view-recipe]').forEach((b) => {
+      b.onclick = () => {
+        const r = APP._lastRecipes?.[Number(b.dataset.viewRecipe)];
+        if (r) openRecipeModal(r);
+      };
+    });
+    bindPantryToggleButtons(root);
+  };
 
   const recSearch = main.querySelector('#recipe-search');
   if (recSearch) {
     recSearch.oninput = (e) => {
       APP.recipeSearch = e.target.value;
-      const pos = e.target.selectionStart;
-      render();
-      const inp = document.getElementById('recipe-search');
-      if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+      const box = main.querySelector('#recipe-results-container');
+      if (box) {
+        box.innerHTML = renderKitchenRecipesResultsHtml(getMergedCatalog());
+        bindRecipeResultEvents(box);
+      }
     };
   }
 
@@ -2955,10 +3332,11 @@ function bindViewEvents() {
   if (pantrySearch) {
     pantrySearch.oninput = (e) => {
       APP.pantrySearch = e.target.value;
-      const pos = e.target.selectionStart;
-      render();
-      const inp = document.getElementById('pantry-search');
-      if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+      const box = main.querySelector('#pantry-groups-container');
+      if (box) {
+        box.innerHTML = renderPantryGroupsHtml(getMergedCatalog());
+        bindPantryToggleButtons(box);
+      }
     };
   }
 
@@ -2972,34 +3350,10 @@ function bindViewEvents() {
   const btnClear = main.querySelector('#btn-clear-picks');
   if (btnClear) btnClear.onclick = () => { APP.selectedIngs = []; render(); };
 
-  main.querySelectorAll('[data-log-recipe]').forEach((b) => {
-    b.onclick = () => {
-      const r = APP._lastRecipes?.[Number(b.dataset.logRecipe)];
-      if (r) logMeal({ refId: r.id, slot: 'Jantar', title: r.title, kcal: r.macros.kcal, p: r.macros.p, c: r.macros.c, f: r.macros.f, proteinId: r.protein?.id, carbId: r.carb?.id, flavorId: r.flavor?.id });
-    };
-  });
-  main.querySelectorAll('[data-view-recipe]').forEach((b) => {
-    b.onclick = () => {
-      const r = APP._lastRecipes?.[Number(b.dataset.viewRecipe)];
-      if (r) openRecipeModal(r);
-    };
-  });
+  bindRecipeResultEvents(main);
 
   const btnAiRec = main.querySelector('#btn-ai-recipe');
   if (btnAiRec) btnAiRec.onclick = () => generateRecipeInsideApp(btnAiRec);
-
-  main.querySelectorAll('[data-toggle-pantry],[data-quick-pantry]').forEach((b) => {
-    b.onclick = async () => {
-      const id = b.dataset.togglePantry || b.dataset.quickPantry;
-      const set = new Set(APP.state.pantryIds);
-      if (set.has(id)) set.delete(id); else set.add(id);
-      APP.state.pantryIds = [...set];
-      await saveState();
-      await queueAndTrySync('pantry_update', { pantryIds: APP.state.pantryIds });
-      toast('Despensa atualizada!');
-      render();
-    };
-  });
 
   const btnEan = main.querySelector('#btn-ean-lookup');
   if (btnEan) {
@@ -3021,10 +3375,18 @@ function bindViewEvents() {
         `;
         out.querySelector('#btn-add-ean-prod').onclick = async () => {
           const newId = `ING_EAN_${p.ean}`;
-          if (!APP.state.customIngredients.some((x) => x.id === newId)) {
+          const targetRole = p.p >= 14 ? 'protein' : 'carb';
+          const targetCategory = p.p >= 14 ? 'Proteínas' : 'Hidratos, Pão & Leguminosas';
+          const existing = APP.state.customIngredients.find((x) => x.id === newId);
+          if (existing) {
+            if (existing.role === 'prepared' || existing.category === 'Pratos & Congelados PT' || existing.category === 'Hidratos & Pão') {
+              existing.role = targetRole;
+              existing.category = targetCategory;
+            }
+          } else {
             APP.state.customIngredients.push({
-              id: newId, name: p.name, role: p.p >= 14 ? 'protein' : 'carb',
-              category: p.p >= 14 ? 'Proteínas' : 'Hidratos & Pão', store: 'EAN',
+              id: newId, name: p.name, role: targetRole,
+              category: targetCategory, store: 'EAN',
               kcal: p.kcal, p: p.p, c: p.c, f: p.f, fiber: 0,
               yield_by_method: { ready: 1.0 }, default_method: 'ready',
               reheat_moisture_score: 0.85, contains_liquid_milk: false, liking: 'love', bounds_raw_g: [100, 220]
@@ -3032,6 +3394,7 @@ function bindViewEvents() {
           }
           if (!APP.state.pantryIds.includes(newId)) APP.state.pantryIds.push(newId);
           await saveState();
+          queueAndTrySync('pantry_update', { pantryIds: APP.state.pantryIds }, { nonBlocking: true });
           toast('Produto adicionado à despensa!');
           render();
         };
@@ -3118,7 +3481,7 @@ function bindViewEvents() {
       if (!APP.state.workoutDrafts) APP.state.workoutDrafts = {};
       if (!APP.state.workoutDrafts[k]) APP.state.workoutDrafts[k] = {};
       APP.state.workoutDrafts[k][f] = inp.value;
-      saveState();
+      scheduleDraftSave();
     };
   });
 
@@ -3162,17 +3525,27 @@ function bindViewEvents() {
       const ex = APP._currentSession?.exercises[Number(b.dataset.delSet)];
       const sIdx = Number(b.dataset.setIdx);
       if (!ex) return;
+      const slotNum = sIdx + 1;
       const todayStr = TODAY_ISO();
+      const sessKey = APP._currentSession?.sessionKey || '';
       APP.state.exerciseHistory = normalizeExerciseHistory(APP.state.exerciseHistory);
       const list = APP.state.exerciseHistory[ex.id] || [];
-      const todayWorkingIndices = [];
-      list.forEach((s, i) => {
-        if (s.date === todayStr && !s.isWarmup) todayWorkingIndices.push(i);
-      });
-      if (todayWorkingIndices[sIdx] !== undefined) {
-        list.splice(todayWorkingIndices[sIdx], 1);
+      const { indexBySlot } = mapTodayWorkingSlots(list, todayStr);
+      const targetIdx = indexBySlot.get(slotNum);
+      if (targetIdx !== undefined) {
+        const [removed] = list.splice(targetIdx, 1);
         await saveState();
-        toast(`Série S${sIdx + 1} desmarcada.`);
+        queueAndTrySync('workout_set_delete', {
+          date: todayStr,
+          sessionKey: removed.sessionKey || sessKey,
+          session_key: removed.sessionKey || sessKey,
+          exerciseId: ex.id,
+          exercise_id: ex.id,
+          setNum: removed.setNum || slotNum,
+          set_num: removed.setNum || slotNum,
+          client_uuid: removed.client_uuid || ''
+        }, { nonBlocking: true });
+        toast(`Série S${slotNum} desmarcada.`);
       } else if (sIdx >= ex.sets) {
         const key = `${todayStr}:${ex.id}`;
         if (APP.state.extraSetsByDate && APP.state.extraSetsByDate[key] > 0) {
@@ -3190,54 +3563,88 @@ function bindViewEvents() {
       const ex = APP._currentSession?.exercises[Number(b.dataset.logSet)];
       const sIdx = Number(b.dataset.setIdx);
       if (!ex) return;
-      const kgEl = main.querySelector(`#kg-${ex.id}-${sIdx}`);
-      const repsEl = main.querySelector(`#reps-${ex.id}-${sIdx}`);
-      const kg = Number(kgEl?.value) || 0;
-      const reps = Number(repsEl?.value) || ex.rep_min;
+      const slotNum = sIdx + 1;
+      const kgEl = main.querySelector(`#kg-${CSS.escape(ex.id)}-${sIdx}`) || document.getElementById(`kg-${ex.id}-${sIdx}`);
+      const repsEl = main.querySelector(`#reps-${CSS.escape(ex.id)}-${sIdx}`) || document.getElementById(`reps-${ex.id}-${sIdx}`);
+      const rawKgStr = String(kgEl?.value ?? '').trim();
+      const rawRepsStr = String(repsEl?.value ?? '').trim();
+      const kg = rawKgStr === '' ? 0 : Number(rawKgStr);
+      const reps = rawRepsStr === '' ? ex.rep_min : Number(rawRepsStr);
+
+      if (!Number.isFinite(reps) || reps <= 0) {
+        toast('Introduz um número válido de repetições (> 0).');
+        return;
+      }
+      if (!Number.isFinite(kg) || kg < 0) {
+        toast('A carga não pode ser negativa.');
+        return;
+      }
+      if (!ex.bodyweight && kg <= 0) {
+        toast('Introduz a carga em kg (> 0) para este exercício.');
+        return;
+      }
+
+      // Unlock AudioContext IMMEDIATELY inside synchronous user gesture (critical for iOS/mobile)
+      unlockAudioCtx();
+
       const todayStr = TODAY_ISO();
       const sessKey = APP._currentSession?.sessionKey || '';
 
       // Normalize legacy history on write so everything stays clean
       APP.state.exerciseHistory = normalizeExerciseHistory(APP.state.exerciseHistory);
       if (!APP.state.exerciseHistory[ex.id]) APP.state.exerciseHistory[ex.id] = [];
-      const prevWorking = APP.state.exerciseHistory[ex.id].filter((s) => !s.isWarmup && Number(s.reps) > 0);
+      const list = APP.state.exerciseHistory[ex.id];
+      const prevWorking = list.filter((s) => !s.isWarmup && Number(s.reps) > 0);
       const prevBest = prevWorking.length ? Math.max(...prevWorking.map((s) => computeEpleyE1rm(s.kg, s.reps))) : 0;
       const newE1rm = computeEpleyE1rm(kg, reps);
 
-      const todayWorkingIndices = [];
-      APP.state.exerciseHistory[ex.id].forEach((s, i) => {
-        if (s.date === todayStr && !s.isWarmup) todayWorkingIndices.push(i);
-      });
-      const entry = { kg, reps, date: todayStr, setNum: sIdx + 1, sessionKey: sessKey, isWarmup: false };
-      if (todayWorkingIndices[sIdx] !== undefined) {
-        APP.state.exerciseHistory[ex.id][todayWorkingIndices[sIdx]] = entry;
-      } else {
-        APP.state.exerciseHistory[ex.id].push(entry);
-      }
-      APP.state.exerciseHistory[ex.id] = APP.state.exerciseHistory[ex.id].slice(-100);
-      if (APP.state.workoutDrafts) delete APP.state.workoutDrafts[`${todayStr}:${ex.id}:${sIdx}`];
-      await saveState();
-      await queueAndTrySync('workout_set', {
+      const { indexBySlot } = mapTodayWorkingSlots(list, todayStr);
+      const existingIdx = indexBySlot.get(slotNum);
+      const entry = {
+        kg,
+        reps,
         date: todayStr,
-        sessionKey: APP._currentSession.sessionKey,
-        exerciseId: ex.id,
-        setNum: sIdx + 1,
-        kg, reps, rir: ex.rir, scarDiscomfort: 0
-      });
-      const todayCountAfter = APP.state.exerciseHistory[ex.id].filter((s) => s.date === todayStr && !s.isWarmup).length;
+        setNum: slotNum,
+        sessionKey: sessKey,
+        isWarmup: false,
+        client_uuid: existingIdx !== undefined ? (list[existingIdx].client_uuid || '') : ''
+      };
+      if (existingIdx !== undefined) {
+        list[existingIdx] = entry;
+      } else {
+        list.push(entry);
+      }
+      APP.state.exerciseHistory[ex.id] = list.slice(-100);
+      if (APP.state.workoutDrafts) delete APP.state.workoutDrafts[`${todayStr}:${ex.id}:${sIdx}`];
+
+      const todayCountAfter = mapTodayWorkingSlots(APP.state.exerciseHistory[ex.id], todayStr).count;
       const extraCount = (APP.state.extraSetsByDate || {})[`${todayStr}:${ex.id}`] || 0;
       const targetSetsToday = ex.sets + extraCount;
       const setLabel = ex.bodyweight && kg === 0 ? `Peso Corporal × ${reps}` : (ex.bodyweight && kg > 0 ? `PC +${kg} kg × ${reps}` : `${kg} kg × ${reps}`);
       const prTxt = prevBest > 0 && newE1rm > prevBest ? ` · 🏆 Novo recorde (${setLabel})!` : '';
 
+      // Start/stop rest timer IMMEDIATELY before any async IDB/network work
       if (todayCountAfter >= targetSetsToday) {
         stopRestTimer();
         toast(`✅ Exercício concluído hoje (${todayCountAfter}/${targetSetsToday})!${prTxt}`);
       } else {
         startRestTimer(ex.rest_s);
-        toast(`Série ${sIdx + 1} guardada: ${setLabel}${prTxt}`);
+        toast(`Série S${slotNum} guardada: ${setLabel}${prTxt}`);
       }
       render();
+
+      const syncRes = await queueAndTrySync('workout_set', {
+        date: todayStr,
+        sessionKey: sessKey,
+        session_key: sessKey,
+        exerciseId: ex.id,
+        exercise_id: ex.id,
+        setNum: slotNum,
+        set_num: slotNum,
+        kg, reps, rir: ex.rir, scarDiscomfort: 0
+      }, { nonBlocking: true });
+      if (syncRes.client_uuid) entry.client_uuid = syncRes.client_uuid;
+      await saveState();
     };
   });
 
@@ -3280,7 +3687,7 @@ function bindViewEvents() {
         APP.state.trainingBlock = APP.state.trainingBlock === 1 ? 2 : 1;
       }
       await saveState();
-      await queueAndTrySync('queue_advance', { nextQueueIndex: APP.state.queueIndex, date: TODAY_ISO(), scarDiscomfort: disc });
+      queueAndTrySync('queue_advance', { nextQueueIndex: APP.state.queueIndex, date: TODAY_ISO(), scarDiscomfort: disc }, { nonBlocking: true });
       stopRestTimer();
       if (disc > 0) {
         toast('Treino fechado. Atenção ao desconforto na cicatriz — evita esse exercício e confirma com o médico!');
@@ -3325,16 +3732,20 @@ function bindViewEvents() {
         toast('Não foi possível ler medições desse CSV. Verifica se exportaste da app RENPHO Health.');
         return;
       }
-      const res = mergeWeightHistory(APP.state.weights, incomingAll);
+      const waistMap = APP.state.waistByDate || {};
+      const enrichedIncoming = incomingAll.map((r) => ({
+        ...r,
+        waistCm: r.waistCm ?? (typeof waistMap[r.date] === 'number' ? waistMap[r.date] : null)
+      }));
+      const res = mergeWeightHistory(APP.state.weights, enrichedIncoming);
       APP.state.weights = res.merged;
       const init = recalibrateFromWeights();
       await saveState();
-      const cfg = await getSyncConfig();
-      if (cfg.webAppUrl && cfg.appToken && validateGasUrl(cfg.webAppUrl).ok && navigator.onLine) {
-        for (const t of texts) {
-          postGas('importRenphoCsv', { csvText: t }).catch(() => {});
-        }
-      }
+      await queueAndTrySync('renpho_bulk_sync', {
+        rows: enrichedIncoming.map(serializeWeightForSync),
+        csvTexts: texts,
+        csvText: texts.join('\n')
+      }, { nonBlocking: true });
       const parts = [];
       if (res.added) parts.push(`+${res.added} nova${res.added === 1 ? '' : 's'}`);
       if (res.updated) parts.push(`${res.updated} enriquecida${res.updated === 1 ? '' : 's'}`);
@@ -3362,9 +3773,14 @@ function bindViewEvents() {
   main.querySelectorAll('[data-del-weight]').forEach((b) => {
     b.onclick = async () => {
       const d = b.dataset.delWeight;
+      const removed = APP.state.weights.find((w) => w.date === d);
       APP.state.weights = APP.state.weights.filter((w) => w.date !== d);
       if (APP.state.weights.length) recalibrateFromWeights();
       await saveState();
+      queueAndTrySync('weight_delete', {
+        date: d,
+        client_uuid: removed?.client_uuid || ''
+      }, { nonBlocking: true });
       toast(`Pesagem de ${d} removida.`);
       render();
     };
@@ -3375,23 +3791,32 @@ function bindViewEvents() {
     btnLogWaist.onclick = async () => {
       const waistCm = parseFloat(main.querySelector('#in-waist').value);
       if (!waistCm || waistCm < 45 || waistCm > 180) { toast('Introduz uma medida de cintura válida (cm).'); return; }
-      const sorted = [...APP.state.weights].sort((a, b) => (a.day || 0) - (b.day || 0));
-      const latestW = sorted.length ? sorted[sorted.length - 1] : { kg: 69.0 };
+      const roundedWaist = Number(waistCm.toFixed(1));
       const d = TODAY_ISO();
-      const [y, m, dd] = d.split('-').map(Number);
       const todayExisting = APP.state.weights.find((w) => w.date === d);
-      const row = {
-        date: d,
-        day: Math.floor(Date.UTC(y, m - 1, dd) / 86400000),
-        kg: todayExisting?.kg || latestW.kg || 69.0,
-        bfPct: todayExisting?.bfPct ?? null,
-        waistCm: Number(waistCm.toFixed(1)),
-        source: 'pwa'
-      };
-      APP.state.weights = mergeWeightHistory(APP.state.weights, [row]).merged;
-      await saveState();
-      await queueAndTrySync('weight', row);
-      toast(`✓ Cintura guardada: ${waistCm} cm (WHtR ${(waistCm / 165).toFixed(2)})`);
+      if (todayExisting) {
+        todayExisting.waistCm = roundedWaist;
+        if (APP.state.waistByDate) APP.state.waistByDate[d] = roundedWaist;
+        await saveState();
+        const syncRes = await queueAndTrySync('weight', serializeWeightForSync(todayExisting), { nonBlocking: true });
+        if (syncRes.client_uuid) {
+          todayExisting.client_uuid = syncRes.client_uuid;
+          await saveState();
+        }
+      } else {
+        if (!APP.state.waistByDate) APP.state.waistByDate = {};
+        APP.state.waistByDate[d] = roundedWaist;
+        await saveState();
+        queueAndTrySync('weight', {
+          date: d,
+          kg: null,
+          waistCm: roundedWaist,
+          waistOnly: true,
+          source: 'pwa'
+        }, { nonBlocking: true });
+        syncExtraState();
+      }
+      toast(`✓ Cintura guardada: ${roundedWaist} cm (WHtR ${(roundedWaist / 165).toFixed(2)})`);
       render();
     };
   }
@@ -3401,16 +3826,21 @@ function bindViewEvents() {
     btnLogW.onclick = async () => {
       const kg = parseFloat(main.querySelector('#in-weight').value);
       const bfPct = parseFloat(main.querySelector('#in-bf').value) || null;
-      const waistCm = parseFloat(main.querySelector('#in-waist').value) || null;
-      if (!kg || kg < 35 || kg > 220) { toast('Introduz um peso válido.'); return; }
       const d = TODAY_ISO();
+      const rawWaist = parseFloat(main.querySelector('#in-waist').value);
+      const waistCm = Number.isFinite(rawWaist) && rawWaist >= 45 && rawWaist <= 180
+        ? Number(rawWaist.toFixed(1))
+        : (typeof APP.state.waistByDate?.[d] === 'number' ? APP.state.waistByDate[d] : null);
+      if (!kg || kg < 35 || kg > 220) { toast('Introduz um peso válido.'); return; }
       const [y, m, dd] = d.split('-').map(Number);
       const row = { date: d, day: Math.floor(Date.UTC(y, m - 1, dd) / 86400000), kg, bfPct, waistCm, source: 'pwa' };
       const res = mergeWeightHistory(APP.state.weights, [row]);
       APP.state.weights = res.merged;
       recalibrateFromWeights();
+      const mergedToday = APP.state.weights.find((w) => w.date === d) || row;
+      const syncRes = await queueAndTrySync('weight', serializeWeightForSync(mergedToday), { nonBlocking: true });
+      if (syncRes.client_uuid) mergedToday.client_uuid = syncRes.client_uuid;
       await saveState();
-      await queueAndTrySync('weight', row);
       toast(`✓ Registo guardado (${kg} kg${waistCm ? ` · ${waistCm} cm cintura` : ''}) sem apagar histórico.`);
       render();
     };
@@ -3422,14 +3852,20 @@ function bindViewEvents() {
     btnCheckin.onclick = async () => {
       const bedtime = main.querySelector('#ck-bed').value;
       const waketime = main.querySelector('#ck-wake').value;
+      const sleepHours = computeSleepHours(bedtime, waketime);
       const steps = Number(main.querySelector('#ck-steps').value) || 0;
       const mood = Number(main.querySelector('#ck-mood').value) || 3;
       const caffeineCutoffOk = main.querySelector('#ck-caffeine').checked;
-      const payload = { date: TODAY_ISO(), bedtime, waketime, steps, mood, caffeineCutoffOk };
-      APP.state.checkins.push(payload);
+      const d = TODAY_ISO();
+      const payload = { date: d, bedtime, waketime, sleepHours, steps, mood, caffeineCutoffOk };
+      if (!Array.isArray(APP.state.checkins)) APP.state.checkins = [];
+      const existingIdx = APP.state.checkins.findIndex((c) => c.date === d);
+      if (existingIdx >= 0) APP.state.checkins[existingIdx] = payload;
+      else APP.state.checkins.push(payload);
+      APP.state.checkins = APP.state.checkins.slice(-90);
       await saveState();
-      await queueAndTrySync('checkin', payload);
-      toast('Check-in guardado!');
+      queueAndTrySync('checkin', payload, { nonBlocking: true });
+      toast(`Check-in guardado!${sleepHours ? ` (${sleepHours}h sono)` : ''}`);
       render();
     };
   }
@@ -3648,34 +4084,80 @@ async function doFullSync() {
   const flush = await flushOutbox();
   const boot = await postGas('getBootstrap');
   if (boot && boot.ok) {
-    if (boot.state?.target_kcal) APP.state.targetKcal = Number(boot.state.target_kcal);
-    if (boot.state?.tdee_est) APP.state.tdeeEst = Number(boot.state.tdee_est);
-    if (boot.state?.queue_index !== undefined && boot.state.queue_index !== '') APP.state.queueIndex = Number(boot.state.queue_index);
+    const t = boot.targets || {};
+    const bs = boot.state || {};
+    const numPos = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
+    const nextKcal = numPos(t.targetKcal ?? bs.target_kcal);
+    const nextTdee = numPos(t.tdeeEst ?? bs.tdee_est);
+    const nextP = numPos(t.proteinG ?? bs.protein_g);
+    const nextF = numPos(t.fatG ?? bs.fat_g);
+    const nextC = numPos(t.carbsG ?? bs.carbs_g);
+    const nextFfm = numPos(t.ffmKg ?? bs.ffm_kg);
+    const nextBlend = t.blendRule || bs.blend_rule || '';
+
+    if (nextKcal) APP.state.targetKcal = nextKcal;
+    if (nextTdee) APP.state.tdeeEst = nextTdee;
+    if (nextP) APP.state.proteinG = nextP;
+    if (nextF) APP.state.fatG = nextF;
+    if (nextC) APP.state.carbsG = nextC;
+    if (nextFfm) APP.state.ffmKg = nextFfm;
+    if (nextBlend) APP.state.blendRule = String(nextBlend);
+    if (bs.queue_index !== undefined && bs.queue_index !== '') APP.state.queueIndex = Number(bs.queue_index);
+    if (boot.scarOverride !== undefined) APP.state.scarOverride = String(boot.scarOverride || '');
+    else if (bs.scar_phase_override !== undefined) APP.state.scarOverride = String(bs.scar_phase_override || '');
+
     if (boot.latestCoachNote) APP.state.coachNote = boot.latestCoachNote;
     if (typeof boot.todayAutoSteps === 'number' && boot.todayAutoSteps > 0) APP.state.todayAutoSteps = boot.todayAutoSteps;
-    if (Array.isArray(boot.pantryIds) && boot.pantryIds.length) APP.state.pantryIds = boot.pantryIds;
-    if (Array.isArray(boot.weights) && boot.weights.length) {
-      APP.state.weights = mergeWeightHistory(APP.state.weights, boot.weights.map((w) => ({ ...w, source: 'sheet' }))).merged;
+
+    // Safe 2-way pantry merge: never wipe local v4.8/v4.9 ingredients unknown to an older Sheet/Code.gs
+    if (Array.isArray(boot.pantryIds)) {
+      if (Array.isArray(boot.pantryKnownIds) && boot.pantryKnownIds.length) {
+        const knownSet = new Set(boot.pantryKnownIds.map(String));
+        const localUnknown = (APP.state.pantryIds || []).filter((id) => !knownSet.has(String(id)));
+        APP.state.pantryIds = [...new Set([...boot.pantryIds.map(String), ...localUnknown])];
+      } else if (boot.pantryIds.length) {
+        APP.state.pantryIds = [...new Set([...(APP.state.pantryIds || []), ...boot.pantryIds.map(String)])];
+      }
     }
+
+    if (Array.isArray(boot.weights) && boot.weights.length) {
+      const normalized = boot.weights.map(normalizeIncomingWeight).filter(Boolean);
+      const realWeights = [];
+      for (const w of normalized) {
+        if (w.waistOnly || w.kg === null || w.kg < 35) {
+          if (w.waistCm !== null && w.waistCm >= 45 && w.waistCm <= 180) {
+            if (!APP.state.waistByDate) APP.state.waistByDate = {};
+            APP.state.waistByDate[w.date] = w.waistCm;
+          }
+        } else {
+          realWeights.push(w);
+        }
+      }
+      if (realWeights.length) {
+        APP.state.weights = mergeWeightHistory(APP.state.weights, realWeights).merged;
+      }
+    }
+
     // Restore & merge workout sets from Google Sheet Treinos tab (lossless across devices/updates!)
     if (boot.exerciseHistory && typeof boot.exerciseHistory === 'object') {
       const localNorm = normalizeExerciseHistory(APP.state.exerciseHistory);
       const remoteNorm = normalizeExerciseHistory(boot.exerciseHistory);
       for (const [exId, sets] of Object.entries(remoteNorm)) {
         const cur = localNorm[exId] ? [...localNorm[exId]] : [];
-        const seen = new Set(cur.map((s) => `${s.date}|${s.setNum || 0}|${s.kg}|${s.reps}`));
+        const seenSlot = new Set(cur.map((s) => (s.setNum ? `${s.date}|${s.setNum}` : `${s.date}|0|${s.kg}|${s.reps}`)));
         for (const rs of sets || []) {
-          const sig = `${rs.date}|${rs.setNum || 0}|${rs.kg}|${rs.reps}`;
-          if (!seen.has(sig)) {
+          const slotSig = rs.setNum ? `${rs.date}|${rs.setNum}` : `${rs.date}|0|${rs.kg}|${rs.reps}`;
+          if (!seenSlot.has(slotSig)) {
             cur.push(rs);
-            seen.add(sig);
+            seenSlot.add(slotSig);
           }
         }
         cur.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.setNum || 0) - (b.setNum || 0));
-        localNorm[exId] = cur.slice(-80);
+        localNorm[exId] = cur.slice(-100);
       }
       APP.state.exerciseHistory = localNorm;
     }
+
     if (Array.isArray(boot.weeklyWorkoutLog) && boot.weeklyWorkoutLog.length) {
       const curLog = Array.isArray(APP.state.weeklyWorkoutLog) ? [...APP.state.weeklyWorkoutLog] : [];
       const seenWk = new Set(curLog.map((w) => `${w.date}|${w.sessionKey}`));
@@ -3689,15 +4171,27 @@ async function doFullSync() {
       curLog.sort((a, b) => String(a.date).localeCompare(String(b.date)));
       APP.state.weeklyWorkoutLog = curLog.slice(-60);
     }
+
     if (Array.isArray(boot.meals) && boot.meals.length) {
       if (!APP.state.mealsByDate) APP.state.mealsByDate = {};
       for (const rm of boot.meals) {
         if (!rm.date || !rm.title) continue;
         if (!APP.state.mealsByDate[rm.date]) APP.state.mealsByDate[rm.date] = [];
-        const exists = APP.state.mealsByDate[rm.date].some((m) => m.title === rm.title && Math.abs((m.kcal || 0) - (rm.kcal || 0)) <= 2);
-        if (!exists) {
+        const inferredRefId = String(rm.refId || rm.ref_id || '').trim() || inferStapleRefId(rm.slot, rm.title);
+        const rmUuid = String(rm.client_uuid || rm.clientUuid || '').trim();
+        const existing = APP.state.mealsByDate[rm.date].find((m) =>
+          (rmUuid && m.client_uuid && m.client_uuid === rmUuid) ||
+          (inferredRefId && inferredRefId.startsWith('stp_') && m.refId === inferredRefId) ||
+          (m.title === rm.title && Math.abs((m.kcal || 0) - (rm.kcal || 0)) <= 2)
+        );
+        if (existing) {
+          if (!existing.refId && inferredRefId) existing.refId = inferredRefId;
+          if (!existing.client_uuid && rmUuid) existing.client_uuid = rmUuid;
+        } else {
           APP.state.mealsByDate[rm.date].push({
             id: `sheet_${rm.date}_${APP.state.mealsByDate[rm.date].length}`,
+            refId: inferredRefId,
+            client_uuid: rmUuid,
             slot: rm.slot || 'refeicao',
             title: rm.title,
             kcal: rm.kcal,
@@ -3712,6 +4206,78 @@ async function doFullSync() {
         }
       }
     }
+
+    if (Array.isArray(boot.checkins) && boot.checkins.length) {
+      const byDate = new Map();
+      for (const c of APP.state.checkins || []) {
+        if (c && c.date) byDate.set(c.date, c);
+      }
+      for (const rc of boot.checkins) {
+        if (!rc || !rc.date) continue;
+        const sleepH = (typeof rc.sleepHours === 'number' && Number.isFinite(rc.sleepHours))
+          ? rc.sleepHours
+          : computeSleepHours(rc.bedtime, rc.waketime);
+        if (!byDate.has(rc.date)) {
+          byDate.set(rc.date, {
+            date: String(rc.date).slice(0, 10),
+            bedtime: rc.bedtime || '',
+            waketime: rc.waketime || '',
+            sleepHours: sleepH,
+            steps: Number(rc.steps) || 0,
+            mood: Number(rc.mood) || 3,
+            caffeineCutoffOk: rc.caffeineCutoffOk !== false
+          });
+        }
+      }
+      APP.state.checkins = [...byDate.values()]
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+        .slice(-90);
+    }
+
+    if (boot.extraState && typeof boot.extraState === 'object') {
+      const ex = boot.extraState;
+      if (ex.waterMlByDate && typeof ex.waterMlByDate === 'object') {
+        if (!APP.state.waterMlByDate) APP.state.waterMlByDate = {};
+        for (const [d, ml] of Object.entries(ex.waterMlByDate)) {
+          const val = Number(ml);
+          if (Number.isFinite(val) && val > 0 && !(APP.state.waterMlByDate[d] > 0)) {
+            APP.state.waterMlByDate[d] = Math.min(6000, val);
+          }
+        }
+      }
+      if (Array.isArray(ex.favoriteMeals) && ex.favoriteMeals.length) {
+        if (!Array.isArray(APP.state.favoriteMeals)) APP.state.favoriteMeals = [];
+        const seenFav = new Set(APP.state.favoriteMeals.map((f) => `${String(f.title || '').toLowerCase()}|${f.kcal}`));
+        for (const rf of ex.favoriteMeals) {
+          if (!rf || !rf.title) continue;
+          const sig = `${String(rf.title).toLowerCase()}|${rf.kcal}`;
+          if (!seenFav.has(sig)) {
+            APP.state.favoriteMeals.push(rf);
+            seenFav.add(sig);
+          }
+        }
+        APP.state.favoriteMeals = APP.state.favoriteMeals.slice(0, 40);
+      }
+      if (ex.workoutSwapsByDate && typeof ex.workoutSwapsByDate === 'object') {
+        if (!APP.state.workoutSwapsByDate) APP.state.workoutSwapsByDate = {};
+        for (const [d, map] of Object.entries(ex.workoutSwapsByDate)) {
+          if (map && typeof map === 'object' && !APP.state.workoutSwapsByDate[d]) {
+            APP.state.workoutSwapsByDate[d] = map;
+          }
+        }
+      }
+      if (ex.waistByDate && typeof ex.waistByDate === 'object') {
+        if (!APP.state.waistByDate) APP.state.waistByDate = {};
+        for (const [d, cm] of Object.entries(ex.waistByDate)) {
+          const val = Number(cm);
+          if (Number.isFinite(val) && val >= 45 && val <= 180 && APP.state.waistByDate[d] === undefined) {
+            APP.state.waistByDate[d] = val;
+          }
+        }
+      }
+    }
+
+    pruneOldDatedState();
     await saveState();
     await updateSyncBadge();
     toast(`✓ Sincronizado com o Google Sheet! (${flush.flushed || 0} enviados · histórico restaurado)`);
@@ -3726,9 +4292,7 @@ async function init() {
   const savedTheme = (() => { try { return localStorage.getItem('fl_theme'); } catch { return null; } })();
   applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
 
-  document.getElementById('header-date').textContent = new Intl.DateTimeFormat('pt-PT', {
-    weekday: 'long', day: 'numeric', month: 'long'
-  }).format(new Date());
+  updateHeaderDate();
 
   const [catalog, flavorData, recipesLib, program, portfir, savedState, syncCfg] = await Promise.all([
     fetch('./data/pt_products.json').then((r) => r.json()),
@@ -3757,6 +4321,7 @@ async function init() {
         ifThenCards: normalizeIfThenCards(savedState.ifThenCards)
       }
     : { ...DEFAULT_STATE, pantryIds: defaultPantry };
+  pruneOldDatedState();
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.onclick = () => { APP.tab = btn.dataset.tab; window.scrollTo(0, 0); render(); };
@@ -3766,15 +4331,25 @@ async function init() {
     applyTheme(cur === 'dark' ? 'light' : 'dark');
   };
   document.getElementById('btn-sync').onclick = () => doFullSync();
-  document.getElementById('btn-rest-sub').onclick = () => { APP.restSecondsLeft = Math.max(5, APP.restSecondsLeft - 15); };
-  document.getElementById('btn-rest-add').onclick = () => { APP.restSecondsLeft += 15; };
+  document.getElementById('btn-rest-sub').onclick = () => {
+    if (!APP.restEndAt) return;
+    APP.restEndAt = Math.max(Date.now() + 5000, APP.restEndAt - 15000);
+    updateRestDisplay();
+  };
+  document.getElementById('btn-rest-add').onclick = () => {
+    if (!APP.restEndAt) return;
+    APP.restEndAt += 15000;
+    updateRestDisplay();
+  };
   document.getElementById('btn-rest-stop').onclick = stopRestTimer;
-  document.getElementById('modal-backdrop').onclick = (e) => { if (e.target.id === 'modal-backdrop') closeModal(); };
+  document.getElementById('modal-backdrop').onclick = (e) => { if (e.target.id === 'modal-backdrop') closeModal(true); };
 
   let swReg = null;
   window.addEventListener('online', async () => { await flushOutbox(); await updateSyncBadge(); swReg?.update?.().catch(() => {}); });
   document.addEventListener('visibilitychange', async () => {
     if (!document.hidden) {
+      updateHeaderDate();
+      if (APP.restEndAt) updateRestDisplay();
       await flushOutbox();
       await updateSyncBadge();
       swReg?.update?.().catch(() => {});
