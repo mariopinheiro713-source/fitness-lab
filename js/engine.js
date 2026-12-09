@@ -1343,6 +1343,14 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       muscle: exercisesMap[o.ex].muscle
     }));
 
+    let rolePt = item.role_pt || null;
+    if (useBlock2 && typeof b2?.role_pt === 'string' && b2.role_pt.trim()) {
+      const b2Role = b2.role_pt.trim();
+      const itemHasNumPrefix = typeof item.role_pt === 'string' && /^\d+\.\s/.test(item.role_pt.trim());
+      const b2HasNumPrefix = /^\d+\.\s/.test(b2Role);
+      rolePt = (itemHasNumPrefix && !b2HasNumPrefix) ? `${i + 1}. ${b2Role}` : b2Role;
+    }
+
     resolved.push({
       id: effectiveId,
       slotId,
@@ -1350,7 +1358,7 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       originalNamePt: origDef.name_pt,
       isSwapped: isSwapValid,
       swapOptions,
-      role_pt: item.role_pt || null,
+      role_pt: rolePt,
       name_pt: displayNamePt,
       name_en: displayNameEn,
       muscle,

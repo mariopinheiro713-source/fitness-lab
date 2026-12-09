@@ -1,5 +1,5 @@
 {
-  "version": "3.2-science-v49",
+  "version": "3.3-order-v491",
   "program_name": "Upper / Lower 4× (Fila Contínua)",
   "queue_order": [
     "UPPER_A",
@@ -101,6 +101,7 @@
         "name_pt": "Supino Inclinado com Halteres 30°",
         "name_en": "Incline Dumbbell Press",
         "muscle": "Peito Superior",
+        "role_pt": "Peito Superior (Halteres)",
         "media_id": "Incline_Dumbbell_Press",
         "bodyweight": false,
         "steps_pt": [
@@ -266,6 +267,7 @@
         "name_pt": "Elevação Lateral Sentado com Halteres",
         "name_en": "Seated Side Lateral Raise",
         "muscle": "Ombro Lateral",
+        "role_pt": "Ombro Lateral (Halteres)",
         "media_id": "Seated_Side_Lateral_Raise",
         "bodyweight": false,
         "steps_pt": [
@@ -492,6 +494,7 @@
         "name_pt": "Cruzamento de Cabos",
         "name_en": "Cable Crossover",
         "muscle": "Peito",
+        "role_pt": "Peito Isolado (Cabos)",
         "media_id": "Cable_Crossover",
         "bodyweight": false,
         "steps_pt": [
@@ -533,6 +536,7 @@
         "name_pt": "Puxada Aberta Pronada",
         "name_en": "Wide-Grip Lat Pulldown",
         "muscle": "Costas (Dorsal)",
+        "role_pt": "Puxada Aberta Dorsal",
         "media_id": "Wide-Grip_Lat_Pulldown",
         "bodyweight": false,
         "steps_pt": [
@@ -583,6 +587,7 @@
         "name_pt": "Face Pull em Cabo",
         "name_en": "Cable Face Pull",
         "muscle": "Ombro Posterior / Escápula",
+        "role_pt": "Ombro Posterior (Face Pull)",
         "media_id": "Face_Pull",
         "bodyweight": false,
         "steps_pt": [
@@ -625,6 +630,7 @@
         "name_pt": "Curl em Máquina Scott (Preacher)",
         "name_en": "Machine Preacher Curl",
         "muscle": "Bíceps",
+        "role_pt": "Bíceps (Curl Scott)",
         "media_id": "Machine_Preacher_Curls",
         "bodyweight": false,
         "steps_pt": [
@@ -707,6 +713,7 @@
         "name_pt": "Prensa Pés Mais Baixos/Estreitos",
         "name_en": "Narrow Stance Leg Press",
         "muscle": "Quadríceps",
+        "role_pt": "Quadríceps (Pés Baixos)",
         "media_id": "Narrow_Stance_Leg_Press",
         "bodyweight": false,
         "steps_pt": [
@@ -780,6 +787,7 @@
         "name_pt": "Hip Thrust em Máquina / Barra",
         "name_en": "Barbell / Machine Hip Thrust",
         "muscle": "Glúteo / Isquiotibiais",
+        "role_pt": "Glúteo Pesado (Hip Thrust)",
         "media_id": "Barbell_Hip_Thrust",
         "bodyweight": false,
         "steps_pt": [
@@ -831,6 +839,7 @@
         "name_pt": "Gémeos em Pé na Máquina",
         "name_en": "Standing Calf Raises",
         "muscle": "Gémeos",
+        "role_pt": "Gémeos em Pé",
         "media_id": "Standing_Calf_Raises",
         "bodyweight": false,
         "steps_pt": [
@@ -917,15 +926,16 @@
       "media_id": "Stiff-Legged_Dumbbell_Deadlift",
       "anchor": true,
       "block2_alt": {
-        "alt_id": "lying_leg_curl",
-        "name_pt": "Flexora Deitada (Isquiotibiais)",
-        "name_en": "Lying Leg Curl",
-        "muscle": "Isquiotibiais",
-        "media_id": "Lying_Leg_Curls",
-        "bodyweight": false,
+        "alt_id": "back_extension_45",
+        "name_pt": "Extensão de Anca 45° (Glúteo/Posterior)",
+        "name_en": "45° Back Extension (Glute/Ham)",
+        "muscle": "Glúteos / Isquiotibiais",
+        "role_pt": "Dobradiça Anca (Extensão 45°)",
+        "media_id": "Hyperextensions_Back_Extensions",
+        "bodyweight": true,
         "steps_pt": [
-          "Mantém a anca colada ao banco (sem levantar o glúteo) e puxa os calcanhares de forma controlada.",
-          "Desce em 2 segundos — reduz fadiga axial da lombar mantendo estímulo de isquiotibiais na anca estendida."
+          "Almofada abaixo da anca; segura um halter junto à anca (ou peso corporal) e dobra na anca sentindo alongar atrás da coxa.",
+          "Sobe controladamente contraindo glúteos e isquiotibiais sem hiperextender a lombar — reduz fadiga axial mantendo dobradiça de anca."
         ],
         "swap_options": [
           {
@@ -933,12 +943,12 @@
             "min_phase": 4
           },
           {
-            "ex": "back_extension_45",
+            "ex": "hip_thrust_machine",
             "min_phase": 2
           },
           {
-            "ex": "hip_thrust_machine",
-            "min_phase": 2
+            "ex": "lying_leg_curl",
+            "min_phase": 4
           }
         ]
       },
@@ -971,6 +981,7 @@
         "name_pt": "Cadeira Adutora",
         "name_en": "Hip Adduction Machine",
         "muscle": "Adutores",
+        "role_pt": "Adutores",
         "media_id": "Thigh_Adductor",
         "bodyweight": false,
         "steps_pt": [
@@ -1339,34 +1350,32 @@
         "express": [
           {
             "ex": "seated_cable_row_narrow",
-            "role_pt": "1. Composto Base",
+            "role_pt": "1. Composto Base Dorsal",
             "sets": 2,
             "rep_min": 8,
             "rep_max": 12,
             "rir": "1",
-            "rest_s": 75,
-            "superset": "A1"
+            "rest_s": 75
+          },
+          {
+            "ex": "seated_cable_row_wide",
+            "role_pt": "2. Costas Superiores",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1",
+            "rest_s": 75
           },
           {
             "ex": "seated_db_lateral_raise",
-            "role_pt": "2. Ombro Lateral",
+            "role_pt": "3. Ombro Lateral",
             "sets": 2,
             "rep_min": 12,
             "rep_max": 16,
             "rir": "0–1",
             "rest_s": 60,
-            "superset": "A2",
+            "superset": "A1",
             "scarNote": "Fase 2: halteres 0°–80° no plano escapular (sem cruzar à frente do peito)."
-          },
-          {
-            "ex": "seated_cable_row_wide",
-            "role_pt": "3. Costas Superiores",
-            "sets": 2,
-            "rep_min": 10,
-            "rep_max": 14,
-            "rir": "1",
-            "rest_s": 75,
-            "superset": "B1"
           },
           {
             "ex": "face_pull",
@@ -1376,7 +1385,7 @@
             "rep_max": 16,
             "rir": "0–1",
             "rest_s": 60,
-            "superset": "B2",
+            "superset": "A2",
             "scarNote": "Polia à altura do peito/rosto (cotovelos ≤80°)."
           },
           {
@@ -1386,8 +1395,7 @@
             "rep_min": 10,
             "rep_max": 14,
             "rir": "0–1",
-            "rest_s": 60,
-            "superset": "C1"
+            "rest_s": 60
           }
         ],
         "omitted": [
@@ -1402,26 +1410,27 @@
         ]
       },
       "LOWER_A": {
-        "title": "Lower A — Pernas Completo (Sequência Meadows / CBum)",
+        "title": "Lower A — Pernas Completo (Prensa + Posterior + Core)",
         "normal": [
           {
-            "ex": "seated_leg_curl",
-            "role_pt": "1. Pré-Ativação Posterior (Meadows)",
-            "sets": 3,
-            "rep_min": 8,
-            "rep_max": 12,
-            "rir": "0–1",
-            "rest_s": 90
-          },
-          {
             "ex": "leg_press",
-            "role_pt": "2. Composto Base Quadríceps",
+            "role_pt": "1. Composto Base Quadríceps",
             "sets": 4,
             "rep_min": 8,
             "rep_max": 12,
             "rir": "1–2",
             "rest_s": 120,
             "scarNote": "Respira normalmente (evita prender a respiração em esforço máximo)."
+          },
+          {
+            "ex": "back_extension_45",
+            "role_pt": "2. Dobradiça de Anca (Glúteo & Posterior)",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 90,
+            "scarNote": "Peso corporal ou halter junto à anca (nunca disco abraçado contra o peito)."
           },
           {
             "ex": "leg_extension",
@@ -1433,14 +1442,13 @@
             "rest_s": 90
           },
           {
-            "ex": "back_extension_45",
-            "role_pt": "4. Cadeia Posterior & Glúteo",
+            "ex": "seated_leg_curl",
+            "role_pt": "4. Isolamento Isquiotibiais",
             "sets": 3,
-            "rep_min": 10,
-            "rep_max": 14,
-            "rir": "1–2",
-            "rest_s": 90,
-            "scarNote": "Peso corporal ou halter junto à anca (nunca disco abraçado contra o peito)."
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "0–1",
+            "rest_s": 90
           },
           {
             "ex": "calf_raise_extended",
@@ -1465,25 +1473,25 @@
         ],
         "express": [
           {
-            "ex": "seated_leg_curl",
-            "role_pt": "1. Pré-Ativação",
-            "sets": 2,
-            "rep_min": 8,
-            "rep_max": 12,
-            "rir": "1",
-            "rest_s": 75,
-            "superset": "A1"
-          },
-          {
             "ex": "leg_press",
-            "role_pt": "2. Composto Base",
+            "role_pt": "1. Composto Base",
             "sets": 3,
             "rep_min": 8,
             "rep_max": 12,
             "rir": "1–2",
             "rest_s": 90,
-            "superset": "A2",
+            "superset": "A1",
             "scarNote": "Respira normalmente (evita prender a respiração em esforço máximo)."
+          },
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "2. Isquiotibiais",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1",
+            "rest_s": 75,
+            "superset": "A2"
           },
           {
             "ex": "leg_extension",
@@ -1562,24 +1570,24 @@
             "rest_s": 75
           },
           {
-            "ex": "concentration_curl",
-            "role_pt": "5. Pico de Bíceps",
-            "sets": 3,
-            "rep_min": 10,
-            "rep_max": 14,
-            "rir": "0–1",
-            "rest_s": 60,
-            "scarNote": "Cotovelo apoiado na coxa — zero almofada no peito."
-          },
-          {
             "ex": "unilateral_triceps_pushdown",
-            "role_pt": "6. Tríceps Unilateral",
+            "role_pt": "5. Tríceps Unilateral",
             "sets": 3,
             "rep_min": 12,
             "rep_max": 15,
             "rir": "1–2",
             "rest_s": 60,
             "scarNote": "Manutenção segura (6 séries/sem). Tronco reto; parar se >0/10 desconforto."
+          },
+          {
+            "ex": "concentration_curl",
+            "role_pt": "6. Pico de Bíceps",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60,
+            "scarNote": "Cotovelo apoiado na coxa — zero almofada no peito."
           }
         ],
         "express": [
@@ -1591,12 +1599,21 @@
             "rep_max": 14,
             "rir": "1",
             "rest_s": 75,
-            "superset": "A1",
             "scarNote": "Tronco alinhado sem elevar braço acima de 85°."
           },
           {
+            "ex": "cable_rear_delt_row",
+            "role_pt": "2. Costas Superiores",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1",
+            "rest_s": 75,
+            "superset": "A1"
+          },
+          {
             "ex": "seated_db_lateral_raise",
-            "role_pt": "2. Ombro Lateral",
+            "role_pt": "3. Ombro Lateral",
             "sets": 2,
             "rep_min": 12,
             "rep_max": 16,
@@ -1606,16 +1623,6 @@
             "scarNote": "Halteres 0°–80° no plano escapular (0% tensão peitoral)."
           },
           {
-            "ex": "cable_rear_delt_row",
-            "role_pt": "3. Costas Superiores",
-            "sets": 2,
-            "rep_min": 10,
-            "rep_max": 14,
-            "rir": "1",
-            "rest_s": 75,
-            "superset": "B1"
-          },
-          {
             "ex": "hammer_curl_cable",
             "role_pt": "4. Braquial",
             "sets": 2,
@@ -1623,7 +1630,7 @@
             "rep_max": 14,
             "rir": "0–1",
             "rest_s": 60,
-            "superset": "C1"
+            "superset": "B1"
           },
           {
             "ex": "unilateral_triceps_pushdown",
@@ -1633,7 +1640,7 @@
             "rep_max": 15,
             "rir": "1–2",
             "rest_s": 60,
-            "superset": "C2",
+            "superset": "B2",
             "scarNote": "Tronco reto unilateral; parar se >0/10 repuxo."
           }
         ],
@@ -1722,34 +1729,34 @@
             "scarNote": "Fase 2: pés mais baixos na Prensa (sem Hack Squat)."
           },
           {
-            "ex": "seated_leg_curl",
-            "role_pt": "2. Isquiotibiais",
-            "sets": 2,
-            "rep_min": 10,
-            "rep_max": 14,
-            "rir": "0–1",
-            "rest_s": 75,
-            "superset": "A2"
-          },
-          {
             "ex": "back_extension_45",
-            "role_pt": "3. Posterior",
+            "role_pt": "2. Posterior",
             "sets": 2,
             "rep_min": 10,
             "rep_max": 14,
             "rir": "1–2",
             "rest_s": 75,
-            "superset": "B1",
+            "superset": "A2",
             "scarNote": "Peso corporal ou halter junto à anca (nunca disco contra o peito)."
           },
           {
             "ex": "leg_extension",
-            "role_pt": "4. Quadríceps",
+            "role_pt": "3. Quadríceps",
             "sets": 2,
             "rep_min": 10,
             "rep_max": 14,
             "rir": "0–1",
             "rest_s": 60,
+            "superset": "B1"
+          },
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "4. Isquiotibiais",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 75,
             "superset": "B2"
           },
           {
@@ -1990,28 +1997,25 @@
             "rep_max": 14,
             "rir": "2",
             "rest_s": 60,
-            "superset": "B1",
             "scarNote": "FASE 3: parar ligeiramente antes do alongamento extremo no topo."
           },
           {
-            "ex": "front_cable_curl",
-            "role_pt": "4. Bíceps",
-            "sets": 2,
-            "rep_min": 10,
-            "rep_max": 14,
-            "rir": "0–1",
-            "rest_s": 60,
-            "superset": "C1"
-          },
-          {
             "ex": "cable_rear_delt_row",
-            "role_pt": "5. Postura",
+            "role_pt": "4. Ombro Posterior",
             "sets": 2,
             "rep_min": 12,
             "rep_max": 16,
             "rir": "0–1",
-            "rest_s": 60,
-            "superset": "C2"
+            "rest_s": 60
+          },
+          {
+            "ex": "front_cable_curl",
+            "role_pt": "5. Bíceps",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 60
           }
         ],
         "omitted": [
@@ -2025,23 +2029,24 @@
         "title": "Lower A (Fase 3) — Pernas Completo (Proteção Cicatriz)",
         "normal": [
           {
-            "ex": "seated_leg_curl",
-            "role_pt": "1. Pré-Ativação Posterior (Meadows)",
-            "sets": 3,
-            "rep_min": 8,
-            "rep_max": 12,
-            "rir": "0–1",
-            "rest_s": 90
-          },
-          {
             "ex": "leg_press",
-            "role_pt": "2. Composto Base Quadríceps",
+            "role_pt": "1. Composto Base Quadríceps",
             "sets": 4,
             "rep_min": 8,
             "rep_max": 12,
             "rir": "1–2",
             "rest_s": 120,
             "scarNote": "Respira normalmente (evita prender a respiração em esforço máximo)."
+          },
+          {
+            "ex": "back_extension_45",
+            "role_pt": "2. Dobradiça de Anca (Glúteo & Posterior)",
+            "sets": 3,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "1–2",
+            "rest_s": 90,
+            "scarNote": "Peso corporal ou halter junto à anca (nunca disco contra o peito)."
           },
           {
             "ex": "leg_extension",
@@ -2053,14 +2058,13 @@
             "rest_s": 90
           },
           {
-            "ex": "back_extension_45",
-            "role_pt": "4. Cadeia Posterior & Glúteo",
+            "ex": "seated_leg_curl",
+            "role_pt": "4. Isolamento Isquiotibiais",
             "sets": 3,
-            "rep_min": 10,
-            "rep_max": 14,
-            "rir": "1–2",
-            "rest_s": 90,
-            "scarNote": "Peso corporal ou halter junto à anca (nunca disco contra o peito)."
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "0–1",
+            "rest_s": 90
           },
           {
             "ex": "calf_raise_extended",
@@ -2085,25 +2089,25 @@
         ],
         "express": [
           {
-            "ex": "seated_leg_curl",
-            "role_pt": "1. Pré-Ativação",
-            "sets": 2,
-            "rep_min": 8,
-            "rep_max": 12,
-            "rir": "1",
-            "rest_s": 75,
-            "superset": "A1"
-          },
-          {
             "ex": "leg_press",
-            "role_pt": "2. Composto Base",
+            "role_pt": "1. Composto Base",
             "sets": 3,
             "rep_min": 8,
             "rep_max": 12,
             "rir": "1–2",
             "rest_s": 90,
-            "superset": "A2",
+            "superset": "A1",
             "scarNote": "Respira normalmente (evita prender a respiração em esforço máximo)."
+          },
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "2. Isquiotibiais",
+            "sets": 2,
+            "rep_min": 8,
+            "rep_max": 12,
+            "rir": "1",
+            "rest_s": 75,
+            "superset": "A2"
           },
           {
             "ex": "leg_extension",
@@ -2218,34 +2222,34 @@
             "scarNote": "Fase 3: mantém Prensa pés baixos em vez de Hack Squat."
           },
           {
-            "ex": "seated_leg_curl",
-            "role_pt": "2. Isquiotibiais",
-            "sets": 2,
-            "rep_min": 10,
-            "rep_max": 14,
-            "rir": "0–1",
-            "rest_s": 75,
-            "superset": "A2"
-          },
-          {
             "ex": "back_extension_45",
-            "role_pt": "3. Posterior",
+            "role_pt": "2. Posterior",
             "sets": 2,
             "rep_min": 10,
             "rep_max": 14,
             "rir": "1–2",
             "rest_s": 75,
-            "superset": "B1",
+            "superset": "A2",
             "scarNote": "Fase 3: carga moderada junto à anca (nunca disco contra o peito)."
           },
           {
             "ex": "leg_extension",
-            "role_pt": "4. Quadríceps",
+            "role_pt": "3. Quadríceps",
             "sets": 2,
             "rep_min": 10,
             "rep_max": 14,
             "rir": "0–1",
             "rest_s": 60,
+            "superset": "B1"
+          },
+          {
+            "ex": "seated_leg_curl",
+            "role_pt": "4. Isquiotibiais",
+            "sets": 2,
+            "rep_min": 10,
+            "rep_max": 14,
+            "rir": "0–1",
+            "rest_s": 75,
             "superset": "B2"
           },
           {
@@ -2382,25 +2386,25 @@
       ]
     },
     "LOWER_A": {
-      "title": "Lower A — Pernas (Sequência Meadows / CBum)",
+      "title": "Lower A — Pernas (Prensa + Posterior + Core)",
       "normal": [
         {
-          "ex": "seated_leg_curl",
-          "role_pt": "1. Pré-Ativação Posterior (Meadows)",
-          "sets": 3,
-          "rep_min": 8,
-          "rep_max": 12,
-          "rir": "0–1",
-          "rest_s": 90
-        },
-        {
           "ex": "leg_press",
-          "role_pt": "2. Composto Base Quadríceps",
+          "role_pt": "1. Composto Base Quadríceps",
           "sets": 4,
           "rep_min": 8,
           "rep_max": 12,
           "rir": "1–2",
           "rest_s": 120
+        },
+        {
+          "ex": "back_extension_45",
+          "role_pt": "2. Dobradiça de Anca (Glúteo & Posterior)",
+          "sets": 3,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "1–2",
+          "rest_s": 90
         },
         {
           "ex": "leg_extension",
@@ -2412,12 +2416,12 @@
           "rest_s": 90
         },
         {
-          "ex": "back_extension_45",
-          "role_pt": "4. Cadeia Posterior & Glúteo",
+          "ex": "seated_leg_curl",
+          "role_pt": "4. Isolamento Isquiotibiais",
           "sets": 3,
-          "rep_min": 10,
-          "rep_max": 14,
-          "rir": "1–2",
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "0–1",
           "rest_s": 90
         },
         {
@@ -2441,23 +2445,23 @@
       ],
       "express": [
         {
-          "ex": "seated_leg_curl",
-          "role_pt": "1. Pré-Ativação",
-          "sets": 2,
-          "rep_min": 8,
-          "rep_max": 12,
-          "rir": "1",
-          "rest_s": 75,
-          "superset": "A1"
-        },
-        {
           "ex": "leg_press",
-          "role_pt": "2. Composto Base",
+          "role_pt": "1. Composto Base",
           "sets": 3,
           "rep_min": 8,
           "rep_max": 12,
           "rir": "1–2",
           "rest_s": 90,
+          "superset": "A1"
+        },
+        {
+          "ex": "back_extension_45",
+          "role_pt": "2. Posterior",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "1",
+          "rest_s": 60,
           "superset": "A2"
         },
         {
@@ -2471,22 +2475,22 @@
           "superset": "B1"
         },
         {
+          "ex": "seated_leg_curl",
+          "role_pt": "4. Isquiotibiais",
+          "sets": 2,
+          "rep_min": 8,
+          "rep_max": 12,
+          "rir": "1",
+          "rest_s": 75,
+          "superset": "B2"
+        },
+        {
           "ex": "calf_raise_extended",
-          "role_pt": "4. Gémeos",
+          "role_pt": "5. Gémeos",
           "sets": 2,
           "rep_min": 10,
           "rep_max": 15,
           "rir": "0–1",
-          "rest_s": 60,
-          "superset": "B2"
-        },
-        {
-          "ex": "back_extension_45",
-          "role_pt": "5. Posterior",
-          "sets": 2,
-          "rep_min": 10,
-          "rep_max": 14,
-          "rir": "1",
           "rest_s": 60,
           "superset": "C1"
         }
@@ -2514,23 +2518,23 @@
           "rest_s": 120
         },
         {
+          "ex": "single_arm_lat_pulldown",
+          "role_pt": "3. Puxada Unilateral Dorsal",
+          "sets": 3,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "1–2",
+          "rest_s": 75
+        },
+        {
           "ex": "machine_chest_fly",
-          "role_pt": "3. Isolamento Peito (Alongado)",
+          "role_pt": "4. Isolamento Peito (Alongado)",
           "sets": 3,
           "rep_min": 10,
           "rep_max": 14,
           "rir": "0–1",
           "rest_s": 90,
           "scarNote": "Reintrodução gradual nas semanas 7–8 pós-op (~6 Jan), começando leve (RIR 2–3)."
-        },
-        {
-          "ex": "single_arm_lat_pulldown",
-          "role_pt": "4. Puxada Unilateral Dorsal",
-          "sets": 3,
-          "rep_min": 10,
-          "rep_max": 14,
-          "rir": "1–2",
-          "rest_s": 75
         },
         {
           "ex": "reverse_pec_deck",
@@ -2573,25 +2577,25 @@
           "superset": "A2"
         },
         {
-          "ex": "machine_chest_fly",
-          "role_pt": "3. Peito",
+          "ex": "single_arm_lat_pulldown",
+          "role_pt": "3. Dorsal",
           "sets": 2,
           "rep_min": 10,
           "rep_max": 14,
           "rir": "1",
           "rest_s": 60,
-          "superset": "B1",
-          "scarNote": "Reintrodução gradual nas semanas 7–8 pós-op (~6 Jan), começando leve (RIR 2–3)."
+          "superset": "B1"
         },
         {
-          "ex": "single_arm_lat_pulldown",
-          "role_pt": "4. Dorsal",
+          "ex": "machine_chest_fly",
+          "role_pt": "4. Peito",
           "sets": 2,
           "rep_min": 10,
           "rep_max": 14,
           "rir": "1",
           "rest_s": 60,
-          "superset": "B2"
+          "superset": "B2",
+          "scarNote": "Reintrodução gradual nas semanas 7–8 pós-op (~6 Jan), começando leve (RIR 2–3)."
         },
         {
           "ex": "bayesian_cable_curl",
@@ -2675,33 +2679,33 @@
           "superset": "A1"
         },
         {
-          "ex": "seated_leg_curl",
-          "role_pt": "2. Isquiotibiais",
-          "sets": 2,
-          "rep_min": 10,
-          "rep_max": 14,
-          "rir": "0–1",
-          "rest_s": 75,
-          "superset": "A2"
-        },
-        {
           "ex": "rdl_dumbbell",
-          "role_pt": "3. RDL Posterior",
+          "role_pt": "2. RDL Posterior",
           "sets": 2,
           "rep_min": 8,
           "rep_max": 10,
           "rir": "1–2",
           "rest_s": 75,
-          "superset": "B1"
+          "superset": "A2"
         },
         {
           "ex": "leg_extension",
-          "role_pt": "4. Isolamento Quad",
+          "role_pt": "3. Isolamento Quad",
           "sets": 2,
           "rep_min": 10,
           "rep_max": 14,
           "rir": "0–1",
           "rest_s": 60,
+          "superset": "B1"
+        },
+        {
+          "ex": "seated_leg_curl",
+          "role_pt": "4. Isquiotibiais",
+          "sets": 2,
+          "rep_min": 10,
+          "rep_max": 14,
+          "rir": "0–1",
+          "rest_s": 75,
           "superset": "B2"
         },
         {
