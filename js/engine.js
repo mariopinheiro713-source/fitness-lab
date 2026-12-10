@@ -803,58 +803,231 @@ export function computeSessionDurationMin(exercises, tiredMode = false) {
   return Math.round(totalSec / 60);
 }
 
-export function computeDoubleProgression(lastSets, rule) {
-  if (rule?.lockLoadIncrease) {
-    return {
-      action: 'scar_lock',
-      nextKg: null,
-      suggestion: `Fase 3 (proteção cicatriz): usa 50–60% da carga habitual, amplitude controlada (RIR ${rule.rir}) — sem subir carga esta semana.`
-    };
+function nextGymLoadUp(currentKg, rule) {
+  const kg = Number(currentKg) || 0;
+  const isIso = Boolean(rule?.isIsolation);
+  if (typeof rule?.incrementKg === 'number' && rule.incrementKg > 0) {
+    const step = isIso && kg < 15 ? 0.5 : 2.5;
+    const snapped = roundTo(kg + rule.incrementKg, step);
+    return Number((snapped > kg ? snapped : roundTo(kg, step) + step).toFixed(2));
   }
+  if (!isIso) {
+    const inc = kg >= 60 ? 5 : 2.5;
+    let next = roundTo(kg + inc, 2.5);
+    if (next <= kg) next = roundTo(kg, 2.5) + 2.5;
+    return Number(next.toFixed(2));
+  }
+  // Isolations: >= 15 kg -> +2.5 kg (machines/cables/calves), < 15 kg -> +1/+2 kg (dumbbells), never .25/.75
+  if (kg >= 15) {
+    let next = roundTo(kg + 2.5, 2.5);
+    if (next <= kg) next = roundTo(kg, 2.5) + 2.5;
+    return Number(next.toFixed(2));
+  }
+  if (kg >= 10) {
+    if (Math.abs(kg - 12.5) < 0.01) return 15;
+    return Math.round(kg + 2);
+  }
+  const next = Math.round(kg + 1);
+  return next > kg ? next : Math.ceil(kg) + 1;
+}
+
+function nextGymLoadDown(currentKg, rule) {
+  const kg = Number(currentKg) || 0;
+  const isIso = Boolean(rule?.isIsolation);
+  if (rule?.bodyweight && kg <= 5) return 0;
+  if (kg === 5) {
+    const dec = typeof rule?.incrementKg === 'number' && rule.incrementKg > 0 ? rule.incrementKg : 2.5;
+    return Math.max(0, Number(roundTo(kg - dec, 0.5).toFixed(2)));
+  }
+  if (typeof rule?.incrementKg === 'number' && rule.incrementKg > 0) {
+    const step = isIso && kg < 15 ? 0.5 : 2.5;
+    return Math.max(0, Number(roundTo(kg - rule.incrementKg, step).toFixed(2)));
+  }
+  if (!isIso) {
+    const dec = kg > 60 ? 5 : 2.5;
+    let next = roundTo(kg - dec, 2.5);
+    if (next >= kg) next = Math.max(0, roundTo(kg, 2.5) - 2.5);
+    return Math.max(0, Number(next.toFixed(2)));
+  }
+  if (kg >= 15) {
+    let next = roundTo(kg - 2.5, 2.5);
+    if (next >= kg) next = Math.max(0, roundTo(kg, 2.5) - 2.5);
+    return Math.max(0, Number(next.toFixed(2)));
+  }
+  if (kg >= 10) {
+    if (Math.abs(kg - 12.5) < 0.01) return 10;
+    return Math.max(0, Math.round(kg - 2));
+  }
+  const next = Math.max(0, Math.round(kg - 1));
+  return next < kg ? next : Math.max(0, Math.floor(kg) - 1);
+}
+
+export function computeDoubleProgression(
+  lastSets,
+  ruleOrRepMin,
+  optionsOrRepMax = {},
+  targetSetsArg,
+  isIsolationArg,
+  isBodyweightArg,
+  legacyOptionsArg
+) {
+  let rule;
+  let options;
+  if (typeof ruleOrRepMin === 'number') {
+    rule = {
+      rep_min: ruleOrRepMin,
+      rep_max: Number(optionsOrRepMax) || ruleOrRepMin,
+      sets: Number(targetSetsArg) || 3,
+      isIsolation: Boolean(isIsolationArg),
+      bodyweight: Boolean(isBodyweightArg),
+      rir: '1–2'
+    };
+    options = legacyOptionsArg || {};
+  } else {
+    rule = ruleOrRepMin || {};
+    options = optionsOrRepMax || {};
+  }
+
+  const targetSets = Number(rule.sets) || 3;
+  const repMin = Number(rule.rep_min) || 8;
+  const repMax = Number(rule.rep_max) || 12;
+  const rir = rule.rir ?? '1–2';
+  const todayDateStr = options?.todayDateStr ? String(options.todayDateStr).slice(0, 10) : null;
+  const isCompletedToday = Boolean(options?.isCompletedToday);
+  const mode = todayDateStr
+    ? (isCompletedToday ? 'completed_today' : 'in_progress_today')
+    : 'legacy';
+
+  const makePayload = (base, { todayText, nextText, legacyText }) => {
+    if (mode === 'in_progress_today') {
+      return { ...base, suggestion: todayText };
+    }
+    if (mode === 'completed_today') {
+      const lowered = nextText.charAt(0).toLowerCase() + nextText.slice(1);
+      return {
+        ...base,
+        nextSessionText: nextText,
+        suggestion: `✓ Exercício concluído — ${lowered}`
+      };
+    }
+    return { ...base, suggestion: legacyText };
+  };
+
+  if (rule?.lockLoadIncrease) {
+    return makePayload(
+      { action: 'scar_lock', nextKg: null },
+      {
+        todayText: `Fase 3 (proteção cicatriz): usa 50–60% da carga habitual, amplitude controlada (RIR ${rir}) — sem subir carga esta semana.`,
+        nextText: `No próximo treino mantém 50–60% da carga habitual, amplitude controlada (RIR ${rir}) — sem subir carga nesta fase de proteção da cicatriz.`,
+        legacyText: `Fase 3 (proteção cicatriz): usa 50–60% da carga habitual, amplitude controlada (RIR ${rir}) — sem subir carga esta semana.`
+      }
+    );
+  }
+
   const workingAll = (lastSets || []).filter(s => !s.isWarmup && Number(s.reps) > 0);
   if (!workingAll.length) {
     return {
       action: 'baseline',
-      suggestion: rule?.bodyweight
-        ? `Começa em Peso Corporal (deixa vazio/0) ou indica o peso extra (ex: 10 kg) para ${rule.rep_min}–${rule.rep_max} reps (RIR ${rule.rir}).`
-        : `Escolhe a carga para ${rule.rep_min}–${rule.rep_max} reps controladas (RIR ${rule.rir}).`
+      nextKg: null,
+      suggestion: mode === 'in_progress_today'
+        ? (rule?.bodyweight
+          ? `Hoje (1.ª sessão): começa em Peso Corporal (deixa vazio/0) ou indica o peso extra (ex: 10 kg) para ${repMin}–${repMax} reps (RIR ${rir}).`
+          : `Hoje (1.ª sessão): encontra a tua carga de trabalho para ${repMin}–${repMax} reps controladas (RIR ${rir}).`)
+        : (rule?.bodyweight
+          ? `Começa em Peso Corporal (deixa vazio/0) ou indica o peso extra (ex: 10 kg) para ${repMin}–${repMax} reps (RIR ${rir}).`
+          : `Escolhe a carga para ${repMin}–${repMax} reps controladas (RIR ${rir}).`)
     };
+  }
+
+  // Filter candidate history according to today's completion state:
+  // - In-progress today: strictly anchor to prior sessions (< todayDateStr) so banner never flips mid-exercise
+  // - Completed today: evaluate up to todayDateStr (including today's completed sets) for next session
+  let candidateAll = workingAll;
+  if (mode === 'in_progress_today') {
+    candidateAll = workingAll.filter(s => {
+      const d = String(s.date || '').slice(0, 10);
+      return Boolean(d && d < todayDateStr);
+    });
+    if (!candidateAll.length) {
+      return {
+        action: 'baseline',
+        nextKg: null,
+        suggestion: rule?.bodyweight
+          ? `1.ª sessão registada — encontra a tua carga de trabalho em Peso Corporal (ou +peso extra) para ${repMin}–${repMax} reps (RIR ${rir}).`
+          : `1.ª sessão registada — encontra a tua carga de trabalho para ${repMin}–${repMax} reps (RIR ${rir}).`
+      };
+    }
+  } else if (mode === 'completed_today') {
+    const upToToday = workingAll.filter(s => {
+      const d = String(s.date || '').slice(0, 10);
+      return !d || d <= todayDateStr;
+    });
+    if (upToToday.length) candidateAll = upToToday;
   }
 
   // Evaluate only the most recent session date if dates are present
-  const dated = workingAll.filter(s => s.date);
-  let sessionSets = workingAll;
+  const dated = candidateAll.filter(s => s.date);
+  let sessionSets = candidateAll;
   if (dated.length) {
-    const latestDate = dated.map(s => s.date).sort().slice(-1)[0];
-    sessionSets = workingAll.filter(s => s.date === latestDate);
+    const latestDate = dated.map(s => String(s.date).slice(0, 10)).sort().slice(-1)[0];
+    sessionSets = candidateAll.filter(s => String(s.date || '').slice(0, 10) === latestDate);
   }
 
-  const working = sessionSets.filter(s => !s.isWarmup && Number(s.reps) > 0);
-  if (!working.length) return { action: 'baseline', suggestion: 'Sem séries válidas anteriores' };
+  const working = sessionSets
+    .filter(s => !s.isWarmup && Number(s.reps) > 0)
+    .map((s, idx) => ({ s, idx }))
+    .sort((a, b) => {
+      const an = Number(a.s.setNum);
+      const bn = Number(b.s.setNum);
+      if (Number.isInteger(an) && Number.isInteger(bn) && an !== bn) return an - bn;
+      return a.idx - b.idx;
+    })
+    .map(x => x.s);
+
+  if (!working.length) return { action: 'baseline', nextKg: null, suggestion: 'Sem séries válidas anteriores' };
 
   const loads = working.map(s => Number(s.kg) || 0);
+  const repsArr = working.map(s => Number(s.reps) || 0);
   const maxKg = Math.max(...loads);
+  const maxReps = Math.max(...repsArr);
   const firstKg = loads[0];
   const isPureBW = Boolean(rule?.bodyweight && maxKg === 0) || loads.every(k => k === 0);
   const fmtKg = (v) => (rule?.bodyweight ? `+${v} kg` : `${v} kg`);
+  const allOvershotTop = working.length >= 2
+    && working.every(s => Number(s.reps) >= repMax)
+    && maxReps >= repMax + 2;
 
   // MODE A: Pure Bodyweight (0 kg extra across sets)
   if (isPureBW) {
-    const allHitTop = working.length >= rule.sets && working.every(s => Number(s.reps) >= rule.rep_max);
+    const allHitTop = working.length >= targetSets && working.every(s => Number(s.reps) >= repMax);
     if (allHitTop) {
-      return {
-        action: 'add_load',
-        nextKg: 5,
-        isBodyweight: true,
-        suggestion: `Todas as ${rule.sets} séries bateram ${rule.rep_max} reps em Peso Corporal! No próximo treino adiciona +5 kg (disco/halter) na última série ou em todas.`
-      };
+      return makePayload(
+        { action: 'add_load', nextKg: 5, isBodyweight: true },
+        {
+          todayText: `Hoje: adiciona +5 kg (disco/halter) na última série ou em todas (na última sessão bateste ${targetSets}×${repMax} em Peso Corporal!).`,
+          nextText: `No próximo treino: adiciona +5 kg (disco/halter) na última série ou em todas (todas as ${targetSets} séries bateram ${repMax} reps em Peso Corporal!).`,
+          legacyText: `Todas as ${targetSets} séries bateram ${repMax} reps em Peso Corporal! No próximo treino adiciona +5 kg (disco/halter) na última série ou em todas.`
+        }
+      );
     }
-    return {
-      action: 'hold_bw',
-      nextKg: 0,
-      isBodyweight: true,
-      suggestion: `Peso Corporal: tenta +1 rep em pelo menos 1 série até completares ${rule.sets}×${rule.rep_max} limpas.`
-    };
+    if (allOvershotTop) {
+      return makePayload(
+        { action: 'add_load', nextKg: 5, isBodyweight: true },
+        {
+          todayText: `Hoje: Peso Corporal ficou leve (${maxReps} reps vs meta ${repMin}–${repMax}) — adiciona +5 kg (disco/halter)!`,
+          nextText: `No próximo treino: Peso Corporal ficou leve (${maxReps} reps vs meta ${repMin}–${repMax}) — adiciona +5 kg (disco/halter)!`,
+          legacyText: `Peso Corporal ficou leve (${maxReps} reps vs meta ${repMin}–${repMax}) — sobe carga adicionando +5 kg (disco/halter)!`
+        }
+      );
+    }
+    return makePayload(
+      { action: 'hold_bw', nextKg: 0, isBodyweight: true },
+      {
+        todayText: `Hoje (Peso Corporal): tenta +1 rep em pelo menos 1 série até completares ${targetSets}×${repMax} limpas.`,
+        nextText: `No próximo treino: Peso Corporal — tenta +1 rep em pelo menos 1 série até completares ${targetSets}×${repMax} limpas.`,
+        legacyText: `Peso Corporal: tenta +1 rep em pelo menos 1 série até completares ${targetSets}×${repMax} limpas.`
+      }
+    );
   }
 
   // MODE B: Ascending Pyramid (user progressively increases load across sets, e.g. 80 -> 120 -> 160 or PC -> +10 kg)
@@ -864,64 +1037,81 @@ export function computeDoubleProgression(lastSets, rule) {
   );
   if (isPyramid) {
     const topSets = working.filter(s => (Number(s.kg) || 0) >= maxKg * 0.95);
-    const topHitMax = topSets.some(s => Number(s.reps) >= rule.rep_max);
-    const inc = rule.incrementKg ?? (rule.isIsolation ? 1.25 : maxKg >= 60 ? 5 : 2.5);
-    const nextTop = Number((maxKg + inc).toFixed(2));
+    const topHitMax = topSets.some(s => Number(s.reps) >= repMax);
+    const nextTop = nextGymLoadUp(maxKg, rule);
     if (topHitMax) {
-      return {
-        action: 'increase_top_set',
-        nextKg: nextTop,
-        workingBaseKg: maxKg,
-        rampDetected: true,
-        suggestion: `Pirâmide: bateste ${rule.rep_max} reps na série de topo (${fmtKg(maxKg)}) — no próximo treino mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo!`
-      };
+      return makePayload(
+        { action: 'increase_top_set', nextKg: nextTop, workingBaseKg: maxKg, rampDetected: true },
+        {
+          todayText: `Hoje (pirâmide): mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo (última sessão: ${repMax}+ reps a ${fmtKg(maxKg)})!`,
+          nextText: `No próximo treino: mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo (bateste ${repMax} reps a ${fmtKg(maxKg)})!`,
+          legacyText: `Pirâmide: bateste ${repMax} reps na série de topo (${fmtKg(maxKg)}) — no próximo treino mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo!`
+        }
+      );
     }
-    return {
-      action: 'hold_pyramid_top',
-      nextKg: maxKg,
-      workingBaseKg: maxKg,
-      rampDetected: true,
-      suggestion: `Pirâmide: mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${rule.rep_max} reps).`
-    };
+    return makePayload(
+      { action: 'hold_pyramid_top', nextKg: maxKg, workingBaseKg: maxKg, rampDetected: true },
+      {
+        todayText: `Hoje (pirâmide): mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${repMax} reps).`,
+        nextText: `No próximo treino: mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${repMax} reps).`,
+        legacyText: `Pirâmide: mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${repMax} reps).`
+      }
+    );
   }
 
   // MODE C: Straight sets (same load across sets — Dynamic Double Progression)
   const targetKg = maxKg;
-  const allHitTop = working.length >= rule.sets && working.every(s => (Number(s.kg) || 0) >= targetKg && Number(s.reps) >= rule.rep_max);
-  const allBelowMin = working.every(s => Number(s.reps) < rule.rep_min);
+  const allHitTop = working.length >= targetSets && working.every(s => (Number(s.kg) || 0) >= targetKg && Number(s.reps) >= repMax);
+  const allBelowMin = working.every(s => Number(s.reps) < repMin);
 
   if (allHitTop && targetKg > 0) {
-    const inc = rule.incrementKg ?? (rule.isIsolation ? 1.25 : targetKg >= 60 ? 5 : 2.5);
-    const next = Number((targetKg + inc).toFixed(2));
-    return {
-      action: 'increase',
-      nextKg: next,
-      suggestion: `Sobe para ${fmtKg(next)} (todas as ${rule.sets} séries bateram ${rule.rep_max} reps a ${fmtKg(targetKg)}!)`
-    };
+    const next = nextGymLoadUp(targetKg, rule);
+    return makePayload(
+      { action: 'increase', nextKg: next },
+      {
+        todayText: `Hoje: sobe para ${fmtKg(next)} (última sessão: todas as ${targetSets} séries bateram ${repMax} reps a ${fmtKg(targetKg)}!).`,
+        nextText: `No próximo treino: sobe para ${fmtKg(next)} (todas as ${targetSets} séries bateram ${repMax} reps a ${fmtKg(targetKg)}!).`,
+        legacyText: `Sobe para ${fmtKg(next)} (todas as ${targetSets} séries bateram ${repMax} reps a ${fmtKg(targetKg)}!)`
+      }
+    );
+  }
+  if (allOvershotTop && targetKg > 0) {
+    const next = nextGymLoadUp(targetKg, rule);
+    return makePayload(
+      { action: 'increase', nextKg: next },
+      {
+        todayText: `Hoje: sobe para ${fmtKg(next)} (${fmtKg(targetKg)} ficou leve — chegaste às ${maxReps} reps numa meta de ${repMin}–${repMax}!).`,
+        nextText: `No próximo treino: sobe para ${fmtKg(next)} (${fmtKg(targetKg)} ficou leve — chegaste às ${maxReps} reps numa meta de ${repMin}–${repMax}!).`,
+        legacyText: `A carga ${fmtKg(targetKg)} ficou leve (${maxReps} reps vs meta ${repMin}–${repMax}) — sobe para ${fmtKg(next)}!`
+      }
+    );
   }
   if (allBelowMin && (rule?.bodyweight ? targetKg > 0 : targetKg >= 5)) {
-    let next;
-    if (rule?.bodyweight && targetKg <= 5) {
-      next = 0;
-    } else if (targetKg === 5) {
-      next = Math.max(0, Number((targetKg - (rule.incrementKg ?? 2.5)).toFixed(2)));
-    } else {
-      const dec = rule.incrementKg ?? (rule.isIsolation ? 1.25 : 2.5);
-      next = Math.max(0, Number((targetKg - dec).toFixed(2)));
-    }
-    return {
-      action: 'reduce',
-      nextKg: next,
-      suggestion: next === 0 && rule?.bodyweight
-        ? `Volta a Peso Corporal (0 kg extra) para voltar confortavelmente a ${rule.rep_min}–${rule.rep_max} reps`
-        : `Ajusta para ${fmtKg(next)} para voltar confortavelmente a ${rule.rep_min}–${rule.rep_max} reps`
-    };
+    const next = nextGymLoadDown(targetKg, rule);
+    const isBackToBw = next === 0 && rule?.bodyweight;
+    return makePayload(
+      { action: 'reduce', nextKg: next },
+      {
+        todayText: isBackToBw
+          ? `Hoje: volta a Peso Corporal (0 kg extra) para voltares confortavelmente a ${repMin}–${repMax} reps.`
+          : `Hoje: ajusta para ${fmtKg(next)} para voltares confortavelmente a ${repMin}–${repMax} reps.`,
+        nextText: isBackToBw
+          ? `No próximo treino: volta a Peso Corporal (0 kg extra) para voltares confortavelmente a ${repMin}–${repMax} reps.`
+          : `No próximo treino: ajusta para ${fmtKg(next)} para voltares confortavelmente a ${repMin}–${repMax} reps.`,
+        legacyText: isBackToBw
+          ? `Volta a Peso Corporal (0 kg extra) para voltar confortavelmente a ${repMin}–${repMax} reps`
+          : `Ajusta para ${fmtKg(next)} para voltar confortavelmente a ${repMin}–${repMax} reps`
+      }
+    );
   }
-  return {
-    action: 'hold_push_reps',
-    nextKg: targetKg,
-    suggestion: `Mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${rule.sets}×${rule.rep_max}).`
-  };
+  return makePayload(
+    { action: 'hold_push_reps', nextKg: targetKg },
+    {
+      todayText: `Hoje: mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${targetSets}×${repMax}).`,
+      nextText: `No próximo treino: mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${targetSets}×${repMax}).`,
+      legacyText: `Mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${targetSets}×${repMax}).`
+    }
+  );
 }
 
 export const LEGACY_EXERCISE_ALIASES = {
@@ -1071,7 +1261,7 @@ export function analyzeExerciseEvolution(exerciseHistory, programData) {
         deltaPct = Number((((latest.bestE1rm - prev.bestE1rm) / prev.bestE1rm) * 100).toFixed(1));
         if (deltaPct >= 1.5) {
           trend = 'improving';
-          advice_pt = `A evoluir (+${deltaPct}% vs sessão anterior)! Continua com técnica limpa; quando todas as séries baterem o topo das reps, sobe +2,5 kg (ou +1,25 kg em isolamentos).`;
+          advice_pt = `A evoluir (+${deltaPct}% vs sessão anterior)! Continua com técnica limpa; quando todas as séries baterem o topo das reps, sobe +2,5 kg (ou +1–2 kg em halteres leves).`;
         } else if (deltaPct <= -3.0) {
           trend = 'fatigue';
           advice_pt = `Ligeira quebra (${deltaPct}%). Confirma sono (≥7 h) e proteína do dia; se repetir 2 treinos seguidos, faz 1 sessão leve de descarga (deload).`;
@@ -1318,10 +1508,16 @@ export function getNextWorkoutSession(queueIndex, programData, opts = {}) {
       return true;
     });
 
-    const progRule = { ...item, isIsolation: isIso, bodyweight: isBW };
-    const prog = computeDoubleProgression(normHist[effectiveId], progRule);
-
+    const progToday = String(opts.todayDateStr || dateStr || '').slice(0, 10) || null;
     const workingHist = (normHist[effectiveId] || []).filter(s => !s.isWarmup && Number(s.reps) > 0);
+    const todayWorkingCount = progToday
+      ? workingHist.filter(s => String(s.date || '').slice(0, 10) === progToday).length
+      : 0;
+    const progRule = { ...item, isIsolation: isIso, bodyweight: isBW };
+    const prog = computeDoubleProgression(normHist[effectiveId], progRule, {
+      todayDateStr: progToday,
+      isCompletedToday: todayWorkingCount >= (Number(item.sets) || 1)
+    });
     let bestE1rm = 0;
     let bestWorkingSet = null;
     for (const s of workingHist) {
@@ -2168,17 +2364,21 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
   const nextWorkoutLbl = COACH_QUEUE_LABELS[realQueueIdx];
   const normHist = normalizeExerciseHistory(st.exerciseHistory || {});
   const curWeek = isoWeekKeySimple(activeDate);
+  const todayCutoff = String(todayIso || activeDate).slice(0, 10);
   const weekDoneSet = new Set((st.weeklyWorkoutLog || []).filter((w) => w.weekKey === curWeek).map((w) => w.sessionKey));
   let todaySetsCount = 0;
   let todayTonnageKg = 0;
   for (const sets of Object.values(normHist)) {
     for (const s of sets || []) {
       if (s.isWarmup || (Number(s.reps) || 0) <= 0) continue;
-      if (s.date === activeDate) {
+      const sDate = String(s.date || '').slice(0, 10);
+      if (sDate === activeDate) {
         todaySetsCount++;
         todayTonnageKg += (Number(s.kg) || 0) * (Number(s.reps) || 0);
       }
-      if (s.date && s.sessionKey && isoWeekKeySimple(s.date) === curWeek) weekDoneSet.add(s.sessionKey);
+      if (sDate && sDate < todayCutoff && s.sessionKey && isoWeekKeySimple(sDate) === curWeek) {
+        weekDoneSet.add(s.sessionKey);
+      }
     }
   }
   const orderKeys = program?.queue_order || ['UPPER_A', 'LOWER_A', 'UPPER_B', 'LOWER_B'];
@@ -2193,7 +2393,10 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
     const exList = Array.from(new Set(rawItems.map((it) => (typeof it === 'string' ? it : it?.ex)).filter(Boolean)));
     let matched = 0;
     for (const exId of exList) {
-      if ((normHist[exId] || []).some((s) => !s.isWarmup && (Number(s.reps) || 0) > 0 && s.date && isoWeekKeySimple(s.date) === curWeek)) matched++;
+      if ((normHist[exId] || []).some((s) => {
+        const sDate = String(s.date || '').slice(0, 10);
+        return !s.isWarmup && (Number(s.reps) || 0) > 0 && sDate && sDate < todayCutoff && isoWeekKeySimple(sDate) === curWeek;
+      })) matched++;
     }
     if (matched >= 2) weekDoneSet.add(key);
   }
@@ -2201,7 +2404,7 @@ export function computeEliteCoach(state, macros, activeDate, program, opts = {})
   const trainedToday = todaySetsCount > 0 || (st.weeklyWorkoutLog || []).some((w) => w.date === activeDate);
   const overview = program ? computeWorkoutOverview(normHist, program) : { exercises: [] };
   const todayPrs = (overview.exercises || []).filter((e) => e.isPrToday && e.latest?.date === activeDate);
-  const nextSess = program ? getNextWorkoutSession(realQueueIdx, program, { dateStr: activeDate, scarOverride: st.scarOverride || null, tiredMode: st.tiredMode, block: st.trainingBlock || 1, exerciseHistory: normHist }) : null;
+  const nextSess = program ? getNextWorkoutSession(realQueueIdx, program, { dateStr: activeDate, todayDateStr: todayCutoff, scarOverride: st.scarOverride || null, tiredMode: st.tiredMode, block: st.trainingBlock || 1, exerciseHistory: normHist }) : null;
   const scarPhase = nextSess?.phase || getScarPhase(activeDate, program || null, st.scarOverride || null);
   const isClinicalRestDay = Boolean(nextSess?.isRestDay || scarPhase === '1');
   const canTrainToday = !isClinicalRestDay && !trainedToday && weekDoneCount < 4;
@@ -2677,7 +2880,7 @@ export function computeWeeklyReview(state, programData, todayIso) {
       if (isoWeekKeySimple(d) === curWeek) {
         weekSets++;
         weekTonnageKg += (Number(s.kg) || 0) * (Number(s.reps) || 0);
-        if (s.sessionKey) weekDoneSet.add(s.sessionKey);
+        if (s.sessionKey && d < today) weekDoneSet.add(s.sessionKey);
       }
       if (!byDate[d]) byDate[d] = [];
       byDate[d].push(s);

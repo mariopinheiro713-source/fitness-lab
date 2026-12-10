@@ -891,10 +891,27 @@ details summary::-webkit-details-marker { display: none; }
   color: var(--primary-ink);
   border-color: color-mix(in srgb, var(--primary) 35%, transparent);
 }
+.week-pill.in-progress {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
 .week-pill.current {
   border-color: var(--primary);
   color: var(--primary-ink);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.week-pill.in-progress.current {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.week-pill .wp-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.92;
+  letter-spacing: 0.01em;
 }
 .week-pill.viewing {
   background: var(--sky-soft);

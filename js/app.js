@@ -15,7 +15,7 @@ import {
   analyzeBodyComposition,
   computeEliteCoach,
   computeWeeklyReview
-} from './engine.js?v=4.9.1';
+} from './engine.js?v=4.9.2';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
@@ -26,9 +26,9 @@ import {
   flushOutbox,
   requestBackgroundSync,
   lookupOpenFoodFactsEan
-} from './api.js?v=4.9.1';
+} from './api.js?v=4.9.2';
 
-const APP_VERSION = '4.9.1';
+const APP_VERSION = '4.9.2';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -361,6 +361,41 @@ function mapTodayWorkingSlots(list, todayStr) {
   }
   const maxSlot = bySlot.size ? Math.max(...bySlot.keys()) : 0;
   return { bySlot, indexBySlot, maxSlot, count: bySlot.size };
+}
+
+function getLastPrevSessionWorkingSets(list, todayStr) {
+  const prior = (list || []).filter((s) => {
+    if (!s || s.isWarmup || !(Number(s.reps) > 0)) return false;
+    const d = s.date ? String(s.date).slice(0, 10) : '';
+    return Boolean(d) && d < todayStr;
+  });
+  if (!prior.length) return { bySlot: new Map(), ordered: [], date: null };
+  let lastDate = '';
+  for (const s of prior) {
+    const d = String(s.date).slice(0, 10);
+    if (d > lastDate) lastDate = d;
+  }
+  const lastSets = prior.filter((s) => String(s.date).slice(0, 10) === lastDate);
+  const bySlot = new Map();
+  const unslotted = [];
+  for (const s of lastSets) {
+    const n = Number(s.setNum);
+    if (Number.isInteger(n) && n >= 1) {
+      bySlot.set(n, s); // keep latest record if stale duplicates exist for the same setNum
+    } else {
+      unslotted.push(s);
+    }
+  }
+  let cursor = 1;
+  for (const s of unslotted) {
+    while (bySlot.has(cursor)) cursor++;
+    bySlot.set(cursor, s);
+    cursor++;
+  }
+  const ordered = [...bySlot.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, s]) => s);
+  return { bySlot, ordered, date: lastDate };
 }
 
 function inferStapleRefId(slot, title) {
@@ -1300,6 +1335,7 @@ function renderTreino() {
   const swapsToday = (st.workoutSwapsByDate || {})[todayKey] || {};
   const session = getNextWorkoutSession(displayQueueIdx, APP.program, {
     dateStr: effectiveDate,
+    todayDateStr: todayKey,
     scarOverride: st.scarOverride || null,
     tiredMode: st.tiredMode,
     block: st.trainingBlock,
@@ -1403,13 +1439,19 @@ function renderTreino() {
       .filter((w) => w.weekKey === curWeek)
       .map((w) => w.sessionKey)
   );
-  // Auto-backfill from exerciseHistory for workouts logged in this ISO week (e.g. before v4.1 or synced from Sheet)
+  const weekInProgressSet = new Set();
+  // Auto-backfill from exerciseHistory ONLY for workouts logged on strictly earlier days (date < today) in this ISO week.
+  // Sets logged TODAY without clicking "Concluir Treino" are shown as "Em curso" instead of completed (✓).
   for (const sets of Object.values(normHist)) {
     for (const s of sets || []) {
-      if (!s.date) continue;
-      const dObj = new Date(`${s.date}T12:00:00`);
-      if (!Number.isNaN(dObj.getTime()) && getIsoWeekKey(dObj) === curWeek && s.sessionKey) {
+      if (!s?.date || !s.sessionKey || s.isWarmup || !(Number(s.reps) > 0)) continue;
+      const sDate = String(s.date).slice(0, 10);
+      const dObj = new Date(`${sDate}T12:00:00`);
+      if (Number.isNaN(dObj.getTime()) || getIsoWeekKey(dObj) !== curWeek) continue;
+      if (sDate < todayStr) {
         weekDoneSet.add(s.sessionKey);
+      } else if (sDate === todayStr && !weekDoneSet.has(s.sessionKey)) {
+        weekInProgressSet.add(s.sessionKey);
       }
     }
   }
@@ -1451,19 +1493,25 @@ function renderTreino() {
       <div class="week-pills">
         ${orderKeys.map((key, idx) => {
           const isDone = weekDoneSet.has(key);
+          const isInProgress = !isDone && weekInProgressSet.has(key);
           const isRealNext = idx === realQueueIdx;
           const isViewing = idx === displayQueueIdx;
           const cls = [
             'week-pill',
             isDone ? 'done' : '',
+            isInProgress ? 'in-progress' : '',
             isRealNext && !isPeeking ? 'current' : '',
             isPeeking && isViewing ? 'viewing' : (isRealNext && isPeeking ? 'current' : '')
           ].filter(Boolean).join(' ');
-          const ico = isDone ? '✓' : (isRealNext ? '▶' : '○');
+          const ico = isDone ? '✓' : (isInProgress ? '●' : (isRealNext ? '▶' : '○'));
+          const pillTitle = isInProgress
+            ? `${QUEUE_SHORT_LABELS[idx]} em curso hoje — clica em Concluir Treino no fim`
+            : `Pré-ver ${QUEUE_SHORT_LABELS[idx]} sem alterar a fila`;
           return `
-            <button class="${cls}" data-peek-day="${idx}" type="button" title="Pré-ver ${QUEUE_SHORT_LABELS[idx]} sem alterar a fila">
+            <button class="${cls}" data-peek-day="${idx}" type="button" title="${esc(pillTitle)}">
               <span class="wp-ico">${ico}</span>
               <span>${QUEUE_SHORT_LABELS[idx]}</span>
+              ${isInProgress ? '<span class="wp-sub">Em curso</span>' : ''}
             </button>
           `;
         }).join('')}
@@ -1508,13 +1556,16 @@ function renderTreino() {
         ${session.exercises.map((ex, idx) => {
           const allHist = normHist[ex.id] || [];
           const { bySlot, maxSlot, count: todayWorkingCount } = mapTodayWorkingSlots(allHist, todayStr);
-          const prevWorking = allHist.filter((s) => s.date !== todayStr && !s.isWarmup);
+          const prevSession = getLastPrevSessionWorkingSets(allHist, todayStr);
+          const prevWorking = prevSession.ordered;
           const extraCount = (st.extraSetsByDate || {})[`${todayStr}:${ex.id}`] || 0;
           const totalRows = Math.max(ex.sets + extraCount, maxSlot);
           const isDoneToday = todayWorkingCount >= ex.sets;
           const baseWorkKg = ex.progression.workingBaseKg || ex.progression.nextKg || (prevWorking.length ? prevWorking[prevWorking.length - 1].kg : '');
           const bestLabel = fmtBestSet(ex);
           const hasSwapBtn = Boolean((ex.swapOptions && ex.swapOptions.length) || ex.isSwapped || swapsToday[ex.slotId]);
+          const nextLineRaw = ex.progression.nextSessionText || ex.progression.suggestion || '';
+          const nextLine = nextLineRaw ? nextLineRaw.charAt(0).toUpperCase() + nextLineRaw.slice(1) : '';
 
           return `
             <article class="exercise-card" data-ex-card="${esc(ex.id)}">
@@ -1540,7 +1591,7 @@ function renderTreino() {
               ${isDoneToday ? `
                 <div class="prog-done">
                   ✅ Exercício concluído hoje (${todayWorkingCount}/${ex.sets} séries)
-                  <div style="font-weight:500;font-size:12.5px;margin-top:3px">Próximo treino: ${esc(ex.progression.suggestion)}</div>
+                  ${nextLine ? `<div style="font-weight:500;font-size:12.5px;margin-top:3px">${esc(nextLine)}</div>` : ''}
                 </div>
               ` : `
                 <div class="prog-hint">🎯 ${esc(ex.progression.suggestion)}</div>
@@ -1556,10 +1607,23 @@ function renderTreino() {
                 ${Array.from({ length: totalRows }, (_, sIdx) => {
                   const slotNum = sIdx + 1;
                   const logged = bySlot.get(slotNum);
-                  const prevRef = prevWorking[sIdx] || prevWorking[prevWorking.length - 1];
+                  const prevRef = prevSession.bySlot.get(slotNum) || prevWorking[sIdx] || prevWorking[prevWorking.length - 1];
                   const draftKey = `${todayStr}:${ex.id}:${sIdx}`;
                   const draft = (st.workoutDrafts || {})[draftKey];
-                  const fallbackKg = prevRef?.kg ?? (ex.progression.rampDetected ? '' : baseWorkKg);
+                  let fallbackKg = prevRef?.kg ?? (ex.progression.rampDetected ? '' : baseWorkKg);
+                  if (!logged) {
+                    let prevTodayKg = null;
+                    for (let p = slotNum - 1; p >= 1; p--) {
+                      const prevToday = bySlot.get(p);
+                      if (prevToday && Number(prevToday.kg) > 0) {
+                        prevTodayKg = Number(prevToday.kg);
+                        break;
+                      }
+                    }
+                    if (prevTodayKg !== null && (fallbackKg === '' || fallbackKg === undefined || Number(fallbackKg) < prevTodayKg)) {
+                      fallbackKg = prevTodayKg;
+                    }
+                  }
                   const kgVal = logged ? logged.kg : (draft?.kg !== undefined && draft.kg !== '' ? draft.kg : (ex.bodyweight && (fallbackKg === '' || fallbackKg === undefined || Number(fallbackKg) === 0) ? '' : fallbackKg));
                   const repVal = logged ? logged.reps : (draft?.reps !== undefined ? draft.reps : '');
                   const kgPlaceholder = ex.bodyweight ? 'PC / kg' : (fallbackKg ? String(fallbackKg) : 'kg');

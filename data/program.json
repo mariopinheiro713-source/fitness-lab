@@ -1,5 +1,5 @@
 {
-  "version": "3.3-order-v491",
+  "version": "3.4-gym-ux-v492",
   "program_name": "Upper / Lower 4× (Fila Contínua)",
   "queue_order": [
     "UPPER_A",
@@ -829,36 +829,47 @@
       ]
     },
     "calf_raise_extended": {
-      "name_pt": "Gémeos na Prensa ou em Pé (Joelho Estendido)",
-      "name_en": "Leg Press / Standing Calf Raise",
+      "name_pt": "Gémeos em Pé (Degrau c/ Haltere ou Máquina)",
+      "name_en": "Standing Calf Raise (Step / Machine)",
       "muscle": "Gémeos",
-      "media_id": "Calf_Press_On_The_Leg_Press_Machine",
+      "media_id": "Standing_Calf_Raises",
       "isIsolation": true,
       "block2_alt": {
         "alt_id": "standing_calf_raise",
-        "name_pt": "Gémeos em Pé na Máquina",
-        "name_en": "Standing Calf Raises",
+        "name_pt": "Gémeos em Pé na Smith / Máquina",
+        "name_en": "Standing Machine / Smith Calf Raise",
         "muscle": "Gémeos",
-        "role_pt": "Gémeos em Pé",
+        "role_pt": "Gémeos em Pé (Máquina/Smith)",
         "media_id": "Standing_Calf_Raises",
         "bodyweight": false,
         "steps_pt": [
-          "Joelho estendido, desce até alongamento máximo com pausa de 1 s em baixo e sobe forte em bicos de pé."
+          "Joelho estendido sobre um degrau na Smith ou máquina de gémeos em pé; desce até alongamento máximo com pausa de 1–2 s em baixo e sobe forte em bicos de pé.",
+          "Podes fazer unilateral (1 perna de cada vez) para amplitude máxima e equilíbrio entre lados."
         ],
         "swap_options": [
           {
             "ex": "calf_raise_extended",
             "min_phase": 2
+          },
+          {
+            "ex": "calf_raise_leg_press",
+            "min_phase": 2
           }
         ]
       },
       "steps_pt": [
-        "Joelho sempre estendido (Kinoshita 2023). Desce até alongamento máximo, pausa 1 segundo em baixo e sobe em bicos de pé."
+        "Joelho sempre estendido (Kinoshita 2023): faz em pé num degrau/step com haltere (unilateral ou bilateral) ou na máquina de gémeos em pé para amplitude total em alongamento.",
+        "Desce o calcanhar bem abaixo do degrau, pausa 1–2 segundos no alongamento máximo em baixo e sobe forte em bicos de pé.",
+        "Na prensa de pernas só vale a pena se conseguires descer os calcanhares com amplitude total sem bater no batente."
       ],
       "swap_options": [
         {
+          "ex": "calf_raise_leg_press",
+          "min_phase": 2
+        },
+        {
           "ex": "standing_calf_raise",
-          "min_phase": 4
+          "min_phase": 2
         }
       ]
     },
@@ -1131,17 +1142,42 @@
       ]
     },
     "standing_calf_raise": {
-      "name_pt": "Gémeos em Pé na Máquina",
-      "name_en": "Standing Calf Raise",
+      "name_pt": "Gémeos em Pé na Smith / Máquina",
+      "name_en": "Standing Machine / Smith Calf Raise",
       "muscle": "Gémeos",
       "media_id": "Standing_Calf_Raises",
       "isIsolation": true,
       "steps_pt": [
-        "Joelho estendido, pausa 1 s no alongamento máximo em baixo e sobe forte em bicos de pé."
+        "Joelho estendido sobre um degrau na Smith ou máquina de gémeos em pé; pausa 1–2 s no alongamento máximo em baixo e sobe forte em bicos de pé."
       ],
       "swap_options": [
         {
           "ex": "calf_raise_extended",
+          "min_phase": 2
+        },
+        {
+          "ex": "calf_raise_leg_press",
+          "min_phase": 2
+        }
+      ]
+    },
+    "calf_raise_leg_press": {
+      "name_pt": "Gémeos na Prensa (Joelho Estendido)",
+      "name_en": "Leg Press Calf Raise",
+      "muscle": "Gémeos",
+      "media_id": "Calf_Press_On_The_Leg_Press_Machine",
+      "isIsolation": true,
+      "steps_pt": [
+        "Apoia apenas a ponta dos pés na borda inferior da plataforma da prensa, com os joelhos estendidos (sem hiperextender).",
+        "Usa esta opção apenas se a prensa permitir alongamento completo do tornozelo; pausa 1–2 s em baixo e empurra forte."
+      ],
+      "swap_options": [
+        {
+          "ex": "calf_raise_extended",
+          "min_phase": 2
+        },
+        {
+          "ex": "standing_calf_raise",
           "min_phase": 2
         }
       ]
@@ -1458,7 +1494,7 @@
             "rep_max": 15,
             "rir": "0–1",
             "rest_s": 75,
-            "scarNote": "Fazer na PRENSA (evita almofadas de ombro junto ao peito)."
+            "scarNote": "Fazer em pé num degrau com haltere (0 pressão peitoral, amplitude máxima) ou máquina de pé apenas se 0/10 pressão na cicatriz."
           },
           {
             "ex": "pallof_press",
@@ -1512,7 +1548,7 @@
             "rir": "0–1",
             "rest_s": 60,
             "superset": "B2",
-            "scarNote": "Fazer na PRENSA (evita almofadas de ombro junto ao peito)."
+            "scarNote": "Fazer em pé num degrau com haltere (0 pressão peitoral, amplitude máxima) ou máquina de pé apenas se 0/10 pressão na cicatriz."
           },
           {
             "ex": "pallof_press",
@@ -1713,7 +1749,7 @@
             "rep_max": 15,
             "rir": "0–1",
             "rest_s": 75,
-            "scarNote": "Fazer na PRENSA."
+            "scarNote": "Fazer em pé num degrau com haltere (0 pressão peitoral, amplitude máxima) ou máquina de pé apenas se 0/10 pressão na cicatriz."
           }
         ],
         "express": [
@@ -1768,7 +1804,7 @@
             "rir": "0–1",
             "rest_s": 60,
             "superset": "C1",
-            "scarNote": "Fazer na PRENSA."
+            "scarNote": "Fazer em pé num degrau com haltere (0 pressão peitoral, amplitude máxima) ou máquina de pé apenas se 0/10 pressão na cicatriz."
           }
         ],
         "omitted": [
@@ -2074,7 +2110,7 @@
             "rep_max": 15,
             "rir": "0–1",
             "rest_s": 75,
-            "scarNote": "Fazer na PRENSA (sem almofadas de ombros junto à cicatriz)."
+            "scarNote": "Fazer em pé num degrau com haltere (0 pressão peitoral, amplitude máxima) ou máquina de pé apenas se 0/10 pressão na cicatriz."
           },
           {
             "ex": "pallof_press",
@@ -2128,7 +2164,7 @@
             "rir": "0–1",
             "rest_s": 60,
             "superset": "B2",
-            "scarNote": "Fazer na PRENSA (sem almofadas de ombros junto à cicatriz)."
+            "scarNote": "Fazer em pé num degrau com haltere (0 pressão peitoral, amplitude máxima) ou máquina de pé apenas se 0/10 pressão na cicatriz."
           },
           {
             "ex": "pallof_press",
@@ -2206,7 +2242,7 @@
             "rep_max": 15,
             "rir": "0–1",
             "rest_s": 75,
-            "scarNote": "Fazer na PRENSA."
+            "scarNote": "Fazer em pé num degrau com haltere (0 pressão peitoral, amplitude máxima) ou máquina de pé apenas se 0/10 pressão na cicatriz."
           }
         ],
         "express": [
@@ -2261,7 +2297,7 @@
             "rir": "0–1",
             "rest_s": 60,
             "superset": "C1",
-            "scarNote": "Fazer na PRENSA."
+            "scarNote": "Fazer em pé num degrau com haltere (0 pressão peitoral, amplitude máxima) ou máquina de pé apenas se 0/10 pressão na cicatriz."
           }
         ],
         "omitted": [
