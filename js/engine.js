@@ -998,10 +998,11 @@ export function computeDoubleProgression(
     && maxReps >= repMax + 2;
 
   // MODE A: Pure Bodyweight (0 kg extra across sets)
+  let prevPlan = null;
   if (isPureBW) {
     const allHitTop = working.length >= targetSets && working.every(s => Number(s.reps) >= repMax);
     if (allHitTop) {
-      return makePayload(
+      prevPlan = makePayload(
         { action: 'add_load', nextKg: 5, isBodyweight: true },
         {
           todayText: `Hoje: adiciona +5 kg (disco/halter) na última série ou em todas (na última sessão bateste ${targetSets}×${repMax} em Peso Corporal!).`,
@@ -1009,9 +1010,8 @@ export function computeDoubleProgression(
           legacyText: `Todas as ${targetSets} séries bateram ${repMax} reps em Peso Corporal! No próximo treino adiciona +5 kg (disco/halter) na última série ou em todas.`
         }
       );
-    }
-    if (allOvershotTop) {
-      return makePayload(
+    } else if (allOvershotTop) {
+      prevPlan = makePayload(
         { action: 'add_load', nextKg: 5, isBodyweight: true },
         {
           todayText: `Hoje: Peso Corporal ficou leve (${maxReps} reps vs meta ${repMin}–${repMax}) — adiciona +5 kg (disco/halter)!`,
@@ -1019,99 +1019,129 @@ export function computeDoubleProgression(
           legacyText: `Peso Corporal ficou leve (${maxReps} reps vs meta ${repMin}–${repMax}) — sobe carga adicionando +5 kg (disco/halter)!`
         }
       );
-    }
-    return makePayload(
-      { action: 'hold_bw', nextKg: 0, isBodyweight: true },
-      {
-        todayText: `Hoje (Peso Corporal): tenta +1 rep em pelo menos 1 série até completares ${targetSets}×${repMax} limpas.`,
-        nextText: `No próximo treino: Peso Corporal — tenta +1 rep em pelo menos 1 série até completares ${targetSets}×${repMax} limpas.`,
-        legacyText: `Peso Corporal: tenta +1 rep em pelo menos 1 série até completares ${targetSets}×${repMax} limpas.`
-      }
-    );
-  }
-
-  // MODE B: Ascending Pyramid (user progressively increases load across sets, e.g. 80 -> 120 -> 160 or PC -> +10 kg)
-  const isPyramid = working.length >= 2 && (
-    (firstKg === 0 && maxKg > 0) ||
-    (firstKg > 0 && ((maxKg - firstKg) / firstKg) >= 0.15)
-  );
-  if (isPyramid) {
-    const topSets = working.filter(s => (Number(s.kg) || 0) >= maxKg * 0.95);
-    const topHitMax = topSets.some(s => Number(s.reps) >= repMax);
-    const nextTop = nextGymLoadUp(maxKg, rule);
-    if (topHitMax) {
-      return makePayload(
-        { action: 'increase_top_set', nextKg: nextTop, workingBaseKg: maxKg, rampDetected: true },
+    } else {
+      prevPlan = makePayload(
+        { action: 'hold_bw', nextKg: 0, isBodyweight: true },
         {
-          todayText: `Hoje (pirâmide): mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo (última sessão: ${repMax}+ reps a ${fmtKg(maxKg)})!`,
-          nextText: `No próximo treino: mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo (bateste ${repMax} reps a ${fmtKg(maxKg)})!`,
-          legacyText: `Pirâmide: bateste ${repMax} reps na série de topo (${fmtKg(maxKg)}) — no próximo treino mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo!`
+          todayText: `Hoje (Peso Corporal): tenta +1 rep em pelo menos 1 série até completares ${targetSets}×${repMax} limpas.`,
+          nextText: `No próximo treino: Peso Corporal — tenta +1 rep em pelo menos 1 série até completares ${targetSets}×${repMax} limpas.`,
+          legacyText: `Peso Corporal: tenta +1 rep em pelo menos 1 série até completares ${targetSets}×${repMax} limpas.`
         }
       );
     }
-    return makePayload(
-      { action: 'hold_pyramid_top', nextKg: maxKg, workingBaseKg: maxKg, rampDetected: true },
-      {
-        todayText: `Hoje (pirâmide): mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${repMax} reps).`,
-        nextText: `No próximo treino: mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${repMax} reps).`,
-        legacyText: `Pirâmide: mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${repMax} reps).`
-      }
+  } else {
+    // MODE B: Ascending Pyramid (user progressively increases load across sets, e.g. 80 -> 120 -> 160 or PC -> +10 kg)
+    const isPyramid = working.length >= 2 && (
+      (firstKg === 0 && maxKg > 0) ||
+      (firstKg > 0 && ((maxKg - firstKg) / firstKg) >= 0.15)
     );
-  }
+    if (isPyramid) {
+      const topSets = working.filter(s => (Number(s.kg) || 0) >= maxKg * 0.95);
+      const topHitMax = topSets.some(s => Number(s.reps) >= repMax);
+      const nextTop = nextGymLoadUp(maxKg, rule);
+      if (topHitMax) {
+        prevPlan = makePayload(
+          { action: 'increase_top_set', nextKg: nextTop, workingBaseKg: maxKg, rampDetected: true },
+          {
+            todayText: `Hoje (pirâmide): mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo (última sessão: ${repMax}+ reps a ${fmtKg(maxKg)})!`,
+            nextText: `No próximo treino: mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo (bateste ${repMax} reps a ${fmtKg(maxKg)})!`,
+            legacyText: `Pirâmide: bateste ${repMax} reps na série de topo (${fmtKg(maxKg)}) — no próximo treino mantém a subida progressiva e tenta ${fmtKg(nextTop)} na série de topo!`
+          }
+        );
+      } else {
+        prevPlan = makePayload(
+          { action: 'hold_pyramid_top', nextKg: maxKg, workingBaseKg: maxKg, rampDetected: true },
+          {
+            todayText: `Hoje (pirâmide): mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${repMax} reps).`,
+            nextText: `No próximo treino: mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${repMax} reps).`,
+            legacyText: `Pirâmide: mantém a subida progressiva até ${fmtKg(maxKg)} e tenta +1 rep na série de topo (meta: ${repMax} reps).`
+          }
+        );
+      }
+    } else {
+      // MODE C: Straight sets (same load across sets — Dynamic Double Progression)
+      const targetKg = maxKg;
+      const allHitTop = working.length >= targetSets && working.every(s => (Number(s.kg) || 0) >= targetKg && Number(s.reps) >= repMax);
+      const allBelowMin = working.every(s => Number(s.reps) < repMin);
 
-  // MODE C: Straight sets (same load across sets — Dynamic Double Progression)
-  const targetKg = maxKg;
-  const allHitTop = working.length >= targetSets && working.every(s => (Number(s.kg) || 0) >= targetKg && Number(s.reps) >= repMax);
-  const allBelowMin = working.every(s => Number(s.reps) < repMin);
-
-  if (allHitTop && targetKg > 0) {
-    const next = nextGymLoadUp(targetKg, rule);
-    return makePayload(
-      { action: 'increase', nextKg: next },
-      {
-        todayText: `Hoje: sobe para ${fmtKg(next)} (última sessão: todas as ${targetSets} séries bateram ${repMax} reps a ${fmtKg(targetKg)}!).`,
-        nextText: `No próximo treino: sobe para ${fmtKg(next)} (todas as ${targetSets} séries bateram ${repMax} reps a ${fmtKg(targetKg)}!).`,
-        legacyText: `Sobe para ${fmtKg(next)} (todas as ${targetSets} séries bateram ${repMax} reps a ${fmtKg(targetKg)}!)`
+      if (allHitTop && targetKg > 0) {
+        const next = nextGymLoadUp(targetKg, rule);
+        prevPlan = makePayload(
+          { action: 'increase', nextKg: next },
+          {
+            todayText: `Hoje: sobe para ${fmtKg(next)} (última sessão: todas as ${targetSets} séries bateram ${repMax} reps a ${fmtKg(targetKg)}!).`,
+            nextText: `No próximo treino: sobe para ${fmtKg(next)} (todas as ${targetSets} séries bateram ${repMax} reps a ${fmtKg(targetKg)}!).`,
+            legacyText: `Sobe para ${fmtKg(next)} (todas as ${targetSets} séries bateram ${repMax} reps a ${fmtKg(targetKg)}!)`
+          }
+        );
+      } else if (allOvershotTop && targetKg > 0) {
+        const next = nextGymLoadUp(targetKg, rule);
+        prevPlan = makePayload(
+          { action: 'increase', nextKg: next },
+          {
+            todayText: `Hoje: sobe para ${fmtKg(next)} (${fmtKg(targetKg)} ficou leve — chegaste às ${maxReps} reps numa meta de ${repMin}–${repMax}!).`,
+            nextText: `No próximo treino: sobe para ${fmtKg(next)} (${fmtKg(targetKg)} ficou leve — chegaste às ${maxReps} reps numa meta de ${repMin}–${repMax}!).`,
+            legacyText: `A carga ${fmtKg(targetKg)} ficou leve (${maxReps} reps vs meta ${repMin}–${repMax}) — sobe para ${fmtKg(next)}!`
+          }
+        );
+      } else if (allBelowMin && (rule?.bodyweight ? targetKg > 0 : targetKg >= 5)) {
+        const next = nextGymLoadDown(targetKg, rule);
+        const isBackToBw = next === 0 && rule?.bodyweight;
+        prevPlan = makePayload(
+          { action: 'reduce', nextKg: next },
+          {
+            todayText: isBackToBw
+              ? `Hoje: volta a Peso Corporal (0 kg extra) para voltares confortavelmente a ${repMin}–${repMax} reps.`
+              : `Hoje: ajusta para ${fmtKg(next)} para voltares confortavelmente a ${repMin}–${repMax} reps.`,
+            nextText: isBackToBw
+              ? `No próximo treino: volta a Peso Corporal (0 kg extra) para voltares confortavelmente a ${repMin}–${repMax} reps.`
+              : `No próximo treino: ajusta para ${fmtKg(next)} para voltares confortavelmente a ${repMin}–${repMax} reps.`,
+            legacyText: isBackToBw
+              ? `Volta a Peso Corporal (0 kg extra) para voltar confortavelmente a ${repMin}–${repMax} reps`
+              : `Ajusta para ${fmtKg(next)} para voltar confortavelmente a ${repMin}–${repMax} reps`
+          }
+        );
+      } else {
+        prevPlan = makePayload(
+          { action: 'hold_push_reps', nextKg: targetKg },
+          {
+            todayText: `Hoje: mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${targetSets}×${repMax}).`,
+            nextText: `No próximo treino: mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${targetSets}×${repMax}).`,
+            legacyText: `Mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${targetSets}×${repMax}).`
+          }
+        );
       }
-    );
-  }
-  if (allOvershotTop && targetKg > 0) {
-    const next = nextGymLoadUp(targetKg, rule);
-    return makePayload(
-      { action: 'increase', nextKg: next },
-      {
-        todayText: `Hoje: sobe para ${fmtKg(next)} (${fmtKg(targetKg)} ficou leve — chegaste às ${maxReps} reps numa meta de ${repMin}–${repMax}!).`,
-        nextText: `No próximo treino: sobe para ${fmtKg(next)} (${fmtKg(targetKg)} ficou leve — chegaste às ${maxReps} reps numa meta de ${repMin}–${repMax}!).`,
-        legacyText: `A carga ${fmtKg(targetKg)} ficou leve (${maxReps} reps vs meta ${repMin}–${repMax}) — sobe para ${fmtKg(next)}!`
-      }
-    );
-  }
-  if (allBelowMin && (rule?.bodyweight ? targetKg > 0 : targetKg >= 5)) {
-    const next = nextGymLoadDown(targetKg, rule);
-    const isBackToBw = next === 0 && rule?.bodyweight;
-    return makePayload(
-      { action: 'reduce', nextKg: next },
-      {
-        todayText: isBackToBw
-          ? `Hoje: volta a Peso Corporal (0 kg extra) para voltares confortavelmente a ${repMin}–${repMax} reps.`
-          : `Hoje: ajusta para ${fmtKg(next)} para voltares confortavelmente a ${repMin}–${repMax} reps.`,
-        nextText: isBackToBw
-          ? `No próximo treino: volta a Peso Corporal (0 kg extra) para voltares confortavelmente a ${repMin}–${repMax} reps.`
-          : `No próximo treino: ajusta para ${fmtKg(next)} para voltares confortavelmente a ${repMin}–${repMax} reps.`,
-        legacyText: isBackToBw
-          ? `Volta a Peso Corporal (0 kg extra) para voltar confortavelmente a ${repMin}–${repMax} reps`
-          : `Ajusta para ${fmtKg(next)} para voltar confortavelmente a ${repMin}–${repMax} reps`
-      }
-    );
-  }
-  return makePayload(
-    { action: 'hold_push_reps', nextKg: targetKg },
-    {
-      todayText: `Hoje: mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${targetSets}×${repMax}).`,
-      nextText: `No próximo treino: mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${targetSets}×${repMax}).`,
-      legacyText: `Mantém ${fmtKg(targetKg)} e tenta +1 rep em pelo menos 1 série (meta: ${targetSets}×${repMax}).`
     }
-  );
+  }
+
+  // Load-shift guard in in_progress_today mode (e.g. unilateral <-> bilateral or machine swap):
+  // Compare upward shift against max(prevTargetKg, prevMaxKg) * 1.25 and downward shift against
+  // min(prevTargetKg, prevMinKg) * 0.70 so normal ascending pyramids (e.g. 120 kg on an 80/120/160 ramp) stay intact.
+  if (mode === 'in_progress_today' && !rule?.bodyweight && !isPureBW && !prevPlan?.isBodyweight) {
+    const todayWorking = workingAll.filter(
+      s => String(s.date || '').slice(0, 10) === todayDateStr && (Number(s.kg) || 0) > 0
+    );
+    const prevTargetKg = Number(prevPlan?.nextKg) || 0;
+    if (todayWorking.length > 0 && prevTargetKg > 0) {
+      const todayMaxKg = Math.max(...todayWorking.map(s => Number(s.kg) || 0));
+      const prevPositiveLoads = loads.filter(k => k > 0);
+      const prevMinKg = prevPositiveLoads.length ? Math.min(...prevPositiveLoads) : prevTargetKg;
+      const upperRefKg = Math.max(prevTargetKg, maxKg);
+      const lowerRefKg = Math.min(prevTargetKg, prevMinKg);
+      if (todayMaxKg > upperRefKg * 1.25 || todayMaxKg < lowerRefKg * 0.70) {
+        return {
+          action: 'new_baseline',
+          nextKg: todayMaxKg,
+          workingBaseKg: todayMaxKg,
+          loadShiftDetected: true,
+          prevTargetKg,
+          suggestion: `Hoje (nova carga: ${todayMaxKg} kg): continua a ${todayMaxKg} kg nas séries restantes — carga diferente da sessão anterior (${prevTargetKg} kg).`
+        };
+      }
+    }
+  }
+
+  return prevPlan;
 }
 
 export const LEGACY_EXERCISE_ALIASES = {

@@ -15,7 +15,7 @@ import {
   analyzeBodyComposition,
   computeEliteCoach,
   computeWeeklyReview
-} from './engine.js?v=4.9.2';
+} from './engine.js?v=4.9.3';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
@@ -26,9 +26,9 @@ import {
   flushOutbox,
   requestBackgroundSync,
   lookupOpenFoodFactsEan
-} from './api.js?v=4.9.2';
+} from './api.js?v=4.9.3';
 
-const APP_VERSION = '4.9.2';
+const APP_VERSION = '4.9.3';
 
 const TODAY_ISO = () => {
   const now = new Date();
@@ -116,16 +116,193 @@ const SUGGESTED_IF_THEN = [
   'Se falhar 1 treino ou 1 refeição, aplico a regra de ouro: nunca falhar dois dias seguidos.'
 ];
 
-function buildDailyStaples(afternoonMode = 'pao') {
-  const afternoon = afternoonMode === 'iogurte'
-    ? { id: 'stp_tarde', slot: 'Lanche da tarde', title: 'Fruta + Skyr / Iogurte Grego Ligeiro', sub: '1 fruta da época + 150 g Skyr ou Grego Ligeiro', kcal: 175, p: 13, c: 24, f: 2, swappable: true }
-    : { id: 'stp_tarde', slot: 'Lanche da tarde', title: 'Pão de mistura com fiambre e queijo light', sub: '1 pão de mistura (70 g) + 4 fatias fiambre + 2 fatias queijo flamengo light', kcal: 345, p: 31, c: 37, f: 7, swappable: true };
+const DEFAULT_STAPLE_PREFS = {
+  tarde: { paoQty: 1, fiambreSlices: 1, queijoSlices: 1 },
+  manha: { yogurts: 1, cookiePacks: 1 }
+};
+
+const STAPLE_PAO_STEPS = [0.5, 1, 1.5];
+const STAPLE_COOKIE_STEPS = [0, 0.5, 1, 1.5, 2];
+
+function fmtQtyPt(n) {
+  return Number.isInteger(n) ? String(n) : String(n).replace('.', ',');
+}
+
+function snapToAllowed(val, allowed, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  let best = allowed[0];
+  let bestDiff = Math.abs(n - best);
+  for (const a of allowed) {
+    const diff = Math.abs(n - a);
+    if (diff < bestDiff) { best = a; bestDiff = diff; }
+  }
+  return best;
+}
+
+function clampInt(val, min, max, fallback) {
+  const n = Math.round(Number(val));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function normalizeStaplePrefs(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const t = src.tarde && typeof src.tarde === 'object' ? src.tarde : {};
+  const m = src.manha && typeof src.manha === 'object' ? src.manha : {};
+  const manhaYog = clampInt(m.yogurts, 0, 2, DEFAULT_STAPLE_PREFS.manha.yogurts);
+  const manhaCookies = snapToAllowed(m.cookiePacks, STAPLE_COOKIE_STEPS, DEFAULT_STAPLE_PREFS.manha.cookiePacks);
+  const bothZero = manhaYog === 0 && manhaCookies === 0;
+  return {
+    tarde: {
+      paoQty: snapToAllowed(t.paoQty, STAPLE_PAO_STEPS, DEFAULT_STAPLE_PREFS.tarde.paoQty),
+      fiambreSlices: clampInt(t.fiambreSlices, 0, 6, DEFAULT_STAPLE_PREFS.tarde.fiambreSlices),
+      queijoSlices: clampInt(t.queijoSlices, 0, 4, DEFAULT_STAPLE_PREFS.tarde.queijoSlices)
+    },
+    manha: {
+      yogurts: bothZero ? DEFAULT_STAPLE_PREFS.manha.yogurts : manhaYog,
+      cookiePacks: bothZero ? DEFAULT_STAPLE_PREFS.manha.cookiePacks : manhaCookies
+    }
+  };
+}
+
+function computeTardeStaple(tardePrefs) {
+  const paoQty = snapToAllowed(tardePrefs?.paoQty, STAPLE_PAO_STEPS, DEFAULT_STAPLE_PREFS.tarde.paoQty);
+  const fiambreSlices = clampInt(tardePrefs?.fiambreSlices, 0, 6, DEFAULT_STAPLE_PREFS.tarde.fiambreSlices);
+  const queijoSlices = clampInt(tardePrefs?.queijoSlices, 0, 4, DEFAULT_STAPLE_PREFS.tarde.queijoSlices);
+
+  // Exact unit values from data/pt_products.json:
+  // 1 pão mistura (70 g): 185.5 kcal, 6.02P, 36.4C, 1.26G, 2.94 fib
+  // 1 fatia fiambre peru (15 g): 15.3 kcal, 2.78P, 0.27C, 0.33G
+  // 1 fatia queijo flamengo light (20 g): 49.6 kcal, 6.00P, 0.10C, 2.80G
+  const kcal = Math.round(paoQty * 185.5 + fiambreSlices * 15.3 + queijoSlices * 49.6);
+  const p = Math.round(paoQty * 6.02 + fiambreSlices * 2.78 + queijoSlices * 6.00);
+  const c = Math.round(paoQty * 36.4 + fiambreSlices * 0.27 + queijoSlices * 0.10);
+  const f = Math.round(paoQty * 1.26 + fiambreSlices * 0.33 + queijoSlices * 2.80);
+  const fiberG = Math.round(paoQty * 2.94 * 10) / 10;
+
+  const paoG = Math.round(paoQty * 70);
+  const parts = [`${fmtQtyPt(paoQty)} pão de mistura (${paoG} g)`];
+  if (fiambreSlices > 0) parts.push(`${fiambreSlices} ${fiambreSlices === 1 ? 'fatia' : 'fatias'} fiambre peru`);
+  if (queijoSlices > 0) parts.push(`${queijoSlices} ${queijoSlices === 1 ? 'fatia' : 'fatias'} queijo light`);
+
+  let title = 'Pão de mistura simples';
+  if (fiambreSlices > 0 && queijoSlices > 0) title = 'Pão de mistura com fiambre e queijo light';
+  else if (fiambreSlices > 0) title = 'Pão de mistura com fiambre de peru';
+  else if (queijoSlices > 0) title = 'Pão de mistura com queijo light';
 
   return {
-    breakfast: { id: 'stp_batido', slot: 'Pequeno-almoço', title: 'Batido matinal', sub: '30 g Whey + 1 banana + 36 g aveia + 250 ml água natural', kcal: 335, p: 30, c: 46, f: 4 },
-    midMorning: { id: 'stp_manha', slot: 'Meio da manhã', title: 'Iogurte +Proteínas + 1 pacote bolachas de aveia', sub: '120 g +Proteínas + 1 pacote (4 bolachas ~44 g)', kcal: 272, p: 15, c: 33, f: 9 },
+    id: 'stp_tarde',
+    slot: 'Lanche da tarde',
+    title,
+    sub: parts.join(' + '),
+    kcal,
+    p,
+    c,
+    f,
+    fiberG,
+    swappable: true,
+    editableMeal: true,
+    kitchenCat: 'lanche_pre_treino',
+    adjustableKey: 'tarde'
+  };
+}
+
+function computeManhaStaple(manhaPrefs, { allowZero = false } = {}) {
+  let yogurts = clampInt(manhaPrefs?.yogurts, 0, 2, DEFAULT_STAPLE_PREFS.manha.yogurts);
+  let cookiePacks = snapToAllowed(manhaPrefs?.cookiePacks, STAPLE_COOKIE_STEPS, DEFAULT_STAPLE_PREFS.manha.cookiePacks);
+  if (!allowZero && yogurts === 0 && cookiePacks === 0) {
+    yogurts = DEFAULT_STAPLE_PREFS.manha.yogurts;
+    cookiePacks = DEFAULT_STAPLE_PREFS.manha.cookiePacks;
+  }
+
+  // 1 Iogurte +Proteínas (120 g): 82 kcal, 12P, 6C, 1G
+  // 1 pac 4 bolachas aveia (~44 g): 190 kcal, 3P, 27C, 8G
+  // Default 1+1 = 272 kcal · 15P · 33HC · 9G
+  const kcal = Math.round(yogurts * 82 + cookiePacks * 190);
+  const p = Math.round(yogurts * 12 + cookiePacks * 3);
+  const c = Math.round(yogurts * 6 + cookiePacks * 27);
+  const f = Math.round(yogurts * 1 + cookiePacks * 8);
+
+  const subParts = [];
+  if (yogurts === 1) subParts.push('120 g +Proteínas');
+  else if (yogurts > 1) subParts.push(`${yogurts}× Iogurte +Proteínas (${yogurts * 120} g)`);
+  if (cookiePacks > 0) {
+    const cookiesN = Math.round(cookiePacks * 4);
+    const cookiesG = Math.round(cookiePacks * 44);
+    subParts.push(`${fmtQtyPt(cookiePacks)} ${cookiePacks === 1 ? 'pacote' : 'pacotes'} (${cookiesN} bolachas ~${cookiesG} g)`);
+  }
+
+  const titleParts = [];
+  if (yogurts > 0) titleParts.push(yogurts === 1 ? 'Iogurte +Proteínas' : `${yogurts}× Iogurte +Proteínas`);
+  if (cookiePacks > 0) titleParts.push(`${fmtQtyPt(cookiePacks)} ${cookiePacks === 1 ? 'pacote' : 'pacotes'} bolachas de aveia`);
+
+  return {
+    id: 'stp_manha',
+    slot: 'Meio da manhã',
+    title: titleParts.length ? titleParts.join(' + ') : 'Sem lanche da manhã',
+    sub: subParts.length ? subParts.join(' + ') : 'Escolhe pelo menos 1 item',
+    kcal,
+    p,
+    c,
+    f,
+    fiberG: Math.round(cookiePacks * 3.5 * 10) / 10,
+    editableMeal: true,
+    kitchenCat: 'lanche_pre_treino',
+    adjustableKey: 'manha'
+  };
+}
+
+function buildDailyStaples(afternoonMode = 'pao', staplePrefs = APP?.state?.staplePrefs) {
+  const prefs = normalizeStaplePrefs(staplePrefs);
+  const afternoon = afternoonMode === 'iogurte'
+    ? {
+        id: 'stp_tarde',
+        slot: 'Lanche da tarde',
+        title: 'Fruta + Skyr / Iogurte Grego Ligeiro',
+        sub: '1 fruta da época + 150 g Skyr ou Grego Ligeiro',
+        kcal: 175,
+        p: 13,
+        c: 24,
+        f: 2,
+        fiberG: 3,
+        swappable: true,
+        editableMeal: true,
+        kitchenCat: 'lanche_pre_treino',
+        adjustableKey: null
+      }
+    : computeTardeStaple(prefs.tarde);
+
+  return {
+    breakfast: {
+      id: 'stp_batido',
+      slot: 'Pequeno-almoço',
+      title: 'Batido matinal',
+      sub: '30 g Whey + 1 banana + 36 g aveia + 250 ml água natural',
+      kcal: 335,
+      p: 30,
+      c: 46,
+      f: 4,
+      fiberG: 6,
+      editableMeal: true,
+      kitchenCat: 'pequeno_almoco',
+      adjustableKey: null
+    },
+    midMorning: computeManhaStaple(prefs.manha),
     afternoon,
-    night: { id: 'stp_creatina', slot: 'Noite', title: 'Creatina 5 g + Água ≥1,5 L (Stanley)', sub: '5 g num copo de água à noite', kcal: 0, p: 0, c: 0, f: 0 }
+    night: {
+      id: 'stp_creatina',
+      slot: 'Noite',
+      title: 'Creatina 5 g + Água ≥1,5 L (Stanley)',
+      sub: '5 g num copo de água à noite',
+      kcal: 0,
+      p: 0,
+      c: 0,
+      f: 0,
+      editableMeal: false,
+      kitchenCat: null,
+      adjustableKey: null
+    }
   };
 }
 
@@ -145,6 +322,10 @@ const DEFAULT_STATE = {
   previewPhase2: false,
   tiredMode: false,
   afternoonSnack: 'pao',
+  staplePrefs: {
+    tarde: { paoQty: 1, fiambreSlices: 1, queijoSlices: 1 },
+    manha: { yogurts: 1, cookiePacks: 1 }
+  },
   todayAutoSteps: null,
   favoriteQuoteIds: [],
   coachNote: '',
@@ -402,14 +583,18 @@ function inferStapleRefId(slot, title) {
   const sNorm = normSearchText(slot).trim();
   const tNorm = normSearchText(title).trim();
   const allStaples = [
-    ...Object.values(buildDailyStaples('pao')),
-    ...Object.values(buildDailyStaples('iogurte'))
+    ...Object.values(buildDailyStaples('pao', APP?.state?.staplePrefs)),
+    ...Object.values(buildDailyStaples('iogurte', APP?.state?.staplePrefs))
   ];
   for (const stp of allStaples) {
     if (normSearchText(stp.slot).trim() === sNorm && normSearchText(stp.title).trim() === tNorm) {
       return stp.id;
     }
   }
+  if (sNorm === 'pequeno-almoco' && tNorm.includes('batido')) return 'stp_batido';
+  if (sNorm === 'meio da manha' && (tNorm.includes('+proteinas') || tNorm.includes('bolachas'))) return 'stp_manha';
+  if (sNorm === 'lanche da tarde' && (tNorm.includes('pao de mistura') || tNorm.includes('fruta + skyr') || tNorm.includes('iogurte grego ligeiro'))) return 'stp_tarde';
+  if (sNorm === 'noite' && tNorm.includes('creatina')) return 'stp_creatina';
   return '';
 }
 
@@ -493,7 +678,8 @@ function sumTodayMacros() {
 
 function getMainMealTarget() {
   const st = APP.state;
-  const fixedKcal = st.afternoonSnack === 'iogurte' ? 782 : 952;
+  const staples = buildDailyStaples(st.afternoonSnack, st.staplePrefs);
+  const fixedKcal = (staples.breakfast?.kcal || 0) + (staples.midMorning?.kcal || 0) + (staples.afternoon?.kcal || 0);
   return {
     targetKcal: Math.max(420, Math.round((st.targetKcal - fixedKcal) / 2)),
     targetProt: 42,
@@ -531,11 +717,13 @@ function syncExtraState() {
   const workoutSwapsByDate = pruneDatedMap(APP.state.workoutSwapsByDate || {}, 30);
   const waistByDate = pruneDatedMap(APP.state.waistByDate || {}, 30);
   const favoriteMeals = Array.isArray(APP.state.favoriteMeals) ? APP.state.favoriteMeals.slice(0, 40) : [];
+  const staplePrefs = normalizeStaplePrefs(APP.state.staplePrefs);
   return queueAndTrySync('state_sync', {
     waterMlByDate,
     favoriteMeals,
     workoutSwapsByDate,
-    waistByDate
+    waistByDate,
+    staplePrefs
   }, { nonBlocking: true });
 }
 
@@ -750,7 +938,7 @@ function renderHoje() {
   const pct = (val, target) => Math.min(100, Math.round((val / Math.max(1, target)) * 100));
   const dayMeals = getMealsForDate(activeDate);
   const loggedIds = new Set(dayMeals.map((x) => x.refId));
-  const staples = buildDailyStaples(st.afternoonSnack);
+  const staples = buildDailyStaples(st.afternoonSnack, st.staplePrefs);
 
   const baseCoach = computeEliteCoach(st, m, activeDate, APP.program, { todayIso });
   const todayWeightObj = (st.weights || []).find((w) => w.date === activeDate);
@@ -782,16 +970,53 @@ function renderHoje() {
   const dinnerLogged = dinnerIdx >= 0 ? dayMeals[dinnerIdx] : null;
 
   const renderStapleRow = (s) => {
-    const done = loggedIds.has(s.id);
-    return `
-      <div class="check-row ${done ? 'done' : ''}">
-        <div style="min-width:0;flex:1">
-          <span class="slot-pill">${esc(s.slot)}</span>
-          <div class="row-title">${esc(s.title)}</div>
-          <div class="row-sub">${esc(s.sub)} ${s.kcal ? `· <strong>${s.kcal} kcal</strong> · ${s.p}g P` : ''}</div>
-          ${s.swappable ? `<button class="btn btn-outline btn-xs" id="btn-swap-afternoon" style="margin-top:6px" type="button">⇄ Trocar para ${st.afternoonSnack === 'iogurte' ? 'Pão de mistura c/ fiambre & queijo' : 'Iogurte + Fruta'}</button>` : ''}
+    if (!s.editableMeal) {
+      const done = loggedIds.has(s.id);
+      return `
+        <div class="check-row ${done ? 'done' : ''}" data-staple-row="${s.id}">
+          <div style="min-width:0;flex:1">
+            <span class="slot-pill">${esc(s.slot)}</span>
+            <div class="row-title">${esc(s.title)}</div>
+            <div class="row-sub">${esc(s.sub)} ${s.kcal ? `· <strong>${s.kcal} kcal</strong> · ${s.p}g P` : ''}</div>
+          </div>
+          <button class="btn ${done ? 'btn-outline' : 'btn-primary'} btn-sm" data-staple="${s.id}" type="button" title="${done ? 'Desmarcar' : 'Registar'}">${done ? '✓ Feito' : '✓ Comi'}</button>
         </div>
-        <button class="btn ${done ? 'btn-outline' : 'btn-primary'} btn-sm" data-staple="${s.id}" type="button" title="${done ? 'Desmarcar' : 'Registar'}">${done ? '✓ Feito' : '✓ Comi'}</button>
+      `;
+    }
+
+    const slotNorm = normSearchText(s.slot).trim();
+    let loggedIdx = dayMeals.findIndex((x) => x.refId === s.id);
+    if (loggedIdx < 0) {
+      loggedIdx = dayMeals.findIndex((x) => normSearchText(x.slot).trim() === slotNorm);
+    }
+    const loggedMeal = loggedIdx >= 0 ? dayMeals[loggedIdx] : null;
+    const done = Boolean(loggedMeal);
+    const isCustomLogged = Boolean(loggedMeal && loggedMeal.refId !== s.id);
+
+    const mKcal = done ? (loggedMeal.kcal ?? 0) : s.kcal;
+    const mP = done ? (loggedMeal.p ?? loggedMeal.proteinG ?? 0) : s.p;
+    const mC = done ? (loggedMeal.c ?? loggedMeal.carbsG ?? 0) : s.c;
+    const mF = done ? (loggedMeal.f ?? loggedMeal.fatG ?? 0) : s.f;
+    const subHtml = isCustomLogged
+      ? `<strong>${mKcal} kcal</strong> · ${mP}g P · ${mC}g HC · ${mF}g G`
+      : `${esc(s.sub)} · <strong>${mKcal} kcal</strong> · ${mP}g P · ${mC}g HC · ${mF}g G`;
+
+    return `
+      <div class="check-row ${done ? 'done' : ''}" data-staple-row="${s.id}" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div style="min-width:0">
+          <span class="slot-pill">${esc(s.slot)}</span>
+          <div class="row-title">${done ? esc(loggedMeal.title) : esc(s.title)}</div>
+          <div class="row-sub tabular">${subHtml}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${done
+            ? `<button class="btn btn-outline btn-xs" data-del-meal="${loggedIdx}" type="button" title="Desmarcar ${esc(s.slot)}">✕ Desmarcar</button>`
+            : `<button class="btn btn-primary btn-xs" data-staple="${s.id}" type="button" title="Registar ${esc(s.slot)}">✓ Comi</button>`}
+          ${s.adjustableKey ? `<button class="btn btn-outline btn-xs" data-adjust-staple="${esc(s.adjustableKey)}" type="button" title="Ajustar porção padrão">⚙ Ajustar</button>` : ''}
+          <button class="btn btn-secondary btn-xs" data-manual-meal="${esc(s.slot)}" type="button">✎ Manual</button>
+          <button class="btn btn-outline btn-xs" data-goto-kitchen="${esc(s.kitchenCat || 'todas')}" type="button">Receitas</button>
+          ${s.swappable ? `<button class="btn btn-outline btn-xs" id="btn-swap-afternoon" type="button">⇄ Trocar para ${st.afternoonSnack === 'iogurte' ? 'Pão de mistura' : 'Iogurte + Fruta'}</button>` : ''}
+        </div>
       </div>
     `;
   };
@@ -2704,7 +2929,7 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
       <div class="field">
         <label for="cm-slot">Refeição</label>
         <select id="cm-slot" class="input">
-          ${['Almoço', 'Jantar', 'Pequeno-almoço', 'Lanche', 'Sobremesa', 'Outro'].map((s) => `<option value="${s}" ${slotVal === s ? 'selected' : ''}>${s}</option>`).join('')}
+          ${['Pequeno-almoço', 'Meio da manhã', 'Almoço', 'Lanche da tarde', 'Jantar', 'Lanche', 'Ceia', 'Sobremesa', 'Outro'].map((s) => `<option value="${s}" ${slotVal === s ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
       </div>
 
@@ -3055,6 +3280,201 @@ function openCustomMealModal(defaultSlot = 'Almoço', targetDate = getActiveDate
   openModal('', (el) => renderInner(el));
 }
 
+function openStapleAdjustModal(key, activeDate = getActiveDateIso()) {
+  if (key !== 'tarde' && key !== 'manha') return;
+  const currentPrefs = normalizeStaplePrefs(APP.state.staplePrefs);
+  const draft = { ...currentPrefs[key] };
+  const stapleId = key === 'tarde' ? 'stp_tarde' : 'stp_manha';
+  const modalTitle = key === 'tarde' ? 'Ajustar Lanche da Tarde' : 'Ajustar Meio da Manhã';
+
+  const renderInner = (el) => {
+    const preview = key === 'tarde'
+      ? computeTardeStaple(draft)
+      : computeManhaStaple(draft, { allowZero: true });
+    const isZeroInvalid = key === 'manha' && draft.yogurts === 0 && draft.cookiePacks === 0;
+    const dayList = APP.state.mealsByDate[activeDate] || [];
+    const hasLoggedToday = dayList.some((m) => m.refId === stapleId);
+
+    const stepRow = ({ id, title, sub, valLabel, canDec, canInc }) => `
+      <div class="staple-stepper-row">
+        <div class="staple-stepper-info">
+          <div class="staple-stepper-title">${esc(title)}</div>
+          <div class="staple-stepper-sub">${esc(sub)}</div>
+        </div>
+        <div class="staple-stepper-ctrl">
+          <button class="staple-step-btn" data-step-dec="${esc(id)}" type="button" aria-label="Diminuir ${esc(title)}" ${canDec ? '' : 'disabled'}>−</button>
+          <span class="staple-step-val tabular" data-step-val="${esc(id)}">${esc(valLabel)}</span>
+          <button class="staple-step-btn" data-step-inc="${esc(id)}" type="button" aria-label="Aumentar ${esc(title)}" ${canInc ? '' : 'disabled'}>+</button>
+        </div>
+      </div>
+    `;
+
+    const rowsHtml = key === 'tarde'
+      ? [
+          stepRow({
+            id: 'paoQty',
+            title: 'Pão de mistura',
+            sub: `${Math.round(draft.paoQty * 70)} g (70 g / un.)`,
+            valLabel: fmtQtyPt(draft.paoQty),
+            canDec: draft.paoQty > STAPLE_PAO_STEPS[0],
+            canInc: draft.paoQty < STAPLE_PAO_STEPS[STAPLE_PAO_STEPS.length - 1]
+          }),
+          stepRow({
+            id: 'fiambreSlices',
+            title: 'Fiambre de peru',
+            sub: `${draft.fiambreSlices * 15} g (15 g / fatia)`,
+            valLabel: `${draft.fiambreSlices}`,
+            canDec: draft.fiambreSlices > 0,
+            canInc: draft.fiambreSlices < 6
+          }),
+          stepRow({
+            id: 'queijoSlices',
+            title: 'Queijo flamengo light',
+            sub: `${draft.queijoSlices * 20} g (20 g / fatia)`,
+            valLabel: `${draft.queijoSlices}`,
+            canDec: draft.queijoSlices > 0,
+            canInc: draft.queijoSlices < 4
+          })
+        ].join('')
+      : [
+          stepRow({
+            id: 'yogurts',
+            title: 'Iogurte +Proteínas',
+            sub: `${draft.yogurts * 120} g (120 g / un.)`,
+            valLabel: `${draft.yogurts}`,
+            canDec: draft.yogurts > 0,
+            canInc: draft.yogurts < 2
+          }),
+          stepRow({
+            id: 'cookiePacks',
+            title: 'Bolachas de aveia',
+            sub: `${Math.round(draft.cookiePacks * 4)} bolachas (~${Math.round(draft.cookiePacks * 44)} g)`,
+            valLabel: fmtQtyPt(draft.cookiePacks),
+            canDec: draft.cookiePacks > STAPLE_COOKIE_STEPS[0],
+            canInc: draft.cookiePacks < STAPLE_COOKIE_STEPS[STAPLE_COOKIE_STEPS.length - 1]
+          })
+        ].join('');
+
+    el.innerHTML = `
+      <div class="section-head" style="margin-bottom:0">
+        <div>
+          <h2>${esc(modalTitle)}</h2>
+          <span class="muted" style="font-size:12px">Define a tua porção habitual · recalcula o resto do dia</span>
+        </div>
+        <button class="btn btn-outline btn-sm" id="modal-close" type="button">Fechar</button>
+      </div>
+
+      <div class="staple-preview-card" id="staple-live-preview">
+        <div class="staple-preview-desc">${esc(preview.sub)}</div>
+        <div class="staple-preview-macros tabular">
+          <span class="tag">${preview.kcal} kcal</span>
+          <span class="tag tag-accent">${preview.p}g P</span>
+          <span class="tag tag-sky">${preview.c}g HC</span>
+          <span class="muted" style="font-size:12.5px;font-weight:700">${preview.f}g G</span>
+        </div>
+      </div>
+
+      <div class="staple-stepper-list">
+        ${rowsHtml}
+      </div>
+
+      ${isZeroInvalid ? `<div class="card-warn" style="font-size:12.5px">Escolhe pelo menos 1 item (ou usa <strong>✎ Manual</strong> para outra refeição).</div>` : ''}
+
+      <button class="btn btn-primary btn-full" id="btn-save-staple-pref" type="button" ${isZeroInvalid ? 'disabled' : ''}>
+        ✓ Guardar padrão${hasLoggedToday ? ' e atualizar hoje' : ''}
+      </button>
+    `;
+
+    el.querySelector('#modal-close').onclick = () => closeModal(false);
+
+    const stepDiscrete = (arr, cur, dir) => {
+      const idx = arr.indexOf(cur);
+      const base = idx >= 0 ? idx : 0;
+      const next = Math.max(0, Math.min(arr.length - 1, base + dir));
+      return arr[next];
+    };
+
+    const applyDelta = (field, dir) => {
+      if (field === 'paoQty') draft.paoQty = stepDiscrete(STAPLE_PAO_STEPS, draft.paoQty, dir);
+      else if (field === 'fiambreSlices') draft.fiambreSlices = Math.max(0, Math.min(6, draft.fiambreSlices + dir));
+      else if (field === 'queijoSlices') draft.queijoSlices = Math.max(0, Math.min(4, draft.queijoSlices + dir));
+      else if (field === 'yogurts') draft.yogurts = Math.max(0, Math.min(2, draft.yogurts + dir));
+      else if (field === 'cookiePacks') draft.cookiePacks = stepDiscrete(STAPLE_COOKIE_STEPS, draft.cookiePacks, dir);
+      renderInner(el);
+    };
+
+    el.querySelectorAll('[data-step-dec]').forEach((b) => {
+      b.onclick = () => applyDelta(b.dataset.stepDec, -1);
+    });
+    el.querySelectorAll('[data-step-inc]').forEach((b) => {
+      b.onclick = () => applyDelta(b.dataset.stepInc, 1);
+    });
+
+    const saveBtn = el.querySelector('#btn-save-staple-pref');
+    if (saveBtn) {
+      saveBtn.onclick = async () => {
+        if (isZeroInvalid) return;
+        const nextPrefs = normalizeStaplePrefs({
+          ...APP.state.staplePrefs,
+          [key]: { ...draft }
+        });
+        APP.state.staplePrefs = nextPrefs;
+
+        const updatedStaples = buildDailyStaples(APP.state.afternoonSnack, APP.state.staplePrefs);
+        const updatedStaple = key === 'tarde' ? updatedStaples.afternoon : updatedStaples.midMorning;
+
+        const list = APP.state.mealsByDate[activeDate] || [];
+        const existingIdx = list.findIndex((m) => m.refId === stapleId);
+        if (existingIdx >= 0 && updatedStaple) {
+          const prev = list[existingIdx];
+          queueAndTrySync('meal_delete', {
+            date: activeDate,
+            client_uuid: prev.client_uuid || '',
+            slot: prev.slot || '',
+            name: prev.title || '',
+            title: prev.title || ''
+          }, { nonBlocking: true });
+          const syncRes = await queueAndTrySync('meal', {
+            date: activeDate,
+            slot: updatedStaple.slot,
+            title: updatedStaple.title,
+            kcal: updatedStaple.kcal,
+            p: updatedStaple.p,
+            c: updatedStaple.c,
+            f: updatedStaple.f,
+            fiberG: updatedStaple.fiberG || 0,
+            refId: updatedStaple.id,
+            ref_id: updatedStaple.id
+          }, { nonBlocking: true });
+          list[existingIdx] = {
+            ...prev,
+            slot: updatedStaple.slot,
+            title: updatedStaple.title,
+            kcal: updatedStaple.kcal,
+            p: updatedStaple.p,
+            c: updatedStaple.c,
+            f: updatedStaple.f,
+            proteinG: updatedStaple.p,
+            carbsG: updatedStaple.c,
+            fatG: updatedStaple.f,
+            fiberG: updatedStaple.fiberG || 0,
+            client_uuid: syncRes.client_uuid || prev.client_uuid || '',
+            ts: new Date().toISOString()
+          };
+        }
+
+        await saveState();
+        syncExtraState();
+        closeModal(false);
+        toast(`✓ Padrão guardado: ${updatedStaple.kcal} kcal · ${updatedStaple.p}g P${existingIdx >= 0 ? ' (hoje atualizado)' : ''}`);
+        render();
+      };
+    }
+  };
+
+  openModal('', (el) => renderInner(el));
+}
+
 async function logMeal(meal, targetDate = getActiveDateIso()) {
   const d = targetDate || TODAY_ISO();
   if (!APP.state.mealsByDate[d]) APP.state.mealsByDate[d] = [];
@@ -3212,7 +3632,7 @@ function bindViewEvents() {
   });
 
   // HOJE staple toggle (tap ✓ Comi to add, tap ✓ Feito to undo)
-  const staples = buildDailyStaples(APP.state.afternoonSnack);
+  const staples = buildDailyStaples(APP.state.afternoonSnack, APP.state.staplePrefs);
   const stapleList = [staples.breakfast, staples.midMorning, staples.afternoon, staples.night];
 
   main.querySelectorAll('[data-staple]').forEach((btn) => {
@@ -3224,9 +3644,13 @@ function bindViewEvents() {
       if (existingIdx >= 0) {
         await removeMealAt(activeDate, existingIdx);
       } else {
-        await logMeal({ refId: s.id, slot: s.slot, title: s.title, kcal: s.kcal, p: s.p, c: s.c, f: s.f }, activeDate);
+        await logMeal({ refId: s.id, slot: s.slot, title: s.title, kcal: s.kcal, p: s.p, c: s.c, f: s.f, fiberG: s.fiberG || 0 }, activeDate);
       }
     };
+  });
+
+  main.querySelectorAll('[data-adjust-staple]').forEach((btn) => {
+    btn.onclick = () => openStapleAdjustModal(btn.dataset.adjustStaple, activeDate);
   });
 
   const btnSwapAfternoon = main.querySelector('#btn-swap-afternoon');
@@ -4339,6 +4763,13 @@ async function doFullSync() {
           }
         }
       }
+      if (ex.staplePrefs && typeof ex.staplePrefs === 'object') {
+        const curPrefs = normalizeStaplePrefs(APP.state.staplePrefs);
+        APP.state.staplePrefs = normalizeStaplePrefs({
+          tarde: { ...curPrefs.tarde, ...(ex.staplePrefs.tarde && typeof ex.staplePrefs.tarde === 'object' ? ex.staplePrefs.tarde : {}) },
+          manha: { ...curPrefs.manha, ...(ex.staplePrefs.manha && typeof ex.staplePrefs.manha === 'object' ? ex.staplePrefs.manha : {}) }
+        });
+      }
     }
 
     pruneOldDatedState();
@@ -4380,11 +4811,12 @@ async function init() {
     ? {
         ...DEFAULT_STATE,
         ...savedState,
+        staplePrefs: normalizeStaplePrefs(savedState.staplePrefs),
         exerciseHistory: normalizeExerciseHistory(savedState.exerciseHistory),
         pantryIds: savedState.pantryIds?.length ? savedState.pantryIds : defaultPantry,
         ifThenCards: normalizeIfThenCards(savedState.ifThenCards)
       }
-    : { ...DEFAULT_STATE, pantryIds: defaultPantry };
+    : { ...DEFAULT_STATE, staplePrefs: normalizeStaplePrefs(DEFAULT_STAPLE_PREFS), pantryIds: defaultPantry };
   pruneOldDatedState();
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
