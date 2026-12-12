@@ -1,5 +1,5 @@
 {
-  "version": "3.4-gym-ux-v492",
+  "version": "3.5-curl-clarity-v494",
   "program_name": "Upper / Lower 4× (Fila Contínua)",
   "queue_order": [
     "UPPER_A",
@@ -322,13 +322,13 @@
       ]
     },
     "front_cable_curl": {
-      "name_pt": "Curl de Bíceps em Cabo (De Frente para a Polia)",
+      "name_pt": "Curl de Bíceps em Cabo (Barra Reta/EZ · Palmas p/ Cima)",
       "name_en": "Standing Cable Biceps Curl (Facing Pulley)",
       "muscle": "Bíceps",
       "media_id": "Standing_Biceps_Cable_Curl",
       "isIsolation": true,
       "steps_pt": [
-        "Fica DE FRENTE para a polia baixa (nunca de costas na Fase 2) com cotovelos colados às costelas.",
+        "Usa BARRA RETA ou BARRA EZ na polia baixa com palmas viradas para cima (supinadas — NÃO uses corda). Fica DE FRENTE para a polia com cotovelos colados às costelas.",
         "Sobe controladamente sem balançar as costas e desce em 2 segundos."
       ],
       "swap_options": [
@@ -347,7 +347,7 @@
       ]
     },
     "hammer_curl_cable": {
-      "name_pt": "Curl Martelo em Cabo (Corda)",
+      "name_pt": "Curl Martelo em Cabo (Corda · Polegares p/ Cima)",
       "name_en": "Rope Cable Hammer Curl",
       "muscle": "Bíceps / Braquial",
       "media_id": "Cable_Hammer_Curls_-_Rope_Attachment",

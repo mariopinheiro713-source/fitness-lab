@@ -15,7 +15,7 @@ import {
   analyzeBodyComposition,
   computeEliteCoach,
   computeWeeklyReview
-} from './engine.js?v=4.9.3';
+} from './engine.js?v=4.9.4';
 import { kvGet, kvSet, enqueueOutbox, getOutbox } from './db.js';
 import {
   getSyncConfig,
@@ -26,9 +26,9 @@ import {
   flushOutbox,
   requestBackgroundSync,
   lookupOpenFoodFactsEan
-} from './api.js?v=4.9.3';
+} from './api.js?v=4.9.4';
 
-const APP_VERSION = '4.9.3';
+const APP_VERSION = '4.9.4';
 
 const TODAY_ISO = () => {
   const now = new Date();
